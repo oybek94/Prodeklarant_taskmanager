@@ -83,7 +83,13 @@ describe('v1 shabloni', () => {
   });
 
   it('joriy versiya mavjud', () => {
-    expect(getTemplate(CURRENT_TEMPLATE_VERSION).version).toBe('v1');
+    expect(getTemplate(CURRENT_TEMPLATE_VERSION).version).toBe(CURRENT_TEMPLATE_VERSION);
+  });
+
+  it('eski shartnomalar hamon v1 da chiqadi', () => {
+    // Imzolangan hujjat o'z versiyasida qayta chiqishi shart — v2 chiqqanidan
+    // keyin ham v1 matni o'zgarmaganini shu yerda ushlab turamiz.
+    expect(renderAll(base)).toContain('1-илова');
   });
 
   /**

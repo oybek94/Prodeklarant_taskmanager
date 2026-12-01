@@ -69,9 +69,6 @@ export const generateCmrDocx = async (payload: CmrDocPayload): Promise<Buffer> =
     ? baseBuyerAddress
     : `${contract?.consigneeAddress || ''} по поручению ${baseBuyerName}`.replace(/\s+/g, ' ').trim();
 
-  // Filialning "viloyat" matni (Sozlamalar > Tuzilma'da belgilanadi)
-  const defaultRegion = String((invoice as any).branch?.regionText || '');
-
   const totalPackages = items.reduce((sum, item) => sum + Number(item.packagesCount || item.quantity || 0), 0);
   const totalGrossWeight = items.reduce((sum, item) => sum + Number(item.grossWeight || 0), 0);
   const totalNetWeight = items.reduce((sum, item) => sum + Number(item.netWeight || 0), 0);
@@ -124,7 +121,9 @@ export const generateCmrDocx = async (payload: CmrDocPayload): Promise<Buffer> =
     // "Место назначения" to'ldirilgan bo'lsa — 3-punktdagi standart shaharlar
     // ro'yxati o'rniga o'sha qiymat yoziladi; bo'sh bo'lsa — standart ro'yxat.
     Место_разгрузки: String(additionalInfo.destination || '').trim() || DEFAULT_DELIVERY_PLACES,
-    Filial: defaultRegion || additionalInfo.origin || '',
+    // Shablonning 4-punkti ("Место погрузки") va 21-punkti ("Составлена в"):
+    // invoysdagi "Место отгрузки груза" aynan o'zi.
+    Filial: additionalInfo.shipmentPlace || '',
     invoys_sanasi: formatDate(invoice.date),
     'Особые примечания': invoice.notes || '',
     invoys_raqami: invoice.invoiceNumber || '',

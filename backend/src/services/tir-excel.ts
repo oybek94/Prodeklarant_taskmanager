@@ -184,11 +184,9 @@ export const generateTirExcel = async (payload: TirInvoicePayload) => {
 
   const map = await loadTirCellMap();
 
-  // Filialning "viloyat" matni (Sozlamalar > Tuzilma'da belgilanadi)
-  const regionText = (payload.invoice as { branch?: { regionText?: string | null } }).branch?.regionText;
-  if (regionText) {
-    sheet.getCell(map.regionCell).value = regionText;
-  }
+  // Invoysdagi "Место отгрузки груза" aynan o'zi yoziladi. Maydon bo'sh bo'lsa
+  // katak ham bo'sh qoladi — shablondagi namuna viloyat nomi chiqib ketmasin.
+  sheet.getCell(map.regionCell).value = toPlain(additionalInfo.shipmentPlace);
 
   // Importyor davlat nomi — shartnomadagi davlatga qarab KATTA krill harflar
   // bilan F7 va C38 kataklariga yoziladi (masalan: Russia → РОССИЯ).

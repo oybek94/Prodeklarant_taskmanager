@@ -377,9 +377,8 @@ export const generateCmrExcel = async (payload: CmrInvoicePayload) => {
   if (payload.invoice.notes) {
     sheet.getCell('AC25').value = toPlain(payload.invoice.notes);
   }
-  // Filialning "viloyat" matni (Sozlamalar > Tuzilma'da belgilanadi)
-  const regionByBranch = (payload.invoice as { branch?: { regionText?: string | null } }).branch?.regionText;
-  const shipmentPlaceText = regionByBranch || toPlain(additionalInfo.shipmentPlace);
+  // Invoysdagi "Место отгрузки груза" aynan o'zi yoziladi (filial viloyat matni emas)
+  const shipmentPlaceText = toPlain(additionalInfo.shipmentPlace);
   if (shipmentPlaceText) {
     sheet.getCell('E23').value = shipmentPlaceText;
     sheet.getCell('H67').value = shipmentPlaceText;

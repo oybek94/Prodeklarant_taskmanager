@@ -315,7 +315,7 @@ export const DEFAULT_COLUMN_LABELS = {
   package: 'Вид упаковки',
   packagesCount: 'Кол-во упаковки',
   unit: 'Ед. изм.',
-  quantity: 'Мест',
+  quantity: 'Паллеты',
   shtCount: 'шт',
   gross: 'Брутто',
   net: 'Нетто',
@@ -331,6 +331,7 @@ export type ColumnLabelKey = string;
 const LEGACY_COLUMN_LABELS: Record<string, string> = {
   gross: 'Брутто (кг)',
   net: 'Нетто (кг)',
+  quantity: 'Мест',
 };
 
 /**

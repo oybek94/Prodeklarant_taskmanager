@@ -126,7 +126,7 @@ const columnLabels: Record<string, string> = {
   package: 'Вид упаковки',
   packagesCount: 'Кол-во упаковки',
   unit: 'Ед. изм.',
-  quantity: 'Мест',
+  quantity: 'Паллеты',
   gross: 'Брутто',
   net: 'Нетто',
   unitPrice: 'Цена за ед.изм.',

@@ -679,7 +679,7 @@ export function generateInvoicePDF(data: InvoiceData): any {
 
   const russianHeaders: Record<string, string> = {
     index: '№', tnved: 'Код ТН ВЭД', plu: 'Код PLU', name: 'Наименование',
-    unit: 'Ед. изм.', package: 'Вид упаковки', quantity: 'Мест', shtCount: 'шт',
+    unit: 'Ед. изм.', package: 'Вид упаковки', quantity: 'Паллеты', shtCount: 'шт',
     packagesCount: 'Кол-во', gross: 'Брутто', net: 'Нетто', unitPrice: 'Цена', total: 'Сумма'
   };
 

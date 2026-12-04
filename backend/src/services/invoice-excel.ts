@@ -230,6 +230,9 @@ export const generateInvoiceExcel = async (payload: InvoiceExcelPayload) => {
   const ITEMS_END_ROW = 54;
   const ITEMS_MAX_ROWS = ITEMS_END_ROW - ITEMS_START_ROW + 1;
 
+  // Shablondagi "Мест" sarlavhasi — jadval va PDF'dagi kabi "Паллеты"
+  setCellValue(sheet, `H${ITEMS_START_ROW - 1}`, 'Паллеты');
+
   items.slice(0, ITEMS_MAX_ROWS).forEach((item, index) => {
     const row = ITEMS_START_ROW + index;
     setCellValue(sheet, `A${row}`, index + 1);

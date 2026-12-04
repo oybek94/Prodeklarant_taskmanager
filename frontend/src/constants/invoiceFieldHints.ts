@@ -65,7 +65,7 @@ export const invoiceFieldHints = {
     text: 'O\'lchov birligi: кг, шт., кор., упак.\nNarx ustunining nomi shu tanlovga qarab o\'zgaradi (masalan «Цена за коробку»).',
   },
   colQuantity: {
-    title: 'Мест',
+    title: 'Паллеты',
     text: 'Yuk joylari (мест) soni — CMR va TIR hujjatlaridagi joylar soni bilan bir xil bo\'lishi kerak.\n«Кол-во упаковки» bo\'sh bo\'lsa, tara hisobida shu ustun ishlatiladi.',
   },
   colShtCount: {

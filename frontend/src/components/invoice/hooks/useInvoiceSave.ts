@@ -39,7 +39,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 const ITEM_FIELD_LABELS: Record<string, string> = {
   name: 'Наименование товара',
-  quantity: 'Мест',
+  quantity: 'Паллеты',
   packagesCount: 'Кол-во упаковки',
   unit: 'Ед. изм.',
   packageType: 'Вид упаковки',

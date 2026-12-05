@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../utils/pdf-document';
 import fs from 'fs';
 import path from 'path';
 import { Contract, PowerOfAttorney } from '@prisma/client';
@@ -68,7 +68,7 @@ export const generatePowerOfAttorneyPdf = async (payload: PowerOfAttorneyPdfPayl
     loadUploadImage(contract?.companyLogoUrl),
   ]);
 
-  const doc = new PDFDocument({
+  const doc = createPdfDocument({
     size: 'A4',
     margins: { top: 40, bottom: 0, left: PAGE_MARGIN.left, right: PAGE_MARGIN.right },
     info: { Title: `Доверенность № ${record.sequence}`, Creator: 'Pro Deklarant' },

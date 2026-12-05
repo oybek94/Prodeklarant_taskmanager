@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../utils/pdf-document';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -52,7 +52,7 @@ type Segment = { text: string; bold?: boolean };
 export const generateOriginInfoPdf = async (payload: OriginInfoDocPayload): Promise<Buffer> => {
   const { fields: f, signature, seal } = await buildOriginInfoData(payload);
 
-  const doc = new PDFDocument({
+  const doc = createPdfDocument({
     size: 'A4',
     margins: MARGIN,
     info: { Title: 'Информация о происхождении товара', Creator: 'Pro Deklarant' },

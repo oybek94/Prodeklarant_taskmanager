@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../utils/pdf-document';
 import { Invoice, InvoiceItem, Client, CompanySettings } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -63,7 +63,7 @@ const resolveUploadImagePath = (url?: string | null): string | null => {
 export function generateInvoicePDF(data: InvoiceData): any {
   // Reduce margins to fit more content on one page
   // PDFKit automatically handles UTF-8 encoding, but we ensure proper text handling
-  const doc = new PDFDocument({ 
+  const doc = createPdfDocument({ 
     margin: 30, 
     size: 'A4',
     autoFirstPage: true,

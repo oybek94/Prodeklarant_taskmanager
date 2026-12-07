@@ -3,15 +3,19 @@
    html2canvas suratlarida (jadval nusxasi, prays-list PDF) zoom o'chiriladi —
    onclone'da nusxaning <html> iga `invoice-scale-off` qo'shiladi. */
 @media (min-width: 2000px) {
-  .invoice-page-scale { zoom: 1.15; }
+  .invoice-page-scale { zoom: 1.1; }
+  /* Tovarlar jadvali kichikroq: ichki zoom < 1 jadvalga ko'proq joy beradi,
+     ustunlardagi ma'lumot (nom, TN VED kodi) kesilmay sig'adi */
+  .invoice-page-scale .invoice-table-wrap { zoom: 0.8; }
 }
 @media (min-width: 2300px) {
-  .invoice-page-scale { zoom: 1.25; }
+  .invoice-page-scale { zoom: 1.15; }
 }
 @media (min-width: 2500px) {
-  .invoice-page-scale { zoom: 1.33; }
+  .invoice-page-scale { zoom: 1.2; }
 }
-.invoice-scale-off .invoice-page-scale { zoom: 1 !important; }
+.invoice-scale-off .invoice-page-scale,
+.invoice-scale-off .invoice-page-scale .invoice-table-wrap { zoom: 1 !important; }
 
 /* Invoice form — hide number input spinners */
 .invoice-form input[type="number"]::-webkit-outer-spin-button,

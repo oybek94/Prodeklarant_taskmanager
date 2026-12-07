@@ -175,6 +175,8 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
           return el.classList.contains('no-screenshot');
         },
         onclone: (clonedDoc) => {
+          // 2K zoom suratga ta'sir qilmasin (invoice.css)
+          clonedDoc.documentElement.classList.add('invoice-scale-off');
           const clonedArea = clonedDoc.getElementById('invoice-screenshot-area');
           if (clonedArea) {
             clonedArea.style.padding = '24px 32px';

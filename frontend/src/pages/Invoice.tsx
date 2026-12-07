@@ -570,7 +570,11 @@ const Invoice = () => {
               logging: false,
               backgroundColor: '#ffffff',
               // Pechat va imzo qog'ozda invoysdagidek o'lchamda chiqsin
-              onclone: (_doc: Document, clone: HTMLElement) => sizePriceListPrintImages(clone),
+              onclone: (doc: Document, clone: HTMLElement) => {
+                // 2K zoom suratga ta'sir qilmasin (invoice.css)
+                doc.documentElement.classList.add('invoice-scale-off');
+                sizePriceListPrintImages(clone);
+              },
             });
 
             const imgData = canvas.toDataURL('image/jpeg', 1.0);
@@ -772,7 +776,7 @@ const Invoice = () => {
 
     <div className="min-h-full bg-gray-50 py-2 sm:py-8">
 
-      <div className="max-w-6xl mx-auto px-2 sm:px-4">
+      <div className="invoice-page-scale max-w-6xl mx-auto px-2 sm:px-4">
         {/* Invoice tahrirlash konflikti xabari */}
         <InvoiceConflictWarning editors={editingConflictEditors} />
 

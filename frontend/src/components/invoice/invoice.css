@@ -1,3 +1,18 @@
+/* 2K / katta monitorlar: sahifa dizayni o'zgarmaydi, faqat proporsional
+   kattalashadi (1920 px gacha — hech qanday o'zgarish yo'q).
+   html2canvas suratlarida (jadval nusxasi, prays-list PDF) zoom o'chiriladi —
+   onclone'da nusxaning <html> iga `invoice-scale-off` qo'shiladi. */
+@media (min-width: 2000px) {
+  .invoice-page-scale { zoom: 1.15; }
+}
+@media (min-width: 2300px) {
+  .invoice-page-scale { zoom: 1.25; }
+}
+@media (min-width: 2500px) {
+  .invoice-page-scale { zoom: 1.33; }
+}
+.invoice-scale-off .invoice-page-scale { zoom: 1 !important; }
+
 /* Invoice form — hide number input spinners */
 .invoice-form input[type="number"]::-webkit-outer-spin-button,
 .invoice-form input[type="number"]::-webkit-inner-spin-button,

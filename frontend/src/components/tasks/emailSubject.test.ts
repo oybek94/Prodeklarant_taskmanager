@@ -28,13 +28,31 @@ describe('buildEmailSubject', () => {
     ).toBe('Инвойс 55 АВТО 01A123BC');
   });
 
-  it('pritsep raqami mavzuga kirmaydi', () => {
+  it('pritsep vehicleNumber ichida: to\'liq yoziladi', () => {
     expect(
       buildEmailSubject({
         invoiceNumber: '55',
-        additionalInfo: { orderNumber: '9', vehicleNumber: '01A123BC/01B456CD' },
+        additionalInfo: { orderNumber: '9', vehicleNumber: '50328MBA/509685AA' },
       }),
-    ).toBe('9_55_01A123BC');
+    ).toBe('9_55_50328MBA/509685AA');
+  });
+
+  it('pritsep alohida maydonda: avto/pritsep', () => {
+    expect(
+      buildEmailSubject({
+        invoiceNumber: '55',
+        additionalInfo: { vehicleNumber: '50328MBA', trailerNumber: ' 509685AA ' },
+      }),
+    ).toBe('Инвойс 55 АВТО 50328MBA/509685AA');
+  });
+
+  it('pritsep ikki marta qo\'shilmaydi', () => {
+    expect(
+      buildEmailSubject({
+        invoiceNumber: '55',
+        additionalInfo: { vehicleNumber: '50328MBA/509685AA', trailerNumber: '509685AA' },
+      }),
+    ).toBe('Инвойс 55 АВТО 50328MBA/509685AA');
   });
 
   it('invoys yoki avto raqami yo\'q bo\'lsa task sarlavhasi', () => {

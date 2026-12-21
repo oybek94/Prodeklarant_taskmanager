@@ -56,6 +56,9 @@ const taskDetailInclude = {
     select: {
       contractNumber: true,
       contractId: true,
+      // Email mavzusi uchun (Номер заказа, avtomobil raqami additionalInfo ichida)
+      invoiceNumber: true,
+      additionalInfo: true,
       contract: { select: { contractNumber: true, contractDate: true, emails: true } },
     },
   },

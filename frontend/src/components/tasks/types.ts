@@ -84,6 +84,8 @@ export interface TaskDetail {
   invoice?: {
     contractNumber?: string | null;
     contractId?: number | null;
+    invoiceNumber?: string | null;
+    additionalInfo?: unknown;
     contract?: { contractNumber: string; contractDate: string; emails?: string | null } | null;
   } | null;
 }

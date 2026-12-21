@@ -4,6 +4,7 @@ import apiClient from '../../lib/api';
 import { useFileHelpers } from './useFileHelpers';
 import { getClientCurrency, formatMoney } from './taskHelpers';
 import { playNotificationSound } from '../../utils/sound';
+import { buildEmailSubject } from './emailSubject';
 import type { TaskStage, TaskDetail } from './types';
 import type { TaskModalsReturn } from './useTaskModals';
 
@@ -486,7 +487,11 @@ export function useTaskActions(params: UseTaskActionsParams) {
     const clientEmail = (selectedTask?.client as { email?: string })?.email?.trim() || '';
     const defaultRecipients = [clientEmail, contractEmails].filter(Boolean).join(', ');
     modals.setSendEmailForm({
-      subject: selectedTask?.title ?? '',
+      subject: buildEmailSubject({
+        taskTitle: selectedTask?.title,
+        invoiceNumber: selectedTask?.invoice?.invoiceNumber,
+        additionalInfo: selectedTask?.invoice?.additionalInfo,
+      }),
       body: 'КОМАНДА PRODEKLARANT | Ваш надёжный представитель на таможне',
       recipients: defaultRecipients,
       cc: 'arxiv.prodeklarant@mail.ru',

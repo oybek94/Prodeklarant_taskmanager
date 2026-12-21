@@ -118,6 +118,8 @@ model Client {
   contractPaymentType        ContractPaymentType @default(CASH_ALL_INCLUSIVE)
   serviceFeeTransferUzs      Decimal?           @db.Decimal(18, 2)
   defaultAfterHoursPayer     AfterHoursPayer?   @default(CLIENT)
+  // Hujjatlarni email orqali yuborishda mavzuga faqat invoys raqami yoziladi (mijoz talabi)
+  emailSubjectInvoiceOnly    Boolean            @default(false)
   initialDebt                Decimal?           @db.Decimal(18, 2)
   initialDebtCurrency        Currency?          @default(UZS)
   initialDebtExchangeRate    Decimal?           @db.Decimal(18, 6)

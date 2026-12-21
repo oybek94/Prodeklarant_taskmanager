@@ -53,6 +53,7 @@ export interface TaskDetail {
     dealAmountCurrency?: 'USD' | 'UZS';
     dealAmount_currency?: 'USD' | 'UZS';
     defaultAfterHoursPayer?: 'CLIENT' | 'COMPANY' | null;
+    emailSubjectInvoiceOnly?: boolean;
   };
   branch: { id: number; name: string };
   createdBy?: { id: number; name: string; email: string };

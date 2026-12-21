@@ -303,7 +303,7 @@ const STAFF_HIDDEN_KEYS = new Set([
 /** Kartochka uchun xodimga kerakli mijoz maydonlari (shartnoma summasi, bank rekvizitlari, qarzlar yo'q) */
 const STAFF_CLIENT_KEYS = [
   'id', 'name', 'phone', 'email', 'contractNumber',
-  'dealAmountCurrency', 'dealAmount_currency', 'defaultAfterHoursPayer',
+  'dealAmountCurrency', 'dealAmount_currency', 'defaultAfterHoursPayer', 'emailSubjectInvoiceOnly',
 ] as const;
 
 /**

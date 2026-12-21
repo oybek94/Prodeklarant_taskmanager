@@ -491,6 +491,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
         taskTitle: selectedTask?.title,
         invoiceNumber: selectedTask?.invoice?.invoiceNumber,
         additionalInfo: selectedTask?.invoice?.additionalInfo,
+        invoiceNumberOnly: selectedTask?.client?.emailSubjectInvoiceOnly === true,
       }),
       body: 'КОМАНДА PRODEKLARANT | Ваш надёжный представитель на таможне',
       recipients: defaultRecipients,

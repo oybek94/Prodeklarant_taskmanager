@@ -145,6 +145,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
     serviceFeeTransferUzs: '',
     phone: '',
     defaultAfterHoursPayer: 'CLIENT' as 'CLIENT' | 'COMPANY',
+    emailSubjectInvoiceOnly: false,
     creditType: '' as 'TASK_COUNT' | 'AMOUNT' | '',
     creditLimit: '',
     creditStartDate: '',
@@ -1096,6 +1097,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       serviceFeeTransferUzs: (client as any).serviceFeeTransferUzs != null ? (client as any).serviceFeeTransferUzs.toString() : '',
       phone: client.phone || '',
       defaultAfterHoursPayer: (client.defaultAfterHoursPayer === 'COMPANY' ? 'COMPANY' : 'CLIENT') as 'CLIENT' | 'COMPANY',
+      emailSubjectInvoiceOnly: client.emailSubjectInvoiceOnly === true,
       creditType: client.creditType || '',
       creditLimit: client.creditLimit ? client.creditLimit.toString() : '',
       creditStartDate: client.creditStartDate ? new Date(client.creditStartDate).toISOString().split('T')[0] : '',
@@ -1173,6 +1175,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
           : (editForm.contractPaymentType !== 'MIXED' ? null : undefined),
         phone: editForm.phone || undefined,
         defaultAfterHoursPayer: editForm.defaultAfterHoursPayer,
+        emailSubjectInvoiceOnly: editForm.emailSubjectInvoiceOnly,
         // Shartnoma maydonlari
         contractNumber: editForm.contractNumber || undefined,
         address: editForm.address || undefined,
@@ -1229,6 +1232,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
         dealAmountExchangeRate: '',
         phone: '',
         defaultAfterHoursPayer: 'CLIENT',
+        emailSubjectInvoiceOnly: false,
         creditType: '',
         creditLimit: '',
         creditStartDate: '',
@@ -2277,6 +2281,19 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                     </button>
                   </div>
                 </div>
+
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editForm.emailSubjectInvoiceOnly}
+                    onChange={(e) => setEditForm({ ...editForm, emailSubjectInvoiceOnly: e.target.checked })}
+                    className="mt-1"
+                  />
+                  <span className="text-sm text-gray-700">
+                    Email mavzusiga faqat invoys raqami yozilsin
+                    <span className="block text-xs text-gray-500">Hujjatlarni pochta orqali yuborishda Mavzu: DZA-123</span>
+                  </span>
+                </label>
 
                 {/* Nasiya shartlari */}
                 <div className="border-t border-gray-200 pt-4 mt-4">

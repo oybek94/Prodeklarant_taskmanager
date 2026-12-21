@@ -19,13 +19,13 @@ describe('buildEmailSubject', () => {
         invoiceNumber: 'DZA-123',
         additionalInfo: { orderNumber: '  ', vehicleNumber: '40232BAA' },
       }),
-    ).toBe('Инвойс DZA-123 АВТО 40232BAA');
+    ).toBe('Инвойс DZA-123 | АВТО 40232BAA');
   });
 
   it('Номер заказа umuman yo\'q', () => {
     expect(
       buildEmailSubject({ invoiceNumber: '55', additionalInfo: { vehicleNumber: '01A123BC' } }),
-    ).toBe('Инвойс 55 АВТО 01A123BC');
+    ).toBe('Инвойс 55 | АВТО 01A123BC');
   });
 
   it('pritsep vehicleNumber ichida: to\'liq yoziladi', () => {
@@ -43,7 +43,7 @@ describe('buildEmailSubject', () => {
         invoiceNumber: '55',
         additionalInfo: { vehicleNumber: '50328MBA', trailerNumber: ' 509685AA ' },
       }),
-    ).toBe('Инвойс 55 АВТО 50328MBA/509685AA');
+    ).toBe('Инвойс 55 | АВТО 50328MBA/509685AA');
   });
 
   it('pritsep ikki marta qo\'shilmaydi', () => {
@@ -52,7 +52,13 @@ describe('buildEmailSubject', () => {
         invoiceNumber: '55',
         additionalInfo: { vehicleNumber: '50328MBA/509685AA', trailerNumber: '509685AA' },
       }),
-    ).toBe('Инвойс 55 АВТО 50328MBA/509685AA');
+    ).toBe('Инвойс 55 | АВТО 50328MBA/509685AA');
+  });
+
+  it('mijoz sozlamasi: faqat invoys raqami', () => {
+    const additionalInfo = { orderNumber: '9', vehicleNumber: '50328MBA/509685AA' };
+    expect(buildEmailSubject({ invoiceNumber: ' DZA-123 ', additionalInfo, invoiceNumberOnly: true })).toBe('DZA-123');
+    expect(buildEmailSubject({ taskTitle: 'T', additionalInfo, invoiceNumberOnly: true })).toBe('T');
   });
 
   it('invoys yoki avto raqami yo\'q bo\'lsa task sarlavhasi', () => {

@@ -708,6 +708,10 @@ router.patch('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
         : 'CLIENT';
     }
 
+    if (req.body.emailSubjectInvoiceOnly !== undefined) {
+      updateData.emailSubjectInvoiceOnly = req.body.emailSubjectInvoiceOnly === true;
+    }
+
     // Update using Prisma with explicit data object
     const updatedClient = await prisma.client.update({
       where: { id },
@@ -729,6 +733,7 @@ router.patch('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
       initialDebt: updatedClient.initialDebt,
       initialDebtCurrency: updatedClient.initialDebtCurrency,
       defaultAfterHoursPayer: updatedClient.defaultAfterHoursPayer,
+      emailSubjectInvoiceOnly: updatedClient.emailSubjectInvoiceOnly,
       createdAt: updatedClient.createdAt,
       updatedAt: updatedClient.updatedAt,
     });

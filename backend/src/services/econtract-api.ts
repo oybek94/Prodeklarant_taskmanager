@@ -1,7 +1,7 @@
 import http from 'http';
 import https from 'https';
 import { z } from 'zod';
-import { rawContractSchema, rawJournalEntrySchema, type RawContract, type RawJournalEntry } from './econtract-debt';
+import { listedContractSchema, rawContractSchema, rawJournalEntrySchema, type ListedContract, type RawContract, type RawJournalEntry } from './econtract-debt';
 import { tashkentDateKey } from '../utils/tashkent-time';
 
 // contract.customs.uz "API integratsiya" (E-Contract external API) mijozi. Faqat o'qiydi.
@@ -11,7 +11,7 @@ export type EcontractErrorCode = 'AUTH' | 'UNAVAILABLE';
 
 /** Xabarda login, parol yoki token bo'lmaydi — logga yozish xavfsiz */
 export class EcontractError extends Error {
-  constructor(readonly code: EcontractErrorCode, message: string, readonly retryable = true) {
+  constructor(readonly code: EcontractErrorCode, message: string, readonly rateLimited = false) {
     super(message);
     this.name = 'EcontractError';
   }
@@ -43,10 +43,11 @@ async function withSlot<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /**
- * E-Contract bitta IP'dan daqiqasiga 240 ta so'rovga ruxsat beradi — bu BARCHA mijozlarga umumiy.
- * Ommaviy yig'ish ~185/daqiqa bilan yuradi, qolgani sahifadagi tezkor so'rovlar uchun. (Testda kichraytiriladi)
+ * E-Contract `contract/*` so'rovlariga bitta IP'dan daqiqasiga 15 tagina ruxsat beradi (2026-12-24 o'lchandi) —
+ * bu BARCHA mijozlarga umumiy. X-RateLimit sarlavhasidagi 240 boshqa, umumiy chegara.
+ * Fonda yig'ish 12/daqiqa bilan yuradi, qolgan 3 tasi sahifadagi tezkor so'rovlar uchun. (Testda kichraytiriladi)
  */
-export const econtractPacing = { intervalMs: 325, defaultPauseMs: 20_000, maxRateRetries: 5 };
+export const econtractPacing = { intervalMs: 5_000, defaultPauseMs: 60_000, maxRateRetries: 5 };
 
 let nextBulkStart = 0;
 let pausedUntil = 0;
@@ -68,11 +69,12 @@ export interface CallOptions {
 
 async function call(method: 'GET' | 'POST', path: string, payload: { token?: string; body?: unknown }, { bulk = false }: CallOptions): Promise<RawResponse> {
   for (let retry = 0; ; retry++) {
-    if (bulk) await waitBulkTurn();
+    // Kirish so'rovi qattiq chegaraga kirmaydi
+    if (bulk && path !== 'auth') await waitBulkTurn();
     const response = await withSlot(() => send(method, path, payload));
     if (response.status !== 429) return response;
     pausedUntil = Math.max(pausedUntil, Date.now() + (response.retryAfterMs ?? econtractPacing.defaultPauseMs));
-    if (!bulk || retry >= econtractPacing.maxRateRetries) throw new EcontractError('UNAVAILABLE', "E-Contract: so'rovlar chegarasi (HTTP 429)", false);
+    if (!bulk || retry >= econtractPacing.maxRateRetries) throw new EcontractError('UNAVAILABLE', "E-Contract: so'rovlar chegarasi (HTTP 429)", true);
   }
 }
 
@@ -158,26 +160,24 @@ async function read<T>(token: string, path: string, schema: z.ZodType<T>, option
     return await attempt();
   } catch (e) {
     // Tarmoqdagi bir martalik uzilish butun hisobotni yiqitmasin
-    if (e instanceof EcontractError && e.code === 'UNAVAILABLE' && e.retryable) return attempt();
+    if (e instanceof EcontractError && e.code === 'UNAVAILABLE' && !e.rateLimited) return attempt();
     throw e;
   }
 }
 
-const listSchema = z.object({ resultCode: z.literal(0), contractList: z.array(z.object({ idn: z.string().min(1) })) });
+const listSchema = z.object({ resultCode: z.literal(0), contractList: z.array(listedContractSchema) });
 const contractSchema = z.object({ resultCode: z.literal(0), contract: rawContractSchema });
 const journalSchema = z.object({ resultCode: z.literal(0), journal: z.array(rawJournalEntrySchema) });
 
 const listPage = (token: string, page: number, limit: number, options: CallOptions) =>
   read(token, 'contract/list', listSchema, options, { docDateFrom: FIRST_DATE, docDateTo: tashkentDateKey(new Date(Date.now() + YEAR_MS)), limit, page });
 
-export async function listContractIdns(token: string, options: CallOptions = {}): Promise<string[]> {
-  const idns = new Set<string>();
+export async function listContracts(token: string, options: CallOptions = {}): Promise<ListedContract[]> {
+  const found = new Map<string, ListedContract>();
   for (let page = 1; page <= MAX_PAGES; page++) {
     const { contractList } = await listPage(token, page, PAGE_SIZE, options);
-    const before = idns.size;
-    contractList.forEach((c) => idns.add(c.idn));
-    // Server limitni kichikroq qilib qo'ysa ham ro'yxat kesilmasin: faqat bo'sh yoki takror sahifada to'xtaymiz
-    if (contractList.length === 0 || idns.size === before) return [...idns];
+    contractList.forEach((c) => found.set(c.idn, c));
+    if (contractList.length < PAGE_SIZE) return [...found.values()];
   }
   throw new EcontractError('UNAVAILABLE', 'E-Contract contract/list: sahifalar juda ko\'p');
 }

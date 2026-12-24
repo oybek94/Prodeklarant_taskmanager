@@ -1,7 +1,7 @@
 import TelegramBot from 'node-telegram-bot-api';
 import cron from 'node-cron';
 import { DEBITOR_COMMAND, GROUP_COMMANDS, syncAllDebitorMenus, syncGroupMenu } from './client-cargo-bot-commands';
-import { hasAccounts } from './econtract.service';
+import { hasAccounts, refreshDueAccounts } from './econtract.service';
 import { linkGroupByCode, migrateBotGroupChatId } from './client-cargo-bot-link.service';
 import { actorFromTelegramUser, buildNewCargoReply, parseDraftCallback, type DraftCallbackAction } from './client-cargo-draft-bot';
 import { buildDraftKeyboard } from './client-cargo-draft-message';
@@ -682,6 +682,11 @@ export const initClientCargoBot = () => {
   cron.schedule('0 * * * *', () => {
     runHourlyTrackingJob(token).catch((e: unknown) => console.error('[CargoTracking] Soatlik ish xatosi:', e instanceof Error ? e.message : e));
   });
+
+  // Debitor qarz: ish vaqtida (Toshkent) oldindan yangilab turiladi
+  cron.schedule('20 6-20 * * *', () => {
+    refreshDueAccounts().catch((e: unknown) => console.error('[Econtract] Soatlik yangilash xatosi:', e instanceof Error ? e.message : e));
+  }, { timezone: 'Asia/Tashkent' });
 
   console.log("[ClientCargoBot] Yuk ma'lumotlari boti ishga tushdi.");
 };

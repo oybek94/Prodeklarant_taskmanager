@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import http from 'http';
 import type { AddressInfo } from 'net';
 
-interface Row { id: number; clientId: number; companyName: string; companyInn: string | null; username: string; passwordEnc: string; snapshot: unknown; snapshotAt: Date | null; lastError: string | null; lastAttemptAt: Date | null }
+interface Row { id: number; clientId: number; companyName: string; companyInn: string | null; username: string; passwordEnc: string; snapshot: unknown; snapshotAt: Date | null; lastError: string | null; lastAttemptAt: Date | null; contractCache: unknown }
 const db = vi.hoisted(() => ({ rows: [] as unknown[] }));
 const rows = () => db.rows as Row[];
 const match = (r: Row, w: Record<string, unknown>) => Object.entries(w).every(([k, v]) => r[k as keyof Row] === v);
@@ -23,7 +23,7 @@ import { econtractPacing } from '../services/econtract-api';
 import { getContractDetail, getDebitorView, isRefreshDue, saveAccount } from '../services/econtract.service';
 import { encryptSecret } from '../utils/secret-box';
 
-const contract = (idn: string, debt: string, oldIdn: string | null = null) => ({ idn, oldIdn, docNo: `N${idn}`, docDate: '2026-01-02', contractorForName: 'Buyer', contractorUzName: 'TEST MCHJ', contractorUzInn: '300', currCode1: '840', currCode2: null, receivableTotal1: debt, receivableOverdue1: '0', receivableTotal2: 0, receivableOverdue2: 0 });
+const contract = (idn: string, debt: string, oldIdn: string | null = null) => ({ idn, oldIdn, docNo: `N${idn}`, docDate: '2026-01-02', contractorForName: 'Buyer', contractorUzName: 'TEST MCHJ', contractorUzInn: '300', currCode1: '840', currCode2: null, receivableTotal1: debt, receivableOverdue1: '0', receivableTotal2: 0, receivableOverdue2: 0, cntrStatus: 0 });
 
 describe('econtract.service (soxta E-Contract serveri)', () => {
   let server: http.Server;
@@ -32,6 +32,7 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
   let logins: number;
   let onGet: (() => void) | null;
   let limited: number;
+  let gets: string[];
 
   beforeAll(async () => {
     server = http.createServer((req, res) => {
@@ -48,13 +49,12 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
         }
         if (req.headers.authorization !== 'Bearer tok') return send(401, { message: 'Unauthorized' });
         if (url.pathname.endsWith('/list')) {
-          // Server so'ralgan limitdan kam (2 tadan) beradi: ro'yxat baribir to'liq yig'ilishi kerak
-          const { page } = JSON.parse(body) as { page: number };
-          return send(200, { resultCode: 0, contractList: Object.keys(contracts).slice((page - 1) * 2, page * 2).map((i) => ({ idn: i })) });
+          const { page, limit } = JSON.parse(body) as { page: number; limit: number };
+          return send(200, { resultCode: 0, contractList: Object.values(contracts).slice((page - 1) * limit, page * limit).map((c) => ({ ...c, docDate: 2026 })) });
         }
         if (url.pathname.endsWith('/get') && limited > 0) { limited -= 1; return send(429, { message: 'Too Many Attempts.' }); }
         if (broken.has(idn)) return send(500, { message: 'x' });
-        if (url.pathname.endsWith('/get')) { onGet?.(); return send(200, { resultCode: 0, contract: contracts[idn] }); }
+        if (url.pathname.endsWith('/get')) { gets.push(idn); onGet?.(); return send(200, { resultCode: 0, contract: contracts[idn] }); }
         return send(200, { resultCode: 0, journal: [{ operDate: '2026-02-01', operName: 'x', shipmentSum1: '30', paymentSum1: '10', shipmentSum2: null, paymentSum2: null }] });
       });
     });
@@ -74,11 +74,14 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     logins = 0;
     onGet = null;
     limited = 0;
+    gets = [];
     contracts = { '1': contract('1', '-10'), '2': contract('2', '-10', '1'), '3': contract('3', '-5') };
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
-  const add = (over: Partial<Row> = {}) => rows().push({ id: rows().length + 1, clientId: 1, companyName: 'A', companyInn: null, username: 'u', passwordEnc: encryptSecret('good'), snapshot: null, snapshotAt: null, lastError: null, lastAttemptAt: null, ...over });
+  const add = (over: Partial<Row> = {}) => rows().push({ id: rows().length + 1, clientId: 1, companyName: 'A', companyInn: null, username: 'u', passwordEnc: encryptSecret('good'), snapshot: null, snapshotAt: null, contractCache: null, lastError: null, lastAttemptAt: null, ...over });
+  /** Eslab qolingan shartnomalarni eskirtiradi */
+  const age = () => Object.values(rows()[0].contractCache as Record<string, { fetchedAt: number }>).forEach((c) => { c.fetchedAt = 0; });
   const settled = async () => { await vi.waitFor(async () => { expect((await getDebitorView(1, false))!.refreshing).toBe(false); }); return (await getDebitorView(1, false))!; };
 
   it("fonda yig'adi: birinchi javob darhol, keyin to'liq natija (sahifalar va takror shartnoma hisobga olingan)", async () => {
@@ -96,6 +99,7 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     await settled();
     broken.add('3');
     rows()[0].lastAttemptAt = new Date(0);
+    age();
     await getDebitorView(1, false);
     const view = await settled();
     expect(view.complete).toBe(false);
@@ -140,13 +144,37 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     expect(rows()[0].snapshot).toBeNull();
   });
 
-  it('isRefreshDue: odatda 10 daqiqa, majburiy 1 daqiqa', () => {
+  it('isRefreshDue: odatda 3 soat, xatodan keyin va majburiy 10 daqiqa, parol xatosida tezlashmaydi', () => {
     const now = Date.now();
-    expect(isRefreshDue(null, false, now)).toBe(true);
-    expect(isRefreshDue(new Date(now - 9 * 60_000), false, now)).toBe(false);
-    expect(isRefreshDue(new Date(now - 11 * 60_000), false, now)).toBe(true);
-    expect(isRefreshDue(new Date(now - 30_000), true, now)).toBe(false);
-    expect(isRefreshDue(new Date(now - 61_000), true, now)).toBe(true);
+    const at = (minutes: number, lastError: string | null = null) => ({ lastAttemptAt: new Date(now - minutes * 60_000), lastError });
+    expect(isRefreshDue({ lastAttemptAt: null, lastError: null }, false, now)).toBe(true);
+    expect([isRefreshDue(at(170), false, now), isRefreshDue(at(181), false, now)]).toEqual([false, true]);
+    expect([isRefreshDue(at(9), true, now), isRefreshDue(at(11), true, now)]).toEqual([false, true]);
+    expect([isRefreshDue(at(11, 'UNAVAILABLE'), false, now), isRefreshDue(at(11, 'AUTH'), false, now)]).toEqual([true, false]);
+  });
+
+  it("yakunlangan va o'chirilgan shartnoma so'ralmaydi; yakunlangani qarzsiz ko'rinadi, o'chirilgani ko'rinmaydi", async () => {
+    contracts['4'] = { ...contract('4', '-99'), cntrStatus: 1 };
+    contracts['5'] = { ...contract('5', '-99'), cntrStatus: 3 };
+    add();
+    const view = await settled();
+    expect(gets.sort()).toEqual(['1', '2', '3']);
+    expect(view.totals[0].total).toBe('15.00');
+    expect(view.accounts[0].contracts!.map((c) => c.idn).sort()).toEqual(['2', '3', '4']);
+  });
+
+  it("uzilgan yig'ish to'xtagan joyidan davom etadi, holati o'zgargan shartnoma qayta olinadi", async () => {
+    add();
+    broken.add('3');
+    expect((await settled()).accounts[0]).toMatchObject({ error: 'UNAVAILABLE', contracts: null });
+    broken.clear();
+    gets = [];
+    contracts['1'].cntrStatus = 4;
+    rows()[0].lastAttemptAt = new Date(0);
+    await getDebitorView(1, false);
+    const view = await settled();
+    expect(gets.sort()).toEqual(['1', '3']);
+    expect(view.totals[0].total).toBe('15.00');
   });
 
   it('saveAccount: xato parol saqlanmaydi, nom va STIR API dan olinadi, parol shifrlanadi', async () => {

@@ -1078,6 +1078,8 @@ model ClientEcontractAccount {
   // Oxirgi TO'LIQ natija (services/econtract-debt.ts EcontractSnapshot)
   snapshot     Json?
   snapshotAt   DateTime?
+  // Shartnomalar bo'yicha oxirgi javoblar: E-Contract daqiqasiga 15 ta so'rov beradi, yig'ish davom ettiriladi
+  contractCache Json?
   // AUTH | UNAVAILABLE — oxirgi urinish xatosi, muvaffaqiyatda null
   lastError    String?
   lastAttemptAt DateTime?

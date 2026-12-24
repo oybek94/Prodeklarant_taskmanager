@@ -304,7 +304,7 @@ export default function TgDebitor() {
       {errorNotice}
       <AccountNotice account={account} />
       {account.contracts === null ? (
-        account.refreshing && <div className="tgd-wait" role="status"><div className="tgc-spinner" aria-hidden="true" />{`E-Contract'dan olinmoqda. ${progressText(account) || "Shartnoma ko'p bo'lsa bir-ikki daqiqa kutish mumkin."}`}</div>
+        account.refreshing && <div className="tgd-wait" role="status"><div className="tgc-spinner" aria-hidden="true" />{`E-Contract'dan olinmoqda. ${progressText(account) || "Shartnoma ko'p bo'lsa bir necha daqiqa davom etadi, sahifani yopib keyinroq ochsangiz ham bo'ladi."}`}</div>
       ) : (
         <>
           <TotalCard debts={account.totals} />

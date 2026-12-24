@@ -2,14 +2,16 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../prisma';
 import { decryptSecret, encryptSecret, isSecretBoxReady } from '../utils/secret-box';
-import { EcontractError, type EcontractErrorCode, getContract, getFirstContract, getJournal, listContractIdns, loginEcontract } from './econtract-api';
-import { buildContractDetail, buildSnapshot, snapshotSchema, totalsByCurrency, type ContractDetail, type Debt, type EcontractSnapshot } from './econtract-debt';
+import { EcontractError, type EcontractErrorCode, getContract, getFirstContract, getJournal, listContracts, loginEcontract } from './econtract-api';
+import { buildContractDetail, buildSnapshot, contractCacheSchema, isSettled, settledAsRaw, snapshotSchema, totalsByCurrency, type ContractCache, type ContractDetail, type Debt, type EcontractSnapshot } from './econtract-debt';
 
 // Mijozning E-Contract kirishlari va debitor qarz natijasi. Natija fonda yig'iladi va jadvalda saqlanadi:
 // shartnomasi ko'p korxonada yig'ish daqiqalab ketishi mumkin, sahifa esa darhol ochilishi kerak.
 
-const FRESH_MS = 10 * 60 * 1000;
-const FORCE_INTERVAL_MS = 60 * 1000;
+const FRESH_MS = 3 * 60 * 60 * 1000;
+/** Xatodan keyin (parol xatosidan tashqari) tezroq qayta uriniladi */
+const RETRY_MS = 10 * 60 * 1000;
+const FORCE_INTERVAL_MS = 10 * 60 * 1000;
 const DETAIL_CACHE_MS = 10 * 60 * 1000;
 const DETAIL_CACHE_MAX = 200;
 
@@ -58,6 +60,10 @@ export type DetailResult = { ok: true; detail: ContractDetail } | { ok: false; s
 
 const VIEW_SELECT = { id: true, companyName: true, companyInn: true, username: true, lastError: true, snapshotAt: true } as const;
 
+const BUSY = "E-Contract hozir band. 1 daqiqadan keyin qayta urinib ko'ring.";
+const DOWN = "E-Contract hozir javob bermayapti. Keyinroq urinib ko'ring.";
+const failureText = (e: unknown): string => (e instanceof EcontractError && e.rateLimited ? BUSY : DOWN);
+
 const errorCode = (value: string | null): EcontractErrorCode | null => (value === 'AUTH' || value === 'UNAVAILABLE' ? value : null);
 const codeOf = (e: unknown): EcontractErrorCode => (e instanceof EcontractError ? e.code : 'UNAVAILABLE');
 const logError = (where: string, e: unknown) => console.error(`[Econtract] ${where}:`, e instanceof Error ? e.message : 'xato');
@@ -97,21 +103,22 @@ export async function saveAccount(clientId: number, accountId: number | null, in
       return { ok: false, status: 400, error: "E-Contract login, parol yoki IP'ni qabul qilmadi. Mijoz profilidagi ma'lumotlar bilan solishtiring." };
     }
     logError('Kirishni tekshirish', e);
-    return { ok: false, status: 502, error: "E-Contract hozir javob bermayapti. Keyinroq urinib ko'ring." };
+    return { ok: false, status: 502, error: failureText(e) };
   }
 
   const companyName = input.companyName || first?.contractorUzName?.trim() || existing?.companyName;
   if (!companyName) return { ok: false, status: 400, error: "Bu korxonada hali shartnoma yo'q. Korxona nomini qo'lda yozing." };
+  const companyInn = first?.contractorUzInn?.trim() || null;
+  const sameCompany = !!existing && companyInn !== null && companyInn === existing.companyInn;
   const data = {
     companyName,
-    companyInn: first?.contractorUzInn?.trim() || null,
+    companyInn,
     username: input.username,
     passwordEnc: encryptSecret(password),
-    // Kirish boshqa korxonaniki bo'lishi mumkin — eski natija ko'rsatilmasin
-    snapshot: Prisma.DbNull,
-    snapshotAt: null,
     lastError: null,
     lastAttemptAt: null,
+    // Kirish boshqa korxonaniki bo'lsa eski natija ko'rsatilmasin
+    ...(sameCompany ? {} : { snapshot: Prisma.DbNull, snapshotAt: null, contractCache: Prisma.DbNull }),
   };
   try {
     const row = existing
@@ -136,57 +143,59 @@ const inflight = new Map<string, Promise<void>>();
 const progressById = new Map<string, { done: number; total: number }>();
 const flightKey = (account: { id: number; passwordEnc: string }) => `${account.id}:${account.passwordEnc}`;
 
-const COLLECT_PARALLEL = 3;
+const SAVE_EVERY = 5;
 
-/** Bir vaqtda ko'pi bilan `limit` ta; tartib saqlanadi, birinchi xatoda rad etiladi */
-async function mapLimited<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await work(items[index]);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
+type AccountRow = { id: number; username: string; passwordEnc: string; contractCache: Prisma.JsonValue };
 
-async function collect(account: { id: number; username: string; passwordEnc: string }): Promise<void> {
+/**
+ * E-Contract daqiqasiga atigi 12-15 ta shartnoma beradi, shuning uchun har shartnoma alohida eslab qolinadi:
+ * yakunlanganlari so'ralmaydi, yaqinda olingani qayta olinmaydi, uzilgan yig'ish to'xtagan joyidan davom etadi.
+ */
+async function collect(account: AccountRow, maxAgeMs: number): Promise<void> {
   // Shart: yig'ish davomida kirish almashtirilgan bo'lsa natija yozilmaydi
   const own = { id: account.id, passwordEnc: account.passwordEnc };
   const attemptedAt = new Date();
+  const known = contractCacheSchema.safeParse(account.contractCache);
+  let cache: ContractCache = known.success ? known.data : {};
   try {
     const token = await loginEcontract({ username: account.username, password: decryptSecret(account.passwordEnc) }, { bulk: true });
-    const idns = await listContractIdns(token, { bulk: true });
-    const progress = { done: 0, total: idns.length };
+    const listed = await listContracts(token, { bulk: true });
+    const open = listed.filter((c) => !isSettled(c));
+    cache = Object.fromEntries(open.flatMap((c) => (cache[c.idn] ? [[c.idn, cache[c.idn]]] : [])));
+    const due = open
+      .filter((c) => {
+        const entry = cache[c.idn];
+        return !entry || entry.status !== c.cntrStatus || attemptedAt.getTime() - entry.fetchedAt >= maxAgeMs;
+      })
+      .sort((a, b) => (cache[a.idn]?.fetchedAt ?? 0) - (cache[b.idn]?.fetchedAt ?? 0));
+    const progress = { done: open.length - due.length, total: open.length };
     progressById.set(flightKey(account), progress);
-    let failed = false;
-    const load = async (idn: string) => {
-      // Bittasi yiqilgan bo'lsa qolganlarini so'rash umumiy chegarani behuda sarflaydi
-      if (failed) throw new EcontractError('UNAVAILABLE', "Yig'ish to'xtatildi");
-      try {
-        const contract = await getContract(token, idn, { bulk: true });
-        progress.done += 1;
-        return contract;
-      } catch (e) {
-        failed = true;
-        throw e;
+
+    for (const [index, contract] of due.entries()) {
+      cache[contract.idn] = { status: contract.cntrStatus, fetchedAt: Date.now(), raw: await getContract(token, contract.idn, { bulk: true }) };
+      progress.done += 1;
+      if ((index + 1) % SAVE_EVERY === 0) {
+        const { count } = await prisma.clientEcontractAccount.updateMany({ where: own, data: { contractCache: cache } });
+        // Hisob o'chirilgan yoki kirishi almashgan: umumiy chegarani behuda sarflamaymiz
+        if (count === 0) return;
       }
-    };
-    // Bittasi o'qilmasa hammasi bekor: kamaytirilgan jami saqlanmasin
-    const snapshot = buildSnapshot(await mapLimited(idns, COLLECT_PARALLEL, load));
-    await prisma.clientEcontractAccount.updateMany({ where: own, data: { snapshot, snapshotAt: new Date(), lastError: null, lastAttemptAt: attemptedAt } });
+    }
+    // Faqat hammasi olingach: kamaytirilgan jami saqlanmasin
+    const snapshot = buildSnapshot([...open.map((c) => cache[c.idn].raw), ...settledAsRaw(listed)]);
+    await prisma.clientEcontractAccount.updateMany({
+      where: own,
+      data: { contractCache: cache, snapshot, snapshotAt: new Date(), lastError: null, lastAttemptAt: attemptedAt },
+    });
   } catch (e) {
     logError(`Hisob ${account.id} yangilanmadi`, e);
-    await prisma.clientEcontractAccount.updateMany({ where: own, data: { lastError: codeOf(e), lastAttemptAt: attemptedAt } });
+    await prisma.clientEcontractAccount.updateMany({ where: own, data: { contractCache: cache, lastError: codeOf(e), lastAttemptAt: attemptedAt } });
   }
 }
 
-function startRefresh(account: { id: number; username: string; passwordEnc: string }): void {
+function startRefresh(account: AccountRow, maxAgeMs: number): void {
   const key = flightKey(account);
   if (inflight.has(key)) return;
-  const work = collect(account)
+  const work = collect(account, maxAgeMs)
     .catch((e: unknown) => logError(`Hisob ${account.id} natijasini saqlash`, e))
     .finally(() => {
       inflight.delete(key);
@@ -195,10 +204,17 @@ function startRefresh(account: { id: number; username: string; passwordEnc: stri
   inflight.set(key, work);
 }
 
-/** Oxirgi urinish (xatosi ham) yangi bo'lsa takrorlanmaydi: noto'g'ri parol bilan qayta-qayta kirilmasin */
-export function isRefreshDue(lastAttemptAt: Date | null, force: boolean, now: number): boolean {
-  if (!lastAttemptAt) return true;
-  return now - lastAttemptAt.getTime() >= (force ? FORCE_INTERVAL_MS : FRESH_MS);
+/** Oxirgi urinish yangi bo'lsa takrorlanmaydi: noto'g'ri parol bilan qayta-qayta kirilmasin, umumiy chegara tejalsin */
+export function isRefreshDue(account: { lastAttemptAt: Date | null; lastError: string | null }, force: boolean, now: number): boolean {
+  if (!account.lastAttemptAt) return true;
+  const interval = force ? FORCE_INTERVAL_MS : account.lastError === 'UNAVAILABLE' ? RETRY_MS : FRESH_MS;
+  return now - account.lastAttemptAt.getTime() >= interval;
+}
+
+/** Soatlik fon ishi: mijoz ochganda natija tayyor tursin (yig'ish daqiqalab davom etadi) */
+export async function refreshDueAccounts(): Promise<void> {
+  const accounts = await prisma.clientEcontractAccount.findMany({ orderBy: { id: 'asc' } });
+  for (const account of accounts) if (isRefreshDue(account, false, Date.now())) startRefresh(account, FRESH_MS);
 }
 
 export async function getDebitorView(clientId: number, force: boolean): Promise<DebitorView | null> {
@@ -209,7 +225,7 @@ export async function getDebitorView(clientId: number, force: boolean): Promise<
   if (!client || client.econtractAccounts.length === 0) return null;
 
   const accounts = client.econtractAccounts.map((row): DebitorAccount => {
-    if (isRefreshDue(row.lastAttemptAt, force, Date.now())) startRefresh(row);
+    if (isRefreshDue(row, force, Date.now())) startRefresh(row, force ? FORCE_INTERVAL_MS : FRESH_MS);
     const parsed = row.snapshot === null ? null : snapshotSchema.safeParse(row.snapshot);
     const contracts = parsed?.success ? parsed.data.contracts : null;
     return {
@@ -254,6 +270,6 @@ export async function getContractDetail(clientId: number, accountId: number, idn
     return { ok: true, detail };
   } catch (e) {
     logError(`Hisob ${account.id} jurnali`, e);
-    return { ok: false, status: 502, error: "E-Contract hozir javob bermayapti. Keyinroq urinib ko'ring." };
+    return { ok: false, status: 502, error: failureText(e) };
   }
 }

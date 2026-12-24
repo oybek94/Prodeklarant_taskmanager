@@ -254,14 +254,17 @@ export interface LaunchParam {
   chatId: string;
   /** Mavjud ariza raqami, 'new' — yangi ariza, null — eski tugma (yangi ariza sifatida ochiladi) */
   draft: number | 'new' | null;
+  /** Yuk formasi o'rniga debitor qarzdorlik sahifasi */
+  view?: 'debitor';
 }
 
-/** Mini App start_param: `-100...`, `-100..._new` yoki `-100..._<arizaId>` */
+/** Mini App start_param: `-100...`, `-100..._new`, `-100..._<arizaId>` yoki `-100..._debitor` */
 export function parseLaunchParam(startParam: string | null): LaunchParam | null {
   if (!startParam) return null;
-  const match = /^(-\d{5,20})(?:_(new|[1-9]\d{0,9}))?$/.exec(startParam);
+  const match = /^(-\d{5,20})(?:_(new|debitor|[1-9]\d{0,9}))?$/.exec(startParam);
   if (!match) return null;
   const [, chatId, draft] = match;
   if (draft === undefined) return { chatId, draft: null };
+  if (draft === 'debitor') return { chatId, draft: null, view: 'debitor' };
   return { chatId, draft: draft === 'new' ? 'new' : Number(draft) };
 }

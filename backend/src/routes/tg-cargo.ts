@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { draftPatchSchema, parseLaunchParam } from '../services/client-cargo-draft';
 import { completeDraft, createDraft, getDraft, listOpenDrafts, patchDraft, type DraftResult } from '../services/client-cargo-draft.service';
 import { submitBodySchema, verifyInitData } from '../services/client-cargo-miniapp';
+import { getContractDetail, getDebitorView } from '../services/econtract.service';
 import { getCargoContext, isGroupMember, submitCargo } from '../services/client-cargo-miniapp.service';
 
 // Yuk ma'lumotlari Mini App API. Bu yo'llar umumiy JWT himoyasidan ochiq (PUBLIC_API_PREFIXES),
@@ -120,6 +121,28 @@ router.post('/drafts/:id/complete', async (req: TgRequest, res) => {
   const id = draftIdSchema.safeParse(req.params.id);
   if (!id.success) return res.status(400).json({ error: "Ariza raqami noto'g'ri" });
   sendDraftResult(res, await completeDraft(scopeOf(req.tg!), id.data, actorOf(req.tg!)));
+});
+
+// ---- Debitor qarzdorlik (E-Contract) ----
+
+const sendDebitor = async (req: TgRequest, res: Response, force: boolean) => {
+  const view = await getDebitorView(req.tg!.clientId, force);
+  if (!view) return res.status(404).json({ error: "Bu mijoz uchun E-Contract ulanmagan" });
+  res.set('Cache-Control', 'no-store');
+  return res.json(view);
+};
+
+router.get('/debitor', (req: TgRequest, res) => sendDebitor(req, res, false));
+router.post('/debitor/refresh', (req: TgRequest, res) => sendDebitor(req, res, true));
+
+router.get('/debitor/:accountId/contracts/:idn', async (req: TgRequest, res) => {
+  const accountId = z.coerce.number().int().positive().safeParse(req.params.accountId);
+  const idn = z.string().regex(/^\w{1,64}$/).safeParse(req.params.idn);
+  if (!accountId.success || !idn.success) return res.status(404).json({ error: 'Shartnoma topilmadi' });
+  const result = await getContractDetail(req.tg!.clientId, accountId.data, idn.data);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  res.set('Cache-Control', 'no-store');
+  res.json(result.detail);
 });
 
 export default router;

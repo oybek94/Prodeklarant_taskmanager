@@ -1,0 +1,56 @@
+import { prisma } from '../prisma';
+import { callTelegram } from './telegram-bot-api';
+import { hasAccounts } from './econtract.service';
+
+// Bot menyusi. Umumiy ro'yxat hamma guruhga; E-Contract kirishi bor mijozning guruhida /debitor ham chiqadi.
+// Telegram'da guruhning o'z ro'yxati umumiysini to'liq almashtiradi, shuning uchun u ham to'liq beriladi.
+
+export interface BotCommand {
+  command: string;
+  description: string;
+}
+
+export const GROUP_COMMANDS: BotCommand[] = [
+  { command: 'yangi', description: "Yuk ma'lumotini kiritish formasini ochish" },
+  { command: 'arxiv', description: "Yakunlangan yuklar hujjatlarini olish" },
+  { command: 'kod', description: 'Haydovchi uchun kod olish' },
+  { command: 'fura', description: 'Fura qayerdaligini bilish' },
+  { command: 'ulash', description: 'Guruhni mijozga ulash (KOD bilan)' },
+];
+
+export const DEBITOR_COMMAND: BotCommand = { command: 'debitor', description: "Shartnomalar bo'yicha debitor qarzdorlik" };
+
+/** Guruh menyusini hozirgi holatga keltiradi. Xato asosiy amalni to'xtatmaydi — faqat logga yoziladi. */
+export async function syncGroupMenu(chatId: string): Promise<void> {
+  const token = process.env.CLIENT_BOT_TOKEN;
+  if (!token) return;
+  try {
+    const client = await prisma.client.findUnique({ where: { botGroupChatId: chatId }, select: { id: true } });
+    const scope = { type: 'chat', chat_id: chatId };
+    const result =
+      client && (await hasAccounts(client.id))
+        ? await callTelegram<boolean>(token, 'setMyCommands', { commands: [...GROUP_COMMANDS, DEBITOR_COMMAND], scope })
+        : await callTelegram<boolean>(token, 'deleteMyCommands', { scope });
+    if (!result.ok) console.error(`[ClientCargoBot] ${chatId} menyusi yangilanmadi:`, result.description);
+  } catch (e) {
+    console.error(`[ClientCargoBot] ${chatId} menyusi xatosi:`, e instanceof Error ? e.message : 'xato');
+  }
+}
+
+export async function getClientGroupChatId(clientId: number): Promise<string | null> {
+  return (await prisma.client.findUnique({ where: { id: clientId }, select: { botGroupChatId: true } }))?.botGroupChatId ?? null;
+}
+
+export async function syncClientMenu(clientId: number): Promise<void> {
+  const chatId = await getClientGroupChatId(clientId);
+  if (chatId) await syncGroupMenu(chatId);
+}
+
+/** Bot ishga tushganda: o'chiq paytida qo'shilgan kirishlar menyuda ko'rinsin */
+export async function syncAllDebitorMenus(): Promise<void> {
+  const clients = await prisma.client.findMany({
+    where: { botGroupChatId: { not: null }, econtractAccounts: { some: {} } },
+    select: { botGroupChatId: true },
+  });
+  for (const { botGroupChatId } of clients) if (botGroupChatId) await syncGroupMenu(botGroupChatId);
+}

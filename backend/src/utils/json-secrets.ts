@@ -6,7 +6,7 @@
  * passwordHash'ini berayotgani topildi. Har bir so'rovda `select` yozishni unutish
  * oson, shuning uchun himoya javob darajasida: app.set('json replacer', ...).
  */
-const SECRET_KEYS = new Set(['passwordHash']);
+const SECRET_KEYS = new Set(['passwordHash', 'passwordEnc']);
 
 export function stripSecretsReplacer(key: string, value: unknown): unknown {
   return SECRET_KEYS.has(key) ? undefined : value;

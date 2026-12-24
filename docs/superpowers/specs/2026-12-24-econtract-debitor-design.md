@@ -1,6 +1,6 @@
 # E-Contract debitor qarzi: /debitor (dizayn)
 
-Holat: tasdiqlash kutilmoqda · 2026-12-24
+Holat: tasdiqlangan · 2026-12-24
 
 ## Maqsad
 Hozir mijoz qo'ng'iroq qiladi, xodim contract.customs.uz ga kirib, qaysi shartnomada qancha debitor qarz
@@ -58,7 +58,7 @@ Dizayn mavjud Mini App uslubida (yorug' va tungi).
 - Guruh butun mijozga ulangan, shuning uchun a'zolar mijozning barcha korxonalarini ko'radi.
 
 ## Hisoblash qoidalari (2026-12-24 haqiqiy API'da tekshirilgan)
-- Qarz = `contract/get` dagi `receivableTotal1/2`; manfiy qiymat = qarz, musbat ko'rinishda chiqariladi.
+- Qarz = `contract/get` dagi `receivableTotal1/2`; eksportda manfiy keladi, absolyut qiymati chiqariladi (musbat namuna hali ko'rilmagan, logga yoziladi).
   Valyuta `currCode1/2`. Jurnaldagi yuklama - to'lov yig'indisi bilan mos.
 - `receivableOverdue1/2` ning noldan farqli namunasi hali ko'rilmagan: absolyut qiymati olinadi va
   shunday mijoz chiqqanda sayt bilan solishtiriladi.
@@ -70,7 +70,7 @@ Dizayn mavjud Mini App uslubida (yorug' va tungi).
 - Sahifa ochilganda oxirgi natija 10 daqiqadan yangi bo'lsa o'sha, aks holda E-Contract'dan. "Yangilash" majburan
   oladi, lekin daqiqasiga ko'pi bilan bir marta. Bir korxona uchun bir vaqtda bitta yig'ish; parallel so'rov ko'pi bilan 3.
 - E-Contract ishlamasa oxirgi natija sanasi va ogohlantirish bilan; natija umuman bo'lmasa tushunarli xato.
-- Bitta shartnoma o'qilmasa jami ko'rsatilmaydi, to'liq emasligi aytiladi. Yarim natija oxirgi natija o'rniga saqlanmaydi.
+- Bitta shartnoma o'qilmasa butun yangilash muvaffaqiyatsiz hisoblanadi: yarim natija saqlanmaydi, oxirgi to'liq natija ogohlantirish bilan qoladi.
 - Parol keyin o'zgargan bo'lsa: mijozga "ulanish uzilgan", kartada xato holati ko'rinadi.
 
 ## Xavfsizlik

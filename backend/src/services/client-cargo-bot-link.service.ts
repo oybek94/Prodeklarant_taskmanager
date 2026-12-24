@@ -18,7 +18,7 @@ export interface BotLinkStatus {
 }
 
 export type LinkGroupResult =
-  | { ok: true; clientId: number; clientName: string }
+  | { ok: true; clientId: number; clientName: string; /** Mijoz oldin ulangan guruh (bo'lsa) */ previousChatId: string | null }
   | { ok: false; reason: 'INVALID_CODE' | 'GROUP_TAKEN' };
 
 function generateCode(): string {
@@ -77,7 +77,7 @@ export async function linkGroupByCode(rawCode: string, chatId: string): Promise<
 
   const client = await prisma.client.findFirst({
     where: { botLinkCode: code, botLinkCodeExpiresAt: { gt: new Date() } },
-    select: { id: true, name: true },
+    select: { id: true, name: true, botGroupChatId: true },
   });
   if (!client) return { ok: false, reason: 'INVALID_CODE' };
 
@@ -91,7 +91,7 @@ export async function linkGroupByCode(rawCode: string, chatId: string): Promise<
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return { ok: false, reason: 'GROUP_TAKEN' };
     throw e;
   }
-  return { ok: true, clientId: client.id, clientName: client.name };
+  return { ok: true, clientId: client.id, clientName: client.name, previousChatId: client.botGroupChatId };
 }
 
 /** Guruh oddiy guruhdan superguruhga o'tganda chat ID o'zgaradi — bog'lanishni yangilaydi */

@@ -1,5 +1,7 @@
 import TelegramBot from 'node-telegram-bot-api';
 import cron from 'node-cron';
+import { DEBITOR_COMMAND, GROUP_COMMANDS, syncAllDebitorMenus, syncGroupMenu } from './client-cargo-bot-commands';
+import { hasAccounts } from './econtract.service';
 import { linkGroupByCode, migrateBotGroupChatId } from './client-cargo-bot-link.service';
 import { actorFromTelegramUser, buildNewCargoReply, parseDraftCallback, type DraftCallbackAction } from './client-cargo-draft-bot';
 import { buildDraftKeyboard } from './client-cargo-draft-message';
@@ -85,6 +87,8 @@ async function handleLink(instance: TelegramBot, chatId: number, code: string | 
   }
   const result = await linkGroupByCode(code, String(chatId));
   if (result.ok) {
+    if (result.previousChatId && result.previousChatId !== String(chatId)) await syncGroupMenu(result.previousChatId);
+    await syncGroupMenu(String(chatId));
     await instance.sendMessage(chatId, `✅ Guruh «${result.clientName}» mijoziga ulandi.\nYuk ma'lumotini kiritish uchun /yangi deb yozing.`);
   } else if (result.reason === 'GROUP_TAKEN') {
     await instance.sendMessage(chatId, "Bu guruh allaqachon mijozga ulangan. Avval Prodeklarant'da uni uzing.");
@@ -111,9 +115,11 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
       await instance.sendMessage(msg.chat.id, DRIVER_HELP);
       return;
     }
+    const clientId = await getClientIdByGroup(String(msg.chat.id)).catch(() => null);
+    const debitorHelp = clientId && (await hasAccounts(clientId).catch(() => false)) ? "\n/debitor — shartnomalar bo'yicha debitor qarzdorlik" : '';
     await instance.sendMessage(
       msg.chat.id,
-      "Yuk ma'lumotlarini yig'uvchi bot.\n\n/yangi — yuk ma'lumotini kiritish formasini ochish\n/arxiv — yakunlangan yuklar hujjatlarini olish\n/kod — haydovchi uchun kod olish\n/fura — fura qayerdaligini bilish\n/ulash KOD — guruhni mijozga ulash (bir marta)"
+      "Yuk ma'lumotlarini yig'uvchi bot.\n\n/yangi — yuk ma'lumotini kiritish formasini ochish\n/arxiv — yakunlangan yuklar hujjatlarini olish\n/kod — haydovchi uchun kod olish\n/fura — fura qayerdaligini bilish\n/ulash KOD — guruhni mijozga ulash (bir marta)" + debitorHelp
     );
   });
 
@@ -141,6 +147,21 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
       await instance.sendMessage(msg.chat.id, reply.text, { reply_markup: { inline_keyboard: reply.keyboard } });
     } catch (e) {
       reportError('/yangi', msg.chat.id, e);
+    }
+  });
+
+  // E-Contract kirishi yo'q guruhda (va shaxsiy chatda) bot jim turadi: buyruq u yerda mavjud emas
+  instance.onText(/^\/debitor(?:@\w+)?\s*$/, async (msg) => {
+    try {
+      if (msg.chat.type === 'private' || !miniAppLink) return;
+      const chatId = String(msg.chat.id);
+      const clientId = await getClientIdByGroup(chatId);
+      if (!clientId || !(await hasAccounts(clientId))) return;
+      await instance.sendMessage(msg.chat.id, "📊 Shartnomalar bo'yicha debitor qarzdorlik (E-Contract)", {
+        reply_markup: { inline_keyboard: [[{ text: "Qarzdorlikni ko'rish", url: `${miniAppLink}?startapp=${chatId}_${DEBITOR_COMMAND.command}` }]] },
+      });
+    } catch (e) {
+      reportError('/debitor', msg.chat.id, e);
     }
   });
 
@@ -599,7 +620,10 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
   // Oddiy guruh superguruhga o'tganda chat ID o'zgaradi — bog'lanishni yangilaymiz
   instance.on('message', async (msg) => {
     try {
-      if (msg.migrate_to_chat_id) await migrateBotGroupChatId(String(msg.chat.id), String(msg.migrate_to_chat_id));
+      if (msg.migrate_to_chat_id) {
+        await migrateBotGroupChatId(String(msg.chat.id), String(msg.migrate_to_chat_id));
+        await syncGroupMenu(String(msg.migrate_to_chat_id));
+      }
       // Shaxsiy chatdagi oddiy matn: haydovchi kodi yoki yo'riqnoma (buyruqlar onText'da)
       if (msg.chat.type === 'private' && msg.from && msg.text && !msg.text.startsWith('/')) {
         if (isDriverCodeShape(msg.text)) await handleDriverCode(msg, msg.text);
@@ -640,14 +664,9 @@ export const initClientCargoBot = () => {
 
   const commandsError = (e: unknown) => console.error('[ClientCargoBot] setMyCommands xatosi:', e instanceof Error ? e.message : e);
   bot
-    .setMyCommands([
-      { command: 'yangi', description: "Yuk ma'lumotini kiritish formasini ochish" },
-      { command: 'arxiv', description: "Yakunlangan yuklar hujjatlarini olish" },
-      { command: 'kod', description: 'Haydovchi uchun kod olish' },
-      { command: 'fura', description: 'Fura qayerdaligini bilish' },
-      { command: 'ulash', description: 'Guruhni mijozga ulash (KOD bilan)' },
-    ])
+    .setMyCommands(GROUP_COMMANDS)
     .catch(commandsError);
+  syncAllDebitorMenus().catch(commandsError);
   // Haydovchilar shaxsiy chatda faqat o'z buyruqlarini ko'radi
   bot
     .setMyCommands(

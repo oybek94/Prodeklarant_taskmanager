@@ -9,6 +9,8 @@ import { getLatestExchangeRate } from '../services/exchange-rate';
 import { validateMonetaryFields, calculateAmountUzs, validateDealAmountPlausibility } from '../services/monetary-validation';
 import { getPortalAccess, resetPortalPassword, revokePortalAccess } from '../services/portal.service';
 import { getBotLinkStatus, createBotLinkCode, disconnectBotGroup } from '../services/client-cargo-bot-link.service';
+import { getClientGroupChatId, syncClientMenu, syncGroupMenu } from '../services/client-cargo-bot-commands';
+import { accountInputSchema, deleteAccount, getEcontractClientIp, listAccounts, saveAccount } from '../services/econtract.service';
 import { ClientService } from '../services/client.service';
 import { ClientRepository } from '../repositories/client.repository';
 
@@ -367,7 +369,50 @@ router.post('/:id/bot-link', requireAuth('ADMIN'), async (req: AuthRequest, res)
 router.delete('/:id/bot-link', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: 'Not found' });
+  const chatId = await getClientGroupChatId(id);
   if (!(await disconnectBotGroup(id))) return res.status(404).json({ error: 'Not found' });
+  if (chatId) void syncGroupMenu(chatId);
+  res.json({ ok: true });
+});
+
+// E-Contract API kirishlari (botdagi /debitor uchun) — faqat ADMIN. Parol hech qachon qaytarilmaydi.
+const idParam = z.coerce.number().int().positive();
+
+router.get('/:id/econtract', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) return res.status(404).json({ error: 'Not found' });
+  res.set('Cache-Control', 'no-store');
+  res.json({ clientIp: getEcontractClientIp(), accounts: await listAccounts(id.data) });
+});
+
+router.post('/:id/econtract', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) return res.status(404).json({ error: 'Not found' });
+  const body = accountInputSchema.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: "Login va parolni to'g'ri kiriting" });
+  const result = await saveAccount(id.data, null, body.data);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  void syncClientMenu(id.data).catch(() => undefined);
+  res.status(201).json(result.account);
+});
+
+router.put('/:id/econtract/:accountId', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
+  const id = idParam.safeParse(req.params.id);
+  const accountId = idParam.safeParse(req.params.accountId);
+  if (!id.success || !accountId.success) return res.status(404).json({ error: 'Not found' });
+  const body = accountInputSchema.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: "Login va parolni to'g'ri kiriting" });
+  const result = await saveAccount(id.data, accountId.data, body.data);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  res.json(result.account);
+});
+
+router.delete('/:id/econtract/:accountId', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
+  const id = idParam.safeParse(req.params.id);
+  const accountId = idParam.safeParse(req.params.accountId);
+  if (!id.success || !accountId.success) return res.status(404).json({ error: 'Not found' });
+  if (!(await deleteAccount(id.data, accountId.data))) return res.status(404).json({ error: 'Not found' });
+  void syncClientMenu(id.data).catch(() => undefined);
   res.json({ ok: true });
 });
 

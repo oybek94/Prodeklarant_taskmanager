@@ -132,6 +132,7 @@ model Client {
   botLinkCode                String?
   botLinkCodeExpiresAt       DateTime?
   botProducts                ClientBotProduct[]
+  econtractAccounts          ClientEcontractAccount[]
   cargoDrafts                ClientCargoDraft[]
   cargoTrackings             CargoTracking[]
   serviceAgreements          ServiceAgreement[]
@@ -1063,6 +1064,29 @@ model ClientBotProduct {
 
   @@unique([clientId, name])
   @@index([clientId])
+}
+
+// E-Contract (contract.customs.uz) API kirishi — botdagi /debitor uchun. Bitta mijozda bir nechta korxona bo'lishi mumkin
+model ClientEcontractAccount {
+  id           Int       @id @default(autoincrement())
+  clientId     Int
+  companyName  String
+  companyInn   String?
+  username     String
+  // AES-256-GCM (utils/secret-box.ts), kalit ECONTRACT_ENC_KEY. API javobiga chiqmaydi (utils/json-secrets.ts)
+  passwordEnc  String
+  // Oxirgi TO'LIQ natija (services/econtract-debt.ts EcontractSnapshot)
+  snapshot     Json?
+  snapshotAt   DateTime?
+  // AUTH | UNAVAILABLE — oxirgi urinish xatosi, muvaffaqiyatda null
+  lastError    String?
+  lastAttemptAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  client       Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, username])
+  @@unique([clientId, companyInn])
 }
 
 // Yuk ma'lumotlari botida shartnoma bo'yicha qo'lda yozilgan "Место назначения" (faqat shu shartnomada tanlov bo'lib chiqadi)

@@ -277,8 +277,8 @@ export default function TgDebitor() {
         <li key={c.idn}>
           <button type="button" className={`tgd-row${isOverdue(c.debts) ? ' tgd-row-late' : ''}`} onClick={() => setIdn(c.idn)}>
             <span className="tgd-row-text">
-              <b>№ {c.number}</b>
-              <small>{c.buyer}</small>
+              <b>{c.buyer || `№ ${c.number}`}</b>
+              {c.buyer && <small>№ {c.number}</small>}
               {isOverdue(c.debts) && <small className="tgd-bad">Muddati o'tgan: {c.debts.filter((d) => !isZeroMoney(d.overdue)).map((d) => `${formatMoney(d.overdue)} ${d.currency}`).join(', ')}</small>}
             </span>
             <Amounts debts={c.debts} />

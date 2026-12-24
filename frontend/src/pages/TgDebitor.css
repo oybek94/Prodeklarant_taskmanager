@@ -59,62 +59,6 @@
   justify-items: end;
 }
 
-.tgd-total {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  padding: 18px 16px 0;
-  overflow: hidden;
-  border-radius: 20px;
-  background: var(--card);
-}
-
-.tgd-total-label {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.tgd-total > .tgd-sums {
-  justify-items: start;
-}
-
-.tgd-total > .tgd-sum,
-.tgd-total > .tgd-sums .tgd-sum {
-  font-size: clamp(1.25rem, 7.2vw, 1.875rem);
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-
-.tgd-total > .tgd-sums small {
-  font-size: 0.5em;
-  letter-spacing: 0;
-}
-
-.tgd-late {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin: 8px -16px 0;
-  padding: 12px 16px;
-  background: var(--oktint);
-  color: var(--ok);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.tgd-late-on {
-  background: color-mix(in srgb, var(--danger) 14%, var(--card));
-  color: var(--danger);
-}
-
-.tgd-late small,
-.tgd-row-late .tgd-sum small {
-  color: inherit;
-}
-
 .tgd-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -209,6 +153,16 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
+}
+
+.tgd-debt .tgd-sum {
+  font-size: 1.125rem;
+}
+
+.tgd-pairs .tgd-bad,
+.tgd-pairs .tgd-bad dt,
+.tgd-pairs .tgd-bad small {
+  color: var(--danger);
 }
 
 .tgd-pairs dt,

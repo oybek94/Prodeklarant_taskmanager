@@ -18,40 +18,29 @@ interface Account {
   refreshing: boolean;
   progress: { done: number; total: number } | null;
   fetchedAt: string | null;
-  totals: Debt[];
   contracts: ContractDebt[] | null;
 }
-interface View { clientName: string; accounts: Account[]; totals: Debt[]; complete: boolean; refreshing: boolean }
+interface View { clientName: string; accounts: Account[]; refreshing: boolean }
 interface Movement { date: string | null; amount: string; currency: string }
 interface Detail { totals: Array<{ currency: string; shipped: string; paid: string }>; shipments: Movement[]; payments: Movement[] }
 
 const POLL_MS = 4000;
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Yuklab bo'lmadi");
 const progressText = (a: Account) => (a.progress && a.progress.total > 0 ? `${a.progress.done} / ${a.progress.total} shartnoma` : '');
+const debtCount = (contracts: ContractDebt[]) => {
+  const count = contracts.filter((c) => c.debts.length > 0).length;
+  return count > 0 ? `${count} ta qarz` : "Qarzi yo'q";
+};
 const isOverdue = (debts: Debt[]) => debts.some((d) => !isZeroMoney(d.overdue));
 
-function Amounts({ debts, field = 'total' }: { debts: Debt[]; field?: 'total' | 'overdue' }) {
+function Amounts({ debts }: { debts: Debt[] }) {
   if (debts.length === 0) return <span className="tgd-sum">0.00</span>;
   return (
     <span className="tgd-sums">
       {debts.map((d) => (
-        <span key={d.currency} className="tgd-sum">{formatMoney(d[field])} <small>{d.currency}</small></span>
+        <span key={d.currency} className="tgd-sum">{formatMoney(d.total)} <small>{d.currency}</small></span>
       ))}
     </span>
-  );
-}
-
-function TotalCard({ debts, note }: { debts: Debt[]; note?: string }) {
-  const late = debts.filter((d) => !isZeroMoney(d.overdue));
-  return (
-    <section className="tgd-total">
-      <span className="tgd-total-label">Jami qarz{note ? ` (${note})` : ''}</span>
-      <Amounts debts={debts} />
-      <div className={`tgd-late${late.length > 0 ? ' tgd-late-on' : ''}`}>
-        <span>Muddati o'tgan</span>
-        {late.length > 0 ? <Amounts debts={late} field="overdue" /> : <span>yo'q</span>}
-      </div>
-    </section>
   );
 }
 
@@ -101,7 +90,15 @@ function ContractPage({ initData, accountId, contract }: { initData: string; acc
         <h1 className="tgc-title">Shartnoma № {contract.number}</h1>
         <p className="tgc-client">{[contract.buyer, contract.date && `${formatDay(contract.date)} dan`].filter(Boolean).join(' · ')}</p>
       </div>
-      <TotalCard debts={contract.debts} />
+      <section className="tgd-card">
+        {contract.debts.length === 0 && <p className="tgd-empty">Qarzi yo'q</p>}
+        {contract.debts.map((d) => (
+          <dl key={d.currency} className="tgd-pairs tgd-debt">
+            <div><dt>Qarz</dt><dd className="tgd-sum">{formatMoney(d.total)} <small>{d.currency}</small></dd></div>
+            {!isZeroMoney(d.overdue) && <div className="tgd-bad"><dt>Muddati o'tgan</dt><dd className="tgd-sum">{formatMoney(d.overdue)} <small>{d.currency}</small></dd></div>}
+          </dl>
+        ))}
+      </section>
       {error && (
         <div className="tgd-notice" role="alert">
           <p>{error}</p>
@@ -254,16 +251,15 @@ export default function TgDebitor() {
           <div className="tgd-meta"><span>{view.clientName}</span>{refresh}</div>
         </div>
         {errorNotice}
-        <TotalCard debts={view.totals} note={view.complete ? undefined : "to'liq emas"} />
         <ul className="tgd-list">
           {view.accounts.map((a) => (
             <li key={a.id}>
               <button type="button" className="tgd-row" onClick={() => setAccountId(a.id)}>
                 <span className="tgd-row-text">
                   <b>{a.companyName}</b>
-                  {a.error && !a.refreshing ? <small className="tgd-bad">Yangilab bo'lmadi</small> : isOverdue(a.totals) ? <small className="tgd-bad">Muddati o'tgan qarz bor</small> : a.fetchedAt && <small>{formatMoment(a.fetchedAt)} holatiga</small>}
+                  {a.error && !a.refreshing ? <small className="tgd-bad">Yangilab bo'lmadi</small> : a.contracts?.some((c) => isOverdue(c.debts)) ? <small className="tgd-bad">Muddati o'tgan qarz bor</small> : a.fetchedAt && <small>{formatMoment(a.fetchedAt)} holatiga</small>}
                 </span>
-                {a.contracts ? <Amounts debts={a.totals} /> : <span className="tgd-muted">{a.refreshing ? progressText(a) || 'Yuklanmoqda…' : '—'}</span>}
+                <span className="tgd-muted">{a.contracts ? debtCount(a.contracts) : a.refreshing ? progressText(a) || 'Yuklanmoqda…' : '—'}</span>
                 <Icon name="next" />
               </button>
             </li>
@@ -307,7 +303,6 @@ export default function TgDebitor() {
         account.refreshing && <div className="tgd-wait" role="status"><div className="tgc-spinner" aria-hidden="true" />{`E-Contract'dan olinmoqda. ${progressText(account) || "Shartnoma ko'p bo'lsa bir necha daqiqa davom etadi, sahifani yopib keyinroq ochsangiz ham bo'ladi."}`}</div>
       ) : (
         <>
-          <TotalCard debts={account.totals} />
           {withDebt.length > 0 ? rows(withDebt) : <p className="tgd-empty tgd-card">Qarzi bor shartnoma yo'q</p>}
           {withoutDebt.length > 0 && (
             <>

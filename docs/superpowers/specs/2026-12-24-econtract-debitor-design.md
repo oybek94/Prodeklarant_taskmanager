@@ -48,6 +48,9 @@ Dizayn mavjud Mini App uslubida (yorug' va tungi).
 - Muddati o'tgan qarz bo'lsa qizil bilan ajratiladi va yuqorida turadi. Qolganlar qarz kamayishi tartibida.
 - Valyutalar alohida jamlanadi, hech qachon qo'shilmaydi.
 
+**2026-12-24 o'zgarish (foydalanuvchi qarori):** jami qarz hech qayerda ko'rsatilmaydi — faqat har shartnomaning o'z qarzi;
+korxonalar ro'yxatida summa o'rniga qarzi bor shartnomalar soni.
+
 ## Bir nechta korxona
 - Har korxonaning o'z login-paroli bor (API faqat o'z shartnomalarini beradi); mijoz kartasida ro'yxat bo'lib turadi.
 - Korxona nomi va STIR `contract/get` dan (`contractorUzName`, `contractorUzInn`) avtomatik olinadi; shartnomasi yo'q

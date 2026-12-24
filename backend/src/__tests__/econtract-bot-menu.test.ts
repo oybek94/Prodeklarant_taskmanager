@@ -23,7 +23,7 @@ describe('/debitor menyusi', () => {
     const [, method, body] = m.callTelegram.mock.calls[0] as [string, string, { commands: Array<{ command: string }>; scope: unknown }];
     expect(method).toBe('setMyCommands');
     expect(body.scope).toEqual({ type: 'chat', chat_id: '-1001' });
-    expect(body.commands.map((c) => c.command)).toEqual(['yangi', 'arxiv', 'kod', 'fura', 'ulash', 'debitor']);
+    expect(body.commands.map((c) => c.command)).toEqual(['yangi', 'arxiv', 'kod', 'fura', 'menu', 'ulash', 'debitor']);
   });
 
   it("kirish yo'q yoki guruh ulanmagan bo'lsa guruhning o'z ro'yxati olib tashlanadi", async () => {

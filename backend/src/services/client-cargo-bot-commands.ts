@@ -1,3 +1,4 @@
+import type { ReplyKeyboardMarkup } from 'node-telegram-bot-api';
 import { prisma } from '../prisma';
 import { callTelegram } from './telegram-bot-api';
 import { hasAccounts } from './econtract.service';
@@ -15,10 +16,39 @@ export const GROUP_COMMANDS: BotCommand[] = [
   { command: 'arxiv', description: "Yakunlangan yuklar hujjatlarini olish" },
   { command: 'kod', description: 'Haydovchi uchun kod olish' },
   { command: 'fura', description: 'Fura qayerdaligini bilish' },
+  { command: 'menu', description: 'Tugmali menyuni chiqarish' },
   { command: 'ulash', description: 'Guruhni mijozga ulash (KOD bilan)' },
 ];
 
 export const DEBITOR_COMMAND: BotCommand = { command: 'debitor', description: "Shartnomalar bo'yicha debitor qarzdorlik" };
+
+// Yozish maydonidagi tugmalar menyusi (4 kvadratchali belgi). Tugma bosilganda guruhga uning matni yuboriladi,
+// shuning uchun har bir handler buyruqning o'zini ham, tugma matnini ham taniydi (commandPattern).
+export const MENU_LABELS = {
+  yangi: '📝 Yangi yuk',
+  arxiv: '📁 Arxiv',
+  kod: '🔑 Haydovchi kodi',
+  fura: '🚚 Fura qayerda',
+  debitor: '📊 Debitor qarzdorlik',
+} as const;
+
+export type MenuCommand = keyof typeof MENU_LABELS;
+
+/** Buyruq (/yangi, /yangi@bot) yoki menyudagi tugma matni */
+export function commandPattern(command: MenuCommand): RegExp {
+  return new RegExp(`^(?:/${command}(?:@\\w+)?|${MENU_LABELS[command]})\\s*$`, 'u');
+}
+
+/** one_time_keyboard: tugma bosilgach menyu yig'iladi, belgisi yozish maydonida qoladi */
+export function buildMenuKeyboard(withDebitor: boolean): ReplyKeyboardMarkup {
+  const rows: MenuCommand[][] = [['yangi', 'arxiv'], ['kod', 'fura']];
+  if (withDebitor) rows.push(['debitor']);
+  return {
+    keyboard: rows.map((row) => row.map((command) => ({ text: MENU_LABELS[command] }))),
+    resize_keyboard: true,
+    one_time_keyboard: true,
+  };
+}
 
 /** Guruh menyusini hozirgi holatga keltiradi. Xato asosiy amalni to'xtatmaydi — faqat logga yoziladi. */
 export async function syncGroupMenu(chatId: string, retryDelaysMs: readonly number[] = [2000, 5000]): Promise<void> {

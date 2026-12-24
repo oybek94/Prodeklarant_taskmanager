@@ -1,6 +1,6 @@
 import TelegramBot from 'node-telegram-bot-api';
 import cron from 'node-cron';
-import { DEBITOR_COMMAND, GROUP_COMMANDS, syncAllDebitorMenus, syncGroupMenu } from './client-cargo-bot-commands';
+import { buildMenuKeyboard, commandPattern, DEBITOR_COMMAND, GROUP_COMMANDS, syncAllDebitorMenus, syncGroupMenu } from './client-cargo-bot-commands';
 import { hasAccounts, refreshDueAccounts } from './econtract.service';
 import { linkGroupByCode, migrateBotGroupChatId } from './client-cargo-bot-link.service';
 import { actorFromTelegramUser, buildNewCargoReply, parseDraftCallback, type DraftCallbackAction } from './client-cargo-draft-bot';
@@ -63,6 +63,8 @@ const DRIVER_HELP =
 const DRIVER_INSTRUCTIONS =
   "📍 Joylashuvingizni ulashing: 📎 (qisqich) → Joylashuv → «Jonli joylashuvni ulashish» → «Doimiy». Pastdagi tugma bilan bir martalik joyingizni ham yuborishingiz mumkin.\n\nℹ️ Joylashuvingiz faqat shu yukning mijoz guruhida va Prodeklarant xodimlarida ko'rinadi. Bot kamida soatiga bir marta joylashuv so'raydi. Ulanganingizdan 7 kun o'tgach bot yukni yakunlaganingizni so'raydi: «Ha» desangiz kuzatuv to'xtaydi. Aks holda kuzatuv 14 kundan keyin o'zi to'xtaydi.";
 
+const MENU_TEXT = "📋 Menyu tayyor. Uni yozish maydonidagi to'rt kvadratchali belgi bilan ochib-yopasiz.";
+
 const linkAttempts = new Map<number, { count: number; resetAt: number }>();
 
 function isLinkRateLimited(chatId: number): boolean {
@@ -89,12 +91,23 @@ async function handleLink(instance: TelegramBot, chatId: number, code: string | 
   if (result.ok) {
     if (result.previousChatId && result.previousChatId !== String(chatId)) await syncGroupMenu(result.previousChatId);
     await syncGroupMenu(String(chatId));
-    await instance.sendMessage(chatId, `✅ Guruh «${result.clientName}» mijoziga ulandi.\nYuk ma'lumotini kiritish uchun /yangi deb yozing.`);
+    await instance.sendMessage(chatId, `✅ Guruh «${result.clientName}» mijoziga ulandi.`);
+    await sendMenu(instance, chatId, MENU_TEXT);
   } else if (result.reason === 'GROUP_TAKEN') {
     await instance.sendMessage(chatId, "Bu guruh allaqachon mijozga ulangan. Avval Prodeklarant'da uni uzing.");
   } else {
     await instance.sendMessage(chatId, "Kod noto'g'ri yoki muddati o'tgan. Prodeklarant'dan yangi kod oling.");
   }
+}
+
+/** Tugmalar menyusini guruhga chiqaradi; ulanmagan guruhda tugmalar ishlamaydi, shuning uchun yo'riqnoma beriladi */
+async function sendMenu(instance: TelegramBot, chatId: number, text: string): Promise<void> {
+  const clientId = await getClientIdByGroup(String(chatId));
+  if (!clientId) {
+    await instance.sendMessage(chatId, 'Bu guruh hali mijozga ulanmagan. Avval /ulash KOD yozing.');
+    return;
+  }
+  await instance.sendMessage(chatId, text, { reply_markup: buildMenuKeyboard(await hasAccounts(clientId)) });
 }
 
 function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined, botToken: string): void {
@@ -115,12 +128,15 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
       await instance.sendMessage(msg.chat.id, DRIVER_HELP);
       return;
     }
-    const clientId = await getClientIdByGroup(String(msg.chat.id)).catch(() => null);
-    const debitorHelp = clientId && (await hasAccounts(clientId).catch(() => false)) ? "\n/debitor — shartnomalar bo'yicha debitor qarzdorlik" : '';
-    await instance.sendMessage(
-      msg.chat.id,
-      "Yuk ma'lumotlarini yig'uvchi bot.\n\n/yangi — yuk ma'lumotini kiritish formasini ochish\n/arxiv — yakunlangan yuklar hujjatlarini olish\n/kod — haydovchi uchun kod olish\n/fura — fura qayerdaligini bilish\n/ulash KOD — guruhni mijozga ulash (bir marta)" + debitorHelp
-    );
+    await sendMenu(instance, msg.chat.id, MENU_TEXT).catch((e: unknown) => reportError('/start', msg.chat.id, e));
+  });
+
+  instance.onText(/^\/menu(?:@\w+)?\s*$/, async (msg) => {
+    try {
+      if (await requireGroup(msg)) await sendMenu(instance, msg.chat.id, MENU_TEXT);
+    } catch (e) {
+      reportError('/menu', msg.chat.id, e);
+    }
   });
 
   instance.onText(/^\/ulash(?:@\w+)?(?:\s+(\S+))?\s*$/, async (msg, match) => {
@@ -132,7 +148,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     }
   });
 
-  instance.onText(/^\/yangi(?:@\w+)?\s*$/, async (msg) => {
+  instance.onText(commandPattern('yangi'), async (msg) => {
     try {
       if (!(await requireGroup(msg))) return;
       if (!miniAppLink) {
@@ -151,7 +167,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
   });
 
   // E-Contract kirishi yo'q guruhda (va shaxsiy chatda) bot jim turadi: buyruq u yerda mavjud emas
-  instance.onText(/^\/debitor(?:@\w+)?\s*$/, async (msg) => {
+  instance.onText(commandPattern('debitor'), async (msg) => {
     try {
       if (msg.chat.type === 'private' || !miniAppLink) return;
       const chatId = String(msg.chat.id);
@@ -182,7 +198,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     };
   };
 
-  instance.onText(/^\/arxiv(?:@\w+)?\s*$/, async (msg) => {
+  instance.onText(commandPattern('arxiv'), async (msg) => {
     try {
       if (!(await requireGroup(msg))) return;
       const clientId = await getClientIdByGroup(String(msg.chat.id));
@@ -435,7 +451,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     await instance.sendMessage(chatId, 'Какая фура?', { reply_markup: { inline_keyboard: keyboard } });
   };
 
-  instance.onText(/^\/kod(?:@\w+)?\s*$/, async (msg) => {
+  instance.onText(commandPattern('kod'), async (msg) => {
     try {
       const clientId = await requireLinkedGroup(msg);
       if (clientId) await sendTaskPicker(msg.chat.id, clientId);
@@ -444,7 +460,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     }
   });
 
-  instance.onText(/^\/fura(?:@\w+)?\s*$/, async (msg) => {
+  instance.onText(commandPattern('fura'), async (msg) => {
     try {
       const clientId = await requireLinkedGroup(msg);
       if (clientId) await sendFuraList(msg.chat.id, clientId);

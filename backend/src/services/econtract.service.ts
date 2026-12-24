@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../prisma';
 import { decryptSecret, encryptSecret, isSecretBoxReady } from '../utils/secret-box';
-import { EcontractError, type EcontractErrorCode, getContract, getFirstContract, getJournal, listContracts, loginEcontract } from './econtract-api';
+import { EcontractError, type EcontractErrorCode, getContract, getFirstContract, getJournal, listContracts, openSession } from './econtract-api';
 import { buildContractDetail, buildSnapshot, contractCacheSchema, isTracked, snapshotSchema, totalsByCurrency, type ContractCache, type ContractDetail, type Debt, type EcontractSnapshot } from './econtract-debt';
 
 // Mijozning E-Contract kirishlari va debitor qarz natijasi. Natija fonda yig'iladi va jadvalda saqlanadi:
@@ -97,7 +97,7 @@ export async function saveAccount(clientId: number, accountId: number | null, in
 
   let first;
   try {
-    first = await getFirstContract(await loginEcontract({ username: input.username, password }));
+    first = await getFirstContract(await openSession({ username: input.username, password }, { fresh: true }));
   } catch (e) {
     if (codeOf(e) === 'AUTH') {
       return { ok: false, status: 400, error: "E-Contract login, parol yoki IP'ni qabul qilmadi. Mijoz profilidagi ma'lumotlar bilan solishtiring." };
@@ -158,8 +158,8 @@ async function collect(account: AccountRow, maxAgeMs: number): Promise<void> {
   const known = contractCacheSchema.safeParse(account.contractCache);
   let cache: ContractCache = known.success ? known.data : {};
   try {
-    const token = await loginEcontract({ username: account.username, password: decryptSecret(account.passwordEnc) }, { bulk: true });
-    const listed = await listContracts(token, { bulk: true });
+    const session = await openSession({ username: account.username, password: decryptSecret(account.passwordEnc) }, { bulk: true });
+    const listed = await listContracts(session, { bulk: true });
     const open = listed.filter(isTracked);
     cache = Object.fromEntries(open.flatMap((c) => (cache[c.idn] ? [[c.idn, cache[c.idn]]] : [])));
     const due = open
@@ -172,7 +172,7 @@ async function collect(account: AccountRow, maxAgeMs: number): Promise<void> {
     progressById.set(flightKey(account), progress);
 
     for (const [index, contract] of due.entries()) {
-      cache[contract.idn] = { fetchedAt: Date.now(), raw: await getContract(token, contract.idn, { bulk: true }) };
+      cache[contract.idn] = { fetchedAt: Date.now(), raw: await getContract(session, contract.idn, { bulk: true }) };
       progress.done += 1;
       if ((index + 1) % SAVE_EVERY === 0) {
         const { count } = await prisma.clientEcontractAccount.updateMany({ where: own, data: { contractCache: cache } });
@@ -263,8 +263,8 @@ export async function getContractDetail(clientId: number, accountId: number, idn
   const cached = detailCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return { ok: true, detail: cached.detail };
   try {
-    const token = await loginEcontract({ username: account.username, password: decryptSecret(account.passwordEnc) });
-    const detail = buildContractDetail(await getJournal(token, idn), contract.currencies);
+    const session = await openSession({ username: account.username, password: decryptSecret(account.passwordEnc) });
+    const detail = buildContractDetail(await getJournal(session, idn), contract.currencies);
     if (detailCache.size >= DETAIL_CACHE_MAX) detailCache.clear();
     detailCache.set(key, { detail, expiresAt: Date.now() + DETAIL_CACHE_MS });
     return { ok: true, detail };

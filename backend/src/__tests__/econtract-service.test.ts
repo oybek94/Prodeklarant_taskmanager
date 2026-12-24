@@ -33,6 +33,7 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
   let onGet: (() => void) | null;
   let limited: number;
   let gets: string[];
+  let issued: number;
 
   beforeAll(async () => {
     server = http.createServer((req, res) => {
@@ -45,9 +46,9 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
         if (url.pathname.endsWith('/auth')) {
           logins += 1;
           const b = JSON.parse(body) as { username: string; password: string; ip: string };
-          return b.password === 'good' && b.ip === '10.0.0.1' ? send(200, { 'access-token': 'tok' }) : send(400, { error: 'access_denied' });
+          return b.password === 'good' && b.ip === '10.0.0.1' ? send(200, { 'access-token': `tok${++issued}` }) : send(400, { error: 'access_denied' });
         }
-        if (req.headers.authorization !== 'Bearer tok') return send(401, { message: 'Unauthorized' });
+        if (req.headers.authorization !== `Bearer tok${issued}`) return send(401, { message: 'Unauthorized' });
         if (url.pathname.endsWith('/list')) {
           const { page, limit } = JSON.parse(body) as { page: number; limit: number };
           return send(200, { resultCode: 0, contractList: Object.values(contracts).slice((page - 1) * limit, page * limit).map((c) => ({ ...c, docDate: 2026 })) });
@@ -75,6 +76,7 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     onGet = null;
     limited = 0;
     gets = [];
+    issued ??= 0;
     contracts = { '1': contract('1', '-10'), '2': contract('2', '-10', '1'), '3': contract('3', '-5') };
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
@@ -113,6 +115,15 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     const view = await settled();
     expect(view).toMatchObject({ complete: true });
     expect(view.totals[0].total).toBe('15.00');
+  });
+
+  it("bitta login ikki mijozda bo'lsa yoki yig'ish paytida boshqa kirish bo'lsa sessiya uzilib qolmaydi", async () => {
+    add();
+    add({ companyName: 'B' });
+    onGet = () => { onGet = null; issued += 1; }; // boshqa joydan kirildi: hozirgi token bekor
+    const view = await settled();
+    expect(view.accounts.map((a) => a.error)).toEqual([null, null]);
+    expect(view.complete).toBe(true);
   });
 
   it("yig'ish vaqtida nechta shartnoma olingani ko'rinadi", async () => {

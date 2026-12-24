@@ -135,10 +135,15 @@ function send(method: 'GET' | 'POST', path: string, options: { token?: string; b
 const authOkSchema = z.object({ 'access-token': z.string().min(1) });
 const authDeniedSchema = z.object({ error: z.literal('access_denied') });
 
-export async function loginEcontract(credentials: { username: string; password: string }, options: CallOptions = {}): Promise<string> {
+interface Credentials {
+  username: string;
+  password: string;
+}
+
+async function requestToken(credentials: Credentials, options: CallOptions): Promise<string> {
   const ip = process.env.ECONTRACT_CLIENT_IP?.trim();
   if (!ip) throw new EcontractError('UNAVAILABLE', 'ECONTRACT_CLIENT_IP sozlanmagan');
-  const { status, json } = await call('POST', 'auth', { body: { ...credentials, ip } }, options);
+  const { status, json } = await call('POST', 'auth', { body: { username: credentials.username, password: credentials.password, ip } }, options);
   const ok = authOkSchema.safeParse(json);
   if (status === 200 && ok.success) return ok.data['access-token'];
   // Noto'g'ri login, parol yoki IP uchun bir xil javob keladi
@@ -146,10 +151,60 @@ export async function loginEcontract(credentials: { username: string; password: 
   throw new EcontractError('UNAVAILABLE', `E-Contract auth: HTTP ${status}`);
 }
 
-async function read<T>(token: string, path: string, schema: z.ZodType<T>, options: CallOptions, body?: unknown): Promise<T> {
+/**
+ * E-Contract bir login uchun faqat oxirgi tokenni tan oladi: ikkinchi kirish birinchisini 401 qilib qo'yadi.
+ * Shuning uchun token login bo'yicha umumiy, 401 kelsa bir marta yangilanadi va hamma shundan foydalanadi.
+ */
+export interface EcontractSession extends Credentials {
+  token: string;
+  renewing: Promise<void> | null;
+}
+
+const MAX_SESSIONS = 500;
+const MAX_RENEWS = 2;
+const sessions = new Map<string, EcontractSession>();
+
+/** fresh — kiritilgan parolni tekshirish uchun albatta qayta kiriladi */
+export async function openSession(credentials: Credentials, options: CallOptions & { fresh?: boolean } = {}): Promise<EcontractSession> {
+  const known = sessions.get(credentials.username);
+  const usable = known && known.password === credentials.password ? known : null;
+  if (usable && !options.fresh) return usable;
+  const token = await requestToken(credentials, options);
+  if (usable) {
+    usable.token = token;
+    return usable;
+  }
+  const session: EcontractSession = { ...credentials, token, renewing: null };
+  if (sessions.size >= MAX_SESSIONS) sessions.clear();
+  sessions.set(credentials.username, session);
+  return session;
+}
+
+async function renewSession(session: EcontractSession, rejectedToken: string, options: CallOptions): Promise<void> {
+  // Boshqa so'rov allaqachon yangilagan bo'lsa qayta kirilmaydi
+  if (session.token !== rejectedToken) return;
+  session.renewing ??= requestToken(session, options)
+    .then((token) => {
+      session.token = token;
+    })
+    .finally(() => {
+      session.renewing = null;
+    });
+  await session.renewing;
+}
+
+async function read<T>(session: EcontractSession, path: string, schema: z.ZodType<T>, options: CallOptions, body?: unknown): Promise<T> {
   const attempt = async (): Promise<T> => {
-    const { status, json } = await call('GET', path, { token, body }, options);
-    if (status === 401) throw new EcontractError('AUTH', 'E-Contract sessiyasi rad etildi');
+    let token = session.token;
+    let response = await call('GET', path, { token, body }, options);
+    for (let renews = 0; response.status === 401 && renews < MAX_RENEWS; renews++) {
+      await renewSession(session, token, options);
+      token = session.token;
+      response = await call('GET', path, { token, body }, options);
+    }
+    const { status, json } = response;
+    // Parol to'g'ri (aks holda yangilashda AUTH chiqardi) — demak, sessiyani kimdir band qilib turibdi
+    if (status === 401) throw new EcontractError('UNAVAILABLE', 'E-Contract sessiyasi qayta-qayta uzildi');
     const endpoint = path.split('?')[0];
     if (status !== 200) throw new EcontractError('UNAVAILABLE', `E-Contract ${endpoint}: HTTP ${status}`);
     const parsed = schema.safeParse(json);
@@ -169,28 +224,28 @@ const listSchema = z.object({ resultCode: z.literal(0), contractList: z.array(li
 const contractSchema = z.object({ resultCode: z.literal(0), contract: rawContractSchema });
 const journalSchema = z.object({ resultCode: z.literal(0), journal: z.array(rawJournalEntrySchema) });
 
-const listPage = (token: string, page: number, limit: number, options: CallOptions) =>
-  read(token, 'contract/list', listSchema, options, { docDateFrom: FIRST_DATE, docDateTo: tashkentDateKey(new Date(Date.now() + YEAR_MS)), limit, page });
+const listPage = (session: EcontractSession, page: number, limit: number, options: CallOptions) =>
+  read(session, 'contract/list', listSchema, options, { docDateFrom: FIRST_DATE, docDateTo: tashkentDateKey(new Date(Date.now() + YEAR_MS)), limit, page });
 
-export async function listContracts(token: string, options: CallOptions = {}): Promise<ListedContract[]> {
+export async function listContracts(session: EcontractSession, options: CallOptions = {}): Promise<ListedContract[]> {
   const found = new Map<string, ListedContract>();
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const { contractList } = await listPage(token, page, PAGE_SIZE, options);
+    const { contractList } = await listPage(session, page, PAGE_SIZE, options);
     contractList.forEach((c) => found.set(c.idn, c));
     if (contractList.length < PAGE_SIZE) return [...found.values()];
   }
   throw new EcontractError('UNAVAILABLE', 'E-Contract contract/list: sahifalar juda ko\'p');
 }
 
-export async function getFirstContract(token: string): Promise<RawContract | null> {
-  const { contractList } = await listPage(token, 1, 1, {});
-  return contractList[0] ? getContract(token, contractList[0].idn) : null;
+export async function getFirstContract(session: EcontractSession): Promise<RawContract | null> {
+  const { contractList } = await listPage(session, 1, 1, {});
+  return contractList[0] ? getContract(session, contractList[0].idn) : null;
 }
 
-export async function getContract(token: string, idn: string, options: CallOptions = {}): Promise<RawContract> {
-  return (await read(token, `contract/get?idn=${encodeURIComponent(idn)}`, contractSchema, options)).contract;
+export async function getContract(session: EcontractSession, idn: string, options: CallOptions = {}): Promise<RawContract> {
+  return (await read(session, `contract/get?idn=${encodeURIComponent(idn)}`, contractSchema, options)).contract;
 }
 
-export async function getJournal(token: string, idn: string): Promise<RawJournalEntry[]> {
-  return (await read(token, `contract/journal?idn=${encodeURIComponent(idn)}`, journalSchema, {})).journal;
+export async function getJournal(session: EcontractSession, idn: string): Promise<RawJournalEntry[]> {
+  return (await read(session, `contract/journal?idn=${encodeURIComponent(idn)}`, journalSchema, {})).journal;
 }

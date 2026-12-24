@@ -46,7 +46,16 @@ Dizayn mavjud Mini App uslubida (yorug' va tungi).
 
 - Shartnoma bosilganda: yuklangan jami, to'langan jami, oxirgi 10 ta yuklama va to'lov (sana, summa).
 - Muddati o'tgan qarz bo'lsa qizil bilan ajratiladi va yuqorida turadi. Qolganlar qarz kamayishi tartibida.
-- Valyutalar alohida jamlanadi, hech qachon qo'shilmaydi. Bir nechta korxona bo'lsa har biri alohida bo'lim.
+- Valyutalar alohida jamlanadi, hech qachon qo'shilmaydi.
+
+## Bir nechta korxona
+- Har korxonaning o'z login-paroli bor (API faqat o'z shartnomalarini beradi); mijoz kartasida ro'yxat bo'lib turadi.
+- Korxona nomi va STIR `contract/get` dan (`contractorUzName`, `contractorUzInn`) avtomatik olinadi; shartnomasi yo'q
+  bo'lsa nom qo'lda yoziladi. Bir mijozga bir STIR ikki marta qo'shilmaydi.
+- Bitta korxona bo'lsa sahifa darhol uning qarzini ochadi. Ikki va undan ko'p bo'lsa avval ro'yxat: har korxonaning
+  jami va muddati o'tgan qarzi, valyuta bo'yicha umumiy jami; bosilganda o'sha korxonaning shartnomalari.
+- Har korxona mustaqil yangilanadi: bittasi ishlamasa qolganlari ko'rinadi, umumiy jami "to'liq emas" deb belgilanadi.
+- Guruh butun mijozga ulangan, shuning uchun a'zolar mijozning barcha korxonalarini ko'radi.
 
 ## Hisoblash qoidalari (2026-12-24 haqiqiy API'da tekshirilgan)
 - Qarz = `contract/get` dagi `receivableTotal1/2`; manfiy qiymat = qarz, musbat ko'rinishda chiqariladi.

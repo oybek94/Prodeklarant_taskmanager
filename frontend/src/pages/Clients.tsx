@@ -16,6 +16,7 @@ import ContractWorkspaceModal, { type ContractFileItem, type ContractFormState, 
 import ClientOverview, { type ClientDetail } from '../components/clients/ClientOverview';
 import PortalAccessCard from '../components/clients/PortalAccessCard';
 import BotLinkCard from '../components/clients/BotLinkCard';
+import EcontractCard from '../components/clients/EcontractCard';
 import ClientContractsTab, { type ClientContractRow } from '../components/clients/ClientContractsTab';
 import ClientTasksTab, { type MonthlyTaskCount } from '../components/clients/ClientTasksTab';
 import ClientTransactionsTab from '../components/clients/ClientTransactionsTab';
@@ -2054,6 +2055,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 <ClientOverview client={selectedClient} hideMoney={isNonAdmin} />
                 {!isNonAdmin && <PortalAccessCard clientId={selectedClient.id} className="mt-4" />}
                 {!isNonAdmin && <BotLinkCard clientId={selectedClient.id} className="mt-4" />}
+                {!isNonAdmin && <EcontractCard clientId={selectedClient.id} className="mt-4" />}
               </>
             )}
 

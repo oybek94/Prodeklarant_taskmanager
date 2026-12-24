@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { API_BASE_URL } from '../lib/api';
+import { ApiError, OfflineError, loadFont, loadTelegramSdk, readInitData, systemScheme, tgFetch, useTelegramScheme, type FieldErrors, type Scheme } from './tgShell';
 import { REQUIRED_ITEM_FIELDS, branchLabel, buildPatch, deriveManualFlags, fieldAnchor, makeUid, requiredProgress,snapshotFromDraft, stripCyrillic, totalsLine, type DraftView, type FormSnapshot, type MissingField, type SnapshotItem } from './tgCargoDraft';
 import { ChoiceField, Disclosure, ErrorText, FieldHead, Icon, NumberBox, NumberGroup, Section, TextField, type ChoiceOption } from './TgCargoControls';
 import './TgCargo.css';
@@ -7,34 +7,6 @@ import './TgCargo.css';
 // Telegram Mini App: yuk ma'lumotlari formasi. Guruhdagi "Formani ochish" tugmasi orqali ochiladi.
 // Auth: Telegram initData (Authorization: tma ...) — backend imzoni va guruh a'zoligini tekshiradi.
 // Bu sahifa asosiy ilovaning login/Layout tizimidan tashqarida; shuning uchun lib/api (JWT) ishlatilmaydi.
-
-interface TelegramWebApp {
-  initData: string;
-  colorScheme?: 'light' | 'dark';
-  ready: () => void;
-  expand: () => void;
-  close: () => void;
-  setHeaderColor?: (color: string) => void;
-  setBackgroundColor?: (color: string) => void;
-  onEvent?: (event: 'themeChanged', handler: () => void) => void;
-  offEvent?: (event: 'themeChanged', handler: () => void) => void;
-  HapticFeedback?: { notificationOccurred: (type: 'success' | 'error' | 'warning') => void };
-  /** Yoqilgan bo'lsa Mini App'ni yopishdan oldin Telegram tasdiq so'raydi */
-  enableClosingConfirmation?: () => void;
-  disableClosingConfirmation?: () => void;
-  BackButton?: {
-    show: () => void;
-    hide: () => void;
-    onClick: (handler: () => void) => void;
-    offClick: (handler: () => void) => void;
-  };
-}
-
-declare global {
-  interface Window {
-    Telegram?: { WebApp?: TelegramWebApp };
-  }
-}
 
 interface ContractInfo {
   id: number;
@@ -64,7 +36,6 @@ type HeaderValues = Record<HeaderField, string>;
 type ManualKey = 'deliveryTerms' | 'customsPlace' | 'destination';
 type ManualFlags = Record<ManualKey, boolean>;
 type ItemField = 'product' | 'boxCount' | 'boxWeight' | 'packagingType' | 'palletCount' | 'palletWeight' | 'netto' | 'price';
-type Scheme = 'light' | 'dark';
 
 interface ItemState extends Record<ItemField, string> {
   /** Barqaror id (serverdagi qoralama tovarini aniqlaydi); bir nechta xodim bir vaqtda tovar qo'shsa to'qnashmasligi uchun tasodifiy */
@@ -122,13 +93,9 @@ const newItem = (uid: string): ItemState => ({
   bruttoOverride: null,
 });
 
-const TELEGRAM_SDK_URL = 'https://telegram.org/js/telegram-web-app.js';
-const FONT_URL = 'https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap';
 /** "Yakunlandi" ekrani o'qib ulgurilsin; kutishni istamagan "Yopish" tugmasini bosadi */
 const CLOSE_DELAY_MS = 8000;
-const OFFLINE_MESSAGE = "Internet aloqasi yo'q. Aloqani tekshirib, qayta urinib ko'ring.";
 const MAX_ITEMS = 20;
-const SCHEME_COLORS: Record<Scheme, string> = { light: '#eaf0f7', dark: '#121212' };
 
 /** Maydon nomlari forma va guruh xabarida bir xil (backend `client-cargo-form.ts` dagi HEADER_FIELDS/ITEM_FIELDS bilan mos) */
 const HEADER_LABELS = {
@@ -249,67 +216,6 @@ function buildPreview(header: HeaderValues, contract: ContractInfo | null, shipm
 }
 
 const previewCount = (model: PreviewModel) => model.header.length + model.items.reduce((sum, item) => sum + item.rows.length, 0);
-
-/** SDK yuklanmagan bo'lsa initData Telegram bergan URL hash'idan olinadi */
-const readInitData = (): string => {
-  const fromSdk = window.Telegram?.WebApp?.initData;
-  if (fromSdk) return fromSdk;
-  return new URLSearchParams(window.location.hash.slice(1)).get('tgWebAppData') ?? '';
-};
-
-const systemScheme = (): Scheme => (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-
-const loadTelegramSdk = (): Promise<void> =>
-  new Promise((resolve) => {
-    if (window.Telegram?.WebApp) return resolve();
-    const script = document.createElement('script');
-    script.src = TELEGRAM_SDK_URL;
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => resolve(); // SDK'siz ham ishlaydi (hash'dan initData olinadi)
-    document.head.appendChild(script);
-  });
-
-/** Shrift tarmoqdan kelmasa tizim shrifti ishlatiladi, shuning uchun yuklanishini kutmaymiz */
-const loadFont = () => {
-  if (document.querySelector(`link[href="${FONT_URL}"]`)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = FONT_URL;
-  document.head.appendChild(link);
-};
-
-type FieldErrors = Partial<Record<string, string>>;
-
-class ApiError extends Error {
-  fieldErrors?: FieldErrors;
-  status?: number;
-  constructor(message: string, fieldErrors?: FieldErrors, status?: number) {
-    super(message);
-    this.fieldErrors = fieldErrors;
-    this.status = status;
-  }
-}
-
-/** So'rov serverga yetib bormadi: brauzerning inglizcha xatosi o'rniga tushunarli matn */
-class OfflineError extends Error {
-  constructor() {
-    super(OFFLINE_MESSAGE);
-  }
-}
-
-async function tgFetch<T>(path: string, initData: string, body?: unknown, method?: 'POST' | 'PATCH'): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}/tg-cargo${path}`, {
-    method: method ?? (body === undefined ? 'GET' : 'POST'),
-    headers: { Authorization: `tma ${initData}`, 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  }).catch(() => {
-    throw new OfflineError();
-  });
-  const json = (await response.json().catch(() => ({}))) as { error?: string; errors?: FieldErrors } & T;
-  if (!response.ok) throw new ApiError(json.error ?? 'Xatolik yuz berdi', json.errors, response.status);
-  return json;
-}
 
 function PreviewBubble({ model, empty }: { model: PreviewModel; empty: string }) {
   if (previewCount(model) === 0) return <div className="tgc-bubble"><p className="tgc-bubble-empty">{empty}</p></div>;
@@ -448,38 +354,7 @@ export default function TgCargo() {
     setLoadAttempt((n) => n + 1);
   };
 
-  // Telegram'ning yuqori paneli va overscroll foni sahifa rangiga mos bo'lsin
-  useEffect(() => {
-    const webApp = window.Telegram?.WebApp;
-    try {
-      webApp?.setHeaderColor?.(SCHEME_COLORS[scheme]);
-      webApp?.setBackgroundColor?.(SCHEME_COLORS[scheme]);
-    } catch {
-      // eski Telegram versiyalarida mavjud emas — ko'rinishga ta'sir qilmaydi
-    }
-  }, [scheme]);
-
-  // Sahifa yorug'/tungi rejimni o'zi boshqarishini e'lon qilamiz: aks holda Telegram Android'ning avtomatik
-  // "force dark"i ranglarni qisman almashtiradi (fokus olgan maydonda matn oqarib, yorliqlar yo'qolib qoladi).
-  useEffect(() => {
-    const root = document.documentElement;
-    const previous = root.style.colorScheme;
-    let meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
-    const created = !meta;
-    if (!meta) {
-      meta = document.createElement('meta');
-      meta.name = 'color-scheme';
-      document.head.appendChild(meta);
-    }
-    const previousContent = meta.content;
-    meta.content = 'light dark';
-    root.style.colorScheme = scheme;
-    return () => {
-      root.style.colorScheme = previous;
-      if (created) meta.remove();
-      else meta.content = previousContent;
-    };
-  }, [scheme]);
+  useTelegramScheme(scheme);
 
   // Ekran klaviaturasi ochilganda sahifa ko'rinadigan maydonga moslashsin (Telegram ba'zan oynani o'zi qisqartiradi,
   // ba'zan faqat visualViewport o'zgaradi)

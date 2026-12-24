@@ -1,0 +1,279 @@
+/* Debitor qarzdorlik sahifasi. Ranglar va asosiy klasslar TgCargo.css dagi .tgc dan; bu yerda faqat .tgd- qo'shimchalari. */
+
+.tgd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.tgd-refresh,
+.tgd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.tgc .tgd-refresh,
+.tgc .tgd-back {
+  font-weight: 600;
+}
+
+.tgd-refresh:disabled {
+  color: var(--muted);
+}
+
+.tgd-back {
+  justify-self: start;
+  margin: -8px 0 -8px;
+  padding: 0 8px 0 0;
+}
+
+.tgd-back .tgc-icon {
+  transform: rotate(180deg);
+}
+
+/* Summalar: raqamlar ustma-ust tekis turadi va hech qachon o'rtasidan sinmaydi */
+.tgd-sum {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tgd-sum small {
+  color: var(--muted);
+  font-size: 0.75em;
+  font-weight: 600;
+}
+
+.tgd-sums {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+}
+
+.tgd-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 18px 16px 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.tgd-total-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tgd-total > .tgd-sums {
+  justify-items: start;
+}
+
+.tgd-total > .tgd-sum,
+.tgd-total > .tgd-sums .tgd-sum {
+  font-size: clamp(1.25rem, 7.2vw, 1.875rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.tgd-total > .tgd-sums small {
+  font-size: 0.5em;
+  letter-spacing: 0;
+}
+
+.tgd-late {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 8px -16px 0;
+  padding: 12px 16px;
+  background: var(--oktint);
+  color: var(--ok);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tgd-late-on {
+  background: color-mix(in srgb, var(--danger) 14%, var(--card));
+  color: var(--danger);
+}
+
+.tgd-late small,
+.tgd-row-late .tgd-sum small {
+  color: inherit;
+}
+
+.tgd-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--card);
+  list-style: none;
+}
+
+.tgd-list li + li {
+  border-top: 1px solid var(--hair);
+}
+
+.tgd-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 10px 12px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.tgd-row:active {
+  background: var(--tint);
+}
+
+.tgd-row > .tgc-icon {
+  color: var(--accent);
+}
+
+.tgd-row-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tgd-row-text small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.tgd-row-text .tgd-bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.tgd-row-late .tgd-sum {
+  color: var(--danger);
+}
+
+.tgd-muted,
+.tgd-empty {
+  color: var(--muted);
+}
+
+.tgd-card {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.tgd-card .tgd-empty {
+  margin: 0;
+}
+
+.tgd-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.tgd-pairs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.tgd-pairs div,
+.tgd-moves li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.tgd-pairs dt,
+.tgd-moves li > span:first-child {
+  color: var(--muted);
+}
+
+.tgd-pairs dd {
+  margin: 0;
+}
+
+.tgd-moves {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.tgd-moves li {
+  padding: 8px 0;
+}
+
+.tgd-moves li + li {
+  border-top: 1px solid var(--hair);
+}
+
+.tgd-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--warntint);
+  color: var(--warn);
+  font-size: 0.875rem;
+}
+
+.tgd-notice p {
+  margin: 0;
+}
+
+.tgd-wait {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Tor ekranda summa nomning yonida emas, ostida turadi — aks holda nom bitta so'zdan sinib ketadi */
+@media (max-width: 359px) {
+  .tgd-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .tgd-row > .tgd-sums,
+  .tgd-row > .tgd-sum,
+  .tgd-row > .tgd-muted {
+    grid-row: 2;
+    justify-items: start;
+  }
+
+  .tgd-row > .tgc-icon {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}

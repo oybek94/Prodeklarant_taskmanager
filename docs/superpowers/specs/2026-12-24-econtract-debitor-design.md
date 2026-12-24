@@ -64,11 +64,14 @@ Dizayn mavjud Mini App uslubida (yorug' va tungi).
   shunday mijoz chiqqanda sayt bilan solishtiriladi.
 - Bankdan bankka o'tgan shartnoma ikki marta keladi: IDN'i boshqa shartnomaning `oldIdn`ida turgani tashlanadi.
 - Summalar Decimal, `number` emas.
+- **Faqat amaldagi (`cntrStatus` 0) eksport (`cntrType` 01) shartnomalari** tekshiriladi (foydalanuvchi qarori); qolganlari ko'rsatilmaydi.
+- `contract/*` so'rovlari bitta IP'dan daqiqasiga 15 ta (barcha mijozga umumiy): fonda 12/daqiqa, shartnoma bo'yicha
+  eslab qolinadi, uzilsa davom etadi.
 - `contract/list` parametrlarni GET tanasida kutadi: fetch buni yubormaydi, `https.request` ishlatiladi.
 
 ## Yangilik va xatolar
-- Sahifa ochilganda oxirgi natija 10 daqiqadan yangi bo'lsa o'sha, aks holda E-Contract'dan. "Yangilash" majburan
-  oladi, lekin daqiqasiga ko'pi bilan bir marta. Bir korxona uchun bir vaqtda bitta yig'ish; parallel so'rov ko'pi bilan 3.
+- Natija 06:20-20:20 da har soat tekshirilib, 3 soatdan eskisi fonda yangilanadi; sahifa ochilganda ham shu qoida.
+  "Yangilash" 10 daqiqadan eskisini qayta oladi. Yig'ish vaqtida "nechta / nechtadan" ko'rinadi.
 - E-Contract ishlamasa oxirgi natija sanasi va ogohlantirish bilan; natija umuman bo'lmasa tushunarli xato.
 - Bitta shartnoma o'qilmasa butun yangilash muvaffaqiyatsiz hisoblanadi: yarim natija saqlanmaydi, oxirgi to'liq natija ogohlantirish bilan qoladi.
 - Parol keyin o'zgargan bo'lsa: mijozga "ulanish uzilgan", kartada xato holati ko'rinadi.

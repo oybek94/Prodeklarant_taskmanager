@@ -23,7 +23,7 @@ import { econtractPacing } from '../services/econtract-api';
 import { getContractDetail, getDebitorView, isRefreshDue, saveAccount } from '../services/econtract.service';
 import { encryptSecret } from '../utils/secret-box';
 
-const contract = (idn: string, debt: string, oldIdn: string | null = null) => ({ idn, oldIdn, docNo: `N${idn}`, docDate: '2026-01-02', contractorForName: 'Buyer', contractorUzName: 'TEST MCHJ', contractorUzInn: '300', currCode1: '840', currCode2: null, receivableTotal1: debt, receivableOverdue1: '0', receivableTotal2: 0, receivableOverdue2: 0, cntrStatus: 0 });
+const contract = (idn: string, debt: string, oldIdn: string | null = null) => ({ idn, oldIdn, docNo: `N${idn}`, docDate: '2026-01-02', contractorForName: 'Buyer', contractorUzName: 'TEST MCHJ', contractorUzInn: '300', currCode1: '840', currCode2: null, receivableTotal1: debt, receivableOverdue1: '0', receivableTotal2: 0, receivableOverdue2: 0, cntrStatus: 0, cntrType: '01' });
 
 describe('econtract.service (soxta E-Contract serveri)', () => {
   let server: http.Server;
@@ -153,27 +153,27 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     expect([isRefreshDue(at(11, 'UNAVAILABLE'), false, now), isRefreshDue(at(11, 'AUTH'), false, now)]).toEqual([true, false]);
   });
 
-  it("yakunlangan va o'chirilgan shartnoma so'ralmaydi; yakunlangani qarzsiz ko'rinadi, o'chirilgani ko'rinmaydi", async () => {
+  it("faqat amaldagi eksport shartnomasi so'raladi va ko'rinadi", async () => {
     contracts['4'] = { ...contract('4', '-99'), cntrStatus: 1 };
-    contracts['5'] = { ...contract('5', '-99'), cntrStatus: 3 };
+    contracts['5'] = { ...contract('5', '-99'), cntrType: '02' };
+    contracts['1'].cntrStatus = 4;
     add();
     const view = await settled();
-    expect(gets.sort()).toEqual(['1', '2', '3']);
+    expect(gets.sort()).toEqual(['2', '3']);
     expect(view.totals[0].total).toBe('15.00');
-    expect(view.accounts[0].contracts!.map((c) => c.idn).sort()).toEqual(['2', '3', '4']);
+    expect(view.accounts[0].contracts!.map((c) => c.idn).sort()).toEqual(['2', '3']);
   });
 
-  it("uzilgan yig'ish to'xtagan joyidan davom etadi, holati o'zgargan shartnoma qayta olinadi", async () => {
+  it("uzilgan yig'ish to'xtagan joyidan davom etadi", async () => {
     add();
     broken.add('3');
     expect((await settled()).accounts[0]).toMatchObject({ error: 'UNAVAILABLE', contracts: null });
     broken.clear();
     gets = [];
-    contracts['1'].cntrStatus = 4;
     rows()[0].lastAttemptAt = new Date(0);
     await getDebitorView(1, false);
     const view = await settled();
-    expect(gets.sort()).toEqual(['1', '3']);
+    expect(gets).toEqual(['3']);
     expect(view.totals[0].total).toBe('15.00');
   });
 

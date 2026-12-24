@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../prisma';
 import { decryptSecret, encryptSecret, isSecretBoxReady } from '../utils/secret-box';
 import { EcontractError, type EcontractErrorCode, getContract, getFirstContract, getJournal, listContracts, loginEcontract } from './econtract-api';
-import { buildContractDetail, buildSnapshot, contractCacheSchema, isSettled, settledAsRaw, snapshotSchema, totalsByCurrency, type ContractCache, type ContractDetail, type Debt, type EcontractSnapshot } from './econtract-debt';
+import { buildContractDetail, buildSnapshot, contractCacheSchema, isTracked, snapshotSchema, totalsByCurrency, type ContractCache, type ContractDetail, type Debt, type EcontractSnapshot } from './econtract-debt';
 
 // Mijozning E-Contract kirishlari va debitor qarz natijasi. Natija fonda yig'iladi va jadvalda saqlanadi:
 // shartnomasi ko'p korxonada yig'ish daqiqalab ketishi mumkin, sahifa esa darhol ochilishi kerak.
@@ -149,7 +149,7 @@ type AccountRow = { id: number; username: string; passwordEnc: string; contractC
 
 /**
  * E-Contract daqiqasiga atigi 12-15 ta shartnoma beradi, shuning uchun har shartnoma alohida eslab qolinadi:
- * yakunlanganlari so'ralmaydi, yaqinda olingani qayta olinmaydi, uzilgan yig'ish to'xtagan joyidan davom etadi.
+ * faqat amaldagi eksport shartnomalari so'raladi, yaqinda olingani qayta olinmaydi, uzilgan yig'ish to'xtagan joyidan davom etadi.
  */
 async function collect(account: AccountRow, maxAgeMs: number): Promise<void> {
   // Shart: yig'ish davomida kirish almashtirilgan bo'lsa natija yozilmaydi
@@ -160,19 +160,19 @@ async function collect(account: AccountRow, maxAgeMs: number): Promise<void> {
   try {
     const token = await loginEcontract({ username: account.username, password: decryptSecret(account.passwordEnc) }, { bulk: true });
     const listed = await listContracts(token, { bulk: true });
-    const open = listed.filter((c) => !isSettled(c));
+    const open = listed.filter(isTracked);
     cache = Object.fromEntries(open.flatMap((c) => (cache[c.idn] ? [[c.idn, cache[c.idn]]] : [])));
     const due = open
       .filter((c) => {
         const entry = cache[c.idn];
-        return !entry || entry.status !== c.cntrStatus || attemptedAt.getTime() - entry.fetchedAt >= maxAgeMs;
+        return !entry || attemptedAt.getTime() - entry.fetchedAt >= maxAgeMs;
       })
       .sort((a, b) => (cache[a.idn]?.fetchedAt ?? 0) - (cache[b.idn]?.fetchedAt ?? 0));
     const progress = { done: open.length - due.length, total: open.length };
     progressById.set(flightKey(account), progress);
 
     for (const [index, contract] of due.entries()) {
-      cache[contract.idn] = { status: contract.cntrStatus, fetchedAt: Date.now(), raw: await getContract(token, contract.idn, { bulk: true }) };
+      cache[contract.idn] = { fetchedAt: Date.now(), raw: await getContract(token, contract.idn, { bulk: true }) };
       progress.done += 1;
       if ((index + 1) % SAVE_EVERY === 0) {
         const { count } = await prisma.clientEcontractAccount.updateMany({ where: own, data: { contractCache: cache } });
@@ -181,7 +181,7 @@ async function collect(account: AccountRow, maxAgeMs: number): Promise<void> {
       }
     }
     // Faqat hammasi olingach: kamaytirilgan jami saqlanmasin
-    const snapshot = buildSnapshot([...open.map((c) => cache[c.idn].raw), ...settledAsRaw(listed)]);
+    const snapshot = buildSnapshot(open.map((c) => cache[c.idn].raw));
     await prisma.clientEcontractAccount.updateMany({
       where: own,
       data: { contractCache: cache, snapshot, snapshotAt: new Date(), lastError: null, lastAttemptAt: attemptedAt },

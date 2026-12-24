@@ -22,30 +22,17 @@ export const rawContractSchema = z.object({
 });
 export type RawContract = z.infer<typeof rawContractSchema>;
 
-/** `contract/list` qatori: sanada faqat yil bor, qarz yo'q */
-export const listedContractSchema = z.object({
-  idn: z.string().min(1),
-  cntrStatus: z.number().int(),
-  docNo: z.string().nullish(),
-  contractorForName: z.string().nullish(),
-  currCode1: z.string().nullish(),
-  currCode2: z.string().nullish(),
-});
+export const listedContractSchema = z.object({ idn: z.string().min(1), cntrStatus: z.number().int(), cntrType: z.string() });
 export type ListedContract = z.infer<typeof listedContractSchema>;
 
-/**
- * E-Contract holatlari (`dic/agreement_state`): 1 — bajarilgan yoki yakunlangan, 2 — avtomatik bekor qilingan,
- * 3 — xo'jalik subyekti o'chirgan. Qarzi bor shartnomani yakunlab bo'lmaydi, shuning uchun ularning qarzi so'ralmaydi.
- */
-const SETTLED_STATUSES: ReadonlySet<number> = new Set([1, 2, 3]);
-const DELETED_STATUS = 3;
-export const isSettled = (contract: Pick<ListedContract, 'cntrStatus'>): boolean => SETTLED_STATUSES.has(contract.cntrStatus);
+/** «Действующий» (`dic/agreement_state`) */
+const ACTIVE_STATUS = 0;
+/** «Экспортный контракт» (`dic/contract_type`) */
+const EXPORT_TYPE = '01';
+/** Foydalanuvchi qarori (2026-12-24): faqat amaldagi eksport shartnomalari kuzatiladi, qolganlari so'ralmaydi ham, ko'rsatilmaydi ham */
+export const isTracked = (contract: ListedContract): boolean => contract.cntrStatus === ACTIVE_STATUS && contract.cntrType === EXPORT_TYPE;
 
-/** Yakunlangan shartnomalar ro'yxat ma'lumotining o'zidan (qarzsiz) */
-export const settledAsRaw = (listed: ListedContract[]): RawContract[] =>
-  listed.filter((c) => isSettled(c) && c.cntrStatus !== DELETED_STATUS).map((c) => rawContractSchema.parse(c));
-
-export const contractCacheSchema = z.record(z.string(), z.object({ status: z.number(), fetchedAt: z.number(), raw: rawContractSchema }));
+export const contractCacheSchema = z.record(z.string(), z.object({ fetchedAt: z.number(), raw: rawContractSchema }));
 export type ContractCache = z.infer<typeof contractCacheSchema>;
 
 export const rawJournalEntrySchema = z.object({

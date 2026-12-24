@@ -19,6 +19,7 @@ vi.mock('../prisma', () => ({
   },
 }));
 
+import { econtractPacing } from '../services/econtract-api';
 import { getContractDetail, getDebitorView, isRefreshDue, saveAccount } from '../services/econtract.service';
 import { encryptSecret } from '../utils/secret-box';
 
@@ -30,6 +31,7 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
   let broken: Set<string>;
   let logins: number;
   let onGet: (() => void) | null;
+  let limited: number;
 
   beforeAll(async () => {
     server = http.createServer((req, res) => {
@@ -50,6 +52,7 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
           const { page } = JSON.parse(body) as { page: number };
           return send(200, { resultCode: 0, contractList: Object.keys(contracts).slice((page - 1) * 2, page * 2).map((i) => ({ idn: i })) });
         }
+        if (url.pathname.endsWith('/get') && limited > 0) { limited -= 1; return send(429, { message: 'Too Many Attempts.' }); }
         if (broken.has(idn)) return send(500, { message: 'x' });
         if (url.pathname.endsWith('/get')) { onGet?.(); return send(200, { resultCode: 0, contract: contracts[idn] }); }
         return send(200, { resultCode: 0, journal: [{ operDate: '2026-02-01', operName: 'x', shipmentSum1: '30', paymentSum1: '10', shipmentSum2: null, paymentSum2: null }] });
@@ -58,6 +61,7 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     process.env.ECONTRACT_API_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/external/`;
     process.env.ECONTRACT_CLIENT_IP = '10.0.0.1';
+    Object.assign(econtractPacing, { intervalMs: 1, defaultPauseMs: 60 });
     process.env.ECONTRACT_ENC_KEY = 'ab'.repeat(32);
   });
   afterAll(async () => {
@@ -69,6 +73,7 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     broken = new Set();
     logins = 0;
     onGet = null;
+    limited = 0;
     contracts = { '1': contract('1', '-10'), '2': contract('2', '-10', '1'), '3': contract('3', '-5') };
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
@@ -96,6 +101,23 @@ describe('econtract.service (soxta E-Contract serveri)', () => {
     expect(view.complete).toBe(false);
     expect(view.accounts[0].error).toBe('UNAVAILABLE');
     expect(view.totals[0].total).toBe('15.00');
+  });
+
+  it("so'rovlar chegarasi (429) urilsa kutib davom etadi va natija to'liq bo'ladi", async () => {
+    add();
+    limited = 4;
+    const view = await settled();
+    expect(view).toMatchObject({ complete: true });
+    expect(view.totals[0].total).toBe('15.00');
+  });
+
+  it("yig'ish vaqtida nechta shartnoma olingani ko'rinadi", async () => {
+    add();
+    let seen: unknown = null;
+    onGet = () => { void getDebitorView(1, false).then((v) => { seen ??= v!.accounts[0].progress; }); };
+    const view = await settled();
+    expect(seen).toMatchObject({ total: 3 });
+    expect(view.accounts[0].progress).toBeNull();
   });
 
   it("parol xato: bir marta uriniladi, keyingi ochilishda qayta kirilmaydi; boshqa korxona ko'rinadi", async () => {

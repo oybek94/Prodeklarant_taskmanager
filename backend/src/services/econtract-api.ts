@@ -11,7 +11,7 @@ export type EcontractErrorCode = 'AUTH' | 'UNAVAILABLE';
 
 /** Xabarda login, parol yoki token bo'lmaydi — logga yozish xavfsiz */
 export class EcontractError extends Error {
-  constructor(readonly code: EcontractErrorCode, message: string) {
+  constructor(readonly code: EcontractErrorCode, message: string, readonly retryable = true) {
     super(message);
     this.name = 'EcontractError';
   }
@@ -42,8 +42,44 @@ async function withSlot<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * E-Contract bitta IP'dan daqiqasiga 240 ta so'rovga ruxsat beradi — bu BARCHA mijozlarga umumiy.
+ * Ommaviy yig'ish ~185/daqiqa bilan yuradi, qolgani sahifadagi tezkor so'rovlar uchun. (Testda kichraytiriladi)
+ */
+export const econtractPacing = { intervalMs: 325, defaultPauseMs: 20_000, maxRateRetries: 5 };
+
+let nextBulkStart = 0;
+let pausedUntil = 0;
+
+const sleepUntil = (time: number) => new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, time - Date.now())));
+
+async function waitBulkTurn(): Promise<void> {
+  const start = Math.max(Date.now(), nextBulkStart, pausedUntil);
+  nextBulkStart = start + econtractPacing.intervalMs;
+  await sleepUntil(start);
+  // Navbat kutilayotganda chegara urilgan bo'lishi mumkin
+  if (pausedUntil > Date.now()) return waitBulkTurn();
+}
+
+export interface CallOptions {
+  /** Fonda yig'ish: sekinlatiladi va chegara urilsa kutib qayta uriniladi. Tezkor so'rov esa darhol xato qaytaradi. */
+  bulk?: boolean;
+}
+
+async function call(method: 'GET' | 'POST', path: string, payload: { token?: string; body?: unknown }, { bulk = false }: CallOptions): Promise<RawResponse> {
+  for (let retry = 0; ; retry++) {
+    if (bulk) await waitBulkTurn();
+    const response = await withSlot(() => send(method, path, payload));
+    if (response.status !== 429) return response;
+    pausedUntil = Math.max(pausedUntil, Date.now() + (response.retryAfterMs ?? econtractPacing.defaultPauseMs));
+    if (!bulk || retry >= econtractPacing.maxRateRetries) throw new EcontractError('UNAVAILABLE', "E-Contract: so'rovlar chegarasi (HTTP 429)", false);
+  }
+}
+
 interface RawResponse {
   status: number;
+  /** Retry-After sarlavhasi (bo'lsa) */
+  retryAfterMs: number | null;
   json: unknown;
 }
 
@@ -80,7 +116,8 @@ function send(method: 'GET' | 'POST', path: string, options: { token?: string; b
         res.on('error', (e) => fail(e.name));
         res.on('end', () => {
           try {
-            resolve({ status: res.statusCode ?? 0, json: JSON.parse(Buffer.concat(chunks).toString('utf8')) });
+            const retryAfter = Number(res.headers['retry-after']);
+            resolve({ status: res.statusCode ?? 0, retryAfterMs: retryAfter > 0 ? Math.min(retryAfter, 120) * 1000 : null, json: JSON.parse(Buffer.concat(chunks).toString('utf8')) });
           } catch {
             fail(`JSON emas (HTTP ${res.statusCode ?? 0})`);
           }
@@ -96,10 +133,10 @@ function send(method: 'GET' | 'POST', path: string, options: { token?: string; b
 const authOkSchema = z.object({ 'access-token': z.string().min(1) });
 const authDeniedSchema = z.object({ error: z.literal('access_denied') });
 
-export async function loginEcontract(credentials: { username: string; password: string }): Promise<string> {
+export async function loginEcontract(credentials: { username: string; password: string }, options: CallOptions = {}): Promise<string> {
   const ip = process.env.ECONTRACT_CLIENT_IP?.trim();
   if (!ip) throw new EcontractError('UNAVAILABLE', 'ECONTRACT_CLIENT_IP sozlanmagan');
-  const { status, json } = await withSlot(() => send('POST', 'auth', { body: { ...credentials, ip } }));
+  const { status, json } = await call('POST', 'auth', { body: { ...credentials, ip } }, options);
   const ok = authOkSchema.safeParse(json);
   if (status === 200 && ok.success) return ok.data['access-token'];
   // Noto'g'ri login, parol yoki IP uchun bir xil javob keladi
@@ -107,9 +144,9 @@ export async function loginEcontract(credentials: { username: string; password: 
   throw new EcontractError('UNAVAILABLE', `E-Contract auth: HTTP ${status}`);
 }
 
-async function read<T>(token: string, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+async function read<T>(token: string, path: string, schema: z.ZodType<T>, options: CallOptions, body?: unknown): Promise<T> {
   const attempt = async (): Promise<T> => {
-    const { status, json } = await withSlot(() => send('GET', path, { token, body }));
+    const { status, json } = await call('GET', path, { token, body }, options);
     if (status === 401) throw new EcontractError('AUTH', 'E-Contract sessiyasi rad etildi');
     const endpoint = path.split('?')[0];
     if (status !== 200) throw new EcontractError('UNAVAILABLE', `E-Contract ${endpoint}: HTTP ${status}`);
@@ -121,7 +158,7 @@ async function read<T>(token: string, path: string, schema: z.ZodType<T>, body?:
     return await attempt();
   } catch (e) {
     // Tarmoqdagi bir martalik uzilish butun hisobotni yiqitmasin
-    if (e instanceof EcontractError && e.code === 'UNAVAILABLE') return attempt();
+    if (e instanceof EcontractError && e.code === 'UNAVAILABLE' && e.retryable) return attempt();
     throw e;
   }
 }
@@ -130,13 +167,13 @@ const listSchema = z.object({ resultCode: z.literal(0), contractList: z.array(z.
 const contractSchema = z.object({ resultCode: z.literal(0), contract: rawContractSchema });
 const journalSchema = z.object({ resultCode: z.literal(0), journal: z.array(rawJournalEntrySchema) });
 
-const listPage = (token: string, page: number, limit: number) =>
-  read(token, 'contract/list', listSchema, { docDateFrom: FIRST_DATE, docDateTo: tashkentDateKey(new Date(Date.now() + YEAR_MS)), limit, page });
+const listPage = (token: string, page: number, limit: number, options: CallOptions) =>
+  read(token, 'contract/list', listSchema, options, { docDateFrom: FIRST_DATE, docDateTo: tashkentDateKey(new Date(Date.now() + YEAR_MS)), limit, page });
 
-export async function listContractIdns(token: string): Promise<string[]> {
+export async function listContractIdns(token: string, options: CallOptions = {}): Promise<string[]> {
   const idns = new Set<string>();
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const { contractList } = await listPage(token, page, PAGE_SIZE);
+    const { contractList } = await listPage(token, page, PAGE_SIZE, options);
     const before = idns.size;
     contractList.forEach((c) => idns.add(c.idn));
     // Server limitni kichikroq qilib qo'ysa ham ro'yxat kesilmasin: faqat bo'sh yoki takror sahifada to'xtaymiz
@@ -146,14 +183,14 @@ export async function listContractIdns(token: string): Promise<string[]> {
 }
 
 export async function getFirstContract(token: string): Promise<RawContract | null> {
-  const { contractList } = await listPage(token, 1, 1);
+  const { contractList } = await listPage(token, 1, 1, {});
   return contractList[0] ? getContract(token, contractList[0].idn) : null;
 }
 
-export async function getContract(token: string, idn: string): Promise<RawContract> {
-  return (await read(token, `contract/get?idn=${encodeURIComponent(idn)}`, contractSchema)).contract;
+export async function getContract(token: string, idn: string, options: CallOptions = {}): Promise<RawContract> {
+  return (await read(token, `contract/get?idn=${encodeURIComponent(idn)}`, contractSchema, options)).contract;
 }
 
 export async function getJournal(token: string, idn: string): Promise<RawJournalEntry[]> {
-  return (await read(token, `contract/journal?idn=${encodeURIComponent(idn)}`, journalSchema)).journal;
+  return (await read(token, `contract/journal?idn=${encodeURIComponent(idn)}`, journalSchema, {})).journal;
 }

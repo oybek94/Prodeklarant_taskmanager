@@ -16,6 +16,7 @@ interface Account {
   companyInn: string | null;
   error: 'AUTH' | 'UNAVAILABLE' | null;
   refreshing: boolean;
+  progress: { done: number; total: number } | null;
   fetchedAt: string | null;
   totals: Debt[];
   contracts: ContractDebt[] | null;
@@ -26,6 +27,7 @@ interface Detail { totals: Array<{ currency: string; shipped: string; paid: stri
 
 const POLL_MS = 4000;
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Yuklab bo'lmadi");
+const progressText = (a: Account) => (a.progress && a.progress.total > 0 ? `${a.progress.done} / ${a.progress.total} shartnoma` : '');
 const isOverdue = (debts: Debt[]) => debts.some((d) => !isZeroMoney(d.overdue));
 
 function Amounts({ debts, field = 'total' }: { debts: Debt[]; field?: 'total' | 'overdue' }) {
@@ -57,7 +59,8 @@ function AccountNotice({ account }: { account: Account }) {
   if (account.error === 'AUTH') {
     return <p className="tgd-notice">E-Contract ulanishi uzilgan: login yoki parol o'zgargan. Prodeklarant bilan bog'laning.{account.contracts ? ' Quyida oxirgi saqlangan natija.' : ''}</p>;
   }
-  if (account.error === 'UNAVAILABLE') {
+  // Qayta urinish ketayotganda eski xatoni ko'rsatish chalg'itadi
+  if (account.error === 'UNAVAILABLE' && !account.refreshing) {
     return <p className="tgd-notice">E-Contract'dan yangi ma'lumot olib bo'lmadi.{account.contracts ? ' Quyida oxirgi saqlangan natija.' : " Birozdan keyin qayta urinib ko'ring."}</p>;
   }
   return null;
@@ -258,9 +261,9 @@ export default function TgDebitor() {
               <button type="button" className="tgd-row" onClick={() => setAccountId(a.id)}>
                 <span className="tgd-row-text">
                   <b>{a.companyName}</b>
-                  {a.error ? <small className="tgd-bad">Yangilab bo'lmadi</small> : isOverdue(a.totals) ? <small className="tgd-bad">Muddati o'tgan qarz bor</small> : a.fetchedAt && <small>{formatMoment(a.fetchedAt)} holatiga</small>}
+                  {a.error && !a.refreshing ? <small className="tgd-bad">Yangilab bo'lmadi</small> : isOverdue(a.totals) ? <small className="tgd-bad">Muddati o'tgan qarz bor</small> : a.fetchedAt && <small>{formatMoment(a.fetchedAt)} holatiga</small>}
                 </span>
-                {a.contracts ? <Amounts debts={a.totals} /> : <span className="tgd-muted">{a.refreshing ? 'Yuklanmoqda…' : '—'}</span>}
+                {a.contracts ? <Amounts debts={a.totals} /> : <span className="tgd-muted">{a.refreshing ? progressText(a) || 'Yuklanmoqda…' : '—'}</span>}
                 <Icon name="next" />
               </button>
             </li>
@@ -301,7 +304,7 @@ export default function TgDebitor() {
       {errorNotice}
       <AccountNotice account={account} />
       {account.contracts === null ? (
-        account.refreshing && <div className="tgd-wait" role="status"><div className="tgc-spinner" aria-hidden="true" />E-Contract'dan olinmoqda. Shartnoma ko'p bo'lsa bir necha daqiqa kutish mumkin.</div>
+        account.refreshing && <div className="tgd-wait" role="status"><div className="tgc-spinner" aria-hidden="true" />{`E-Contract'dan olinmoqda. ${progressText(account) || "Shartnoma ko'p bo'lsa bir-ikki daqiqa kutish mumkin."}`}</div>
       ) : (
         <>
           <TotalCard debts={account.totals} />

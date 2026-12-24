@@ -38,6 +38,8 @@ export interface DebitorAccount {
   companyInn: string | null;
   error: EcontractErrorCode | null;
   refreshing: boolean;
+  /** Yig'ish ketayotganda: nechta shartnoma olindi */
+  progress: { done: number; total: number } | null;
   fetchedAt: Date | null;
   totals: Debt[];
   contracts: EcontractSnapshot['contracts'] | null;
@@ -131,17 +133,49 @@ export async function deleteAccount(clientId: number, accountId: number): Promis
 
 /** Kalit — hisob va shifrlangan parol: parol almashsa eski yig'ish yangisini to'sib qo'ymaydi */
 const inflight = new Map<string, Promise<void>>();
+const progressById = new Map<string, { done: number; total: number }>();
 const flightKey = (account: { id: number; passwordEnc: string }) => `${account.id}:${account.passwordEnc}`;
+
+const COLLECT_PARALLEL = 3;
+
+/** Bir vaqtda ko'pi bilan `limit` ta; tartib saqlanadi, birinchi xatoda rad etiladi */
+async function mapLimited<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await work(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
 
 async function collect(account: { id: number; username: string; passwordEnc: string }): Promise<void> {
   // Shart: yig'ish davomida kirish almashtirilgan bo'lsa natija yozilmaydi
   const own = { id: account.id, passwordEnc: account.passwordEnc };
   const attemptedAt = new Date();
   try {
-    const token = await loginEcontract({ username: account.username, password: decryptSecret(account.passwordEnc) });
-    const idns = await listContractIdns(token);
+    const token = await loginEcontract({ username: account.username, password: decryptSecret(account.passwordEnc) }, { bulk: true });
+    const idns = await listContractIdns(token, { bulk: true });
+    const progress = { done: 0, total: idns.length };
+    progressById.set(flightKey(account), progress);
+    let failed = false;
+    const load = async (idn: string) => {
+      // Bittasi yiqilgan bo'lsa qolganlarini so'rash umumiy chegarani behuda sarflaydi
+      if (failed) throw new EcontractError('UNAVAILABLE', "Yig'ish to'xtatildi");
+      try {
+        const contract = await getContract(token, idn, { bulk: true });
+        progress.done += 1;
+        return contract;
+      } catch (e) {
+        failed = true;
+        throw e;
+      }
+    };
     // Bittasi o'qilmasa hammasi bekor: kamaytirilgan jami saqlanmasin
-    const snapshot = buildSnapshot(await Promise.all(idns.map((idn) => getContract(token, idn))));
+    const snapshot = buildSnapshot(await mapLimited(idns, COLLECT_PARALLEL, load));
     await prisma.clientEcontractAccount.updateMany({ where: own, data: { snapshot, snapshotAt: new Date(), lastError: null, lastAttemptAt: attemptedAt } });
   } catch (e) {
     logError(`Hisob ${account.id} yangilanmadi`, e);
@@ -154,7 +188,10 @@ function startRefresh(account: { id: number; username: string; passwordEnc: stri
   if (inflight.has(key)) return;
   const work = collect(account)
     .catch((e: unknown) => logError(`Hisob ${account.id} natijasini saqlash`, e))
-    .finally(() => inflight.delete(key));
+    .finally(() => {
+      inflight.delete(key);
+      progressById.delete(key);
+    });
   inflight.set(key, work);
 }
 
@@ -181,6 +218,7 @@ export async function getDebitorView(clientId: number, force: boolean): Promise<
       companyInn: row.companyInn,
       error: errorCode(row.lastError),
       refreshing: inflight.has(flightKey(row)),
+      progress: progressById.get(flightKey(row)) ?? null,
       fetchedAt: contracts ? row.snapshotAt : null,
       totals: totalsByCurrency(contracts ?? []),
       contracts,

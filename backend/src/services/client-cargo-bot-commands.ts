@@ -21,16 +21,22 @@ export const GROUP_COMMANDS: BotCommand[] = [
 export const DEBITOR_COMMAND: BotCommand = { command: 'debitor', description: "Shartnomalar bo'yicha debitor qarzdorlik" };
 
 /** Guruh menyusini hozirgi holatga keltiradi. Xato asosiy amalni to'xtatmaydi — faqat logga yoziladi. */
-export async function syncGroupMenu(chatId: string): Promise<void> {
+export async function syncGroupMenu(chatId: string, retryDelaysMs: readonly number[] = [2000, 5000]): Promise<void> {
   const token = process.env.CLIENT_BOT_TOKEN;
   if (!token) return;
   try {
     const client = await prisma.client.findUnique({ where: { botGroupChatId: chatId }, select: { id: true } });
     const scope = { type: 'chat', chat_id: chatId };
-    const result =
+    const [method, body] =
       client && (await hasAccounts(client.id))
-        ? await callTelegram<boolean>(token, 'setMyCommands', { commands: [...GROUP_COMMANDS, DEBITOR_COMMAND], scope })
-        : await callTelegram<boolean>(token, 'deleteMyCommands', { scope });
+        ? (['setMyCommands', { commands: [...GROUP_COMMANDS, DEBITOR_COMMAND], scope }] as const)
+        : (['deleteMyCommands', { scope }] as const);
+    let result = await callTelegram<boolean>(token, method, body);
+    // Telegram'ga ulanish vaqti-vaqti bilan uziladi; menyu esa keyingi restartgacha noto'g'ri qolib ketardi
+    for (let retry = 0; !result.ok && retry < retryDelaysMs.length; retry++) {
+      await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[retry]));
+      result = await callTelegram<boolean>(token, method, body);
+    }
     if (!result.ok) console.error(`[ClientCargoBot] ${chatId} menyusi yangilanmadi:`, result.description);
   } catch (e) {
     console.error(`[ClientCargoBot] ${chatId} menyusi xatosi:`, e instanceof Error ? e.message : 'xato');

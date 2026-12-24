@@ -34,6 +34,13 @@ describe('/debitor menyusi', () => {
     expect(m.callTelegram.mock.calls.map((c) => c[1])).toEqual(['deleteMyCommands', 'deleteMyCommands']);
   });
 
+  it("Telegram ulanishi uzilsa qayta uriniladi", async () => {
+    m.hasAccounts.mockResolvedValue(true);
+    m.callTelegram.mockResolvedValueOnce({ ok: false, description: 'TypeError' });
+    await syncGroupMenu('-1001', [0, 0]);
+    expect(m.callTelegram).toHaveBeenCalledTimes(2);
+  });
+
   it('Telegram yoki baza xatosi tashqariga chiqmaydi', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     m.findUnique.mockRejectedValue(new Error('db'));

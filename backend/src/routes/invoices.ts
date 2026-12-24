@@ -9,6 +9,7 @@ import { generateInvoiceExcel } from '../services/invoice-excel';
 import { generateFssExcel } from '../services/fss-excel';
 import { Prisma } from '@prisma/client';
 import { getNextInvoiceNumber } from '../utils/invoice-number';
+import { pickVehicleSuggestions, vehicleKey, vehicleNumberWhere, VEHICLE_QUERY_MIN_CHARS } from '../utils/vehicle-suggestions';
 import { attachmentDisposition } from '../utils/content-disposition';
 import { ensureCmrForInvoice } from '../services/cmr-service';
 import { ensureTirForInvoice } from '../services/tir-service';
@@ -83,6 +84,30 @@ router.get('/check-number', requireAuth(), async (req: AuthRequest, res) => {
     res.json({ available });
   } catch (error: any) {
     console.error('Error checking invoice number:', error);
+    res.status(500).json({ error: 'Serverda xatolik yuz berdi' });
+  }
+});
+
+const vehicleSuggestionsQuerySchema = z.object({
+  q: z.string().trim().max(60).refine((v) => vehicleKey(v).length >= VEHICLE_QUERY_MIN_CHARS),
+});
+
+// GET /invoices/vehicle-suggestions?q=40232B - Oldingi invoyslardagi mos avtoraqamlar (parametrli routelardan oldin).
+// Filial cheklovi ataylab yo'q: mashinalar umumiy, javobda faqat avtoraqam qaytadi.
+router.get('/vehicle-suggestions', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: AuthRequest, res) => {
+  try {
+    const parsed = vehicleSuggestionsQuerySchema.safeParse(req.query);
+    if (!parsed.success) return res.json({ suggestions: [] });
+    const { q } = parsed.data;
+    const rows = await prisma.invoice.findMany({
+      where: vehicleNumberWhere(q),
+      select: { additionalInfo: true },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    res.json({ suggestions: pickVehicleSuggestions(rows, q) });
+  } catch (error: unknown) {
+    console.error('Error getting vehicle suggestions:', error);
     res.status(500).json({ error: 'Serverda xatolik yuz berdi' });
   }
 });

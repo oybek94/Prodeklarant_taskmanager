@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import InvoiceFieldHint from './InvoiceFieldHint';
+import { VehicleNumberInput } from './VehicleNumberInput';
 import type { InvoiceFieldHintKey } from '../../constants/invoiceFieldHints';
 import { motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
@@ -473,11 +474,9 @@ export function AdditionalInfoModal({
                 required
                 actions={<EyeToggle visible={isAdditionalInfoVisible('vehicleNumber')} onToggle={() => toggleAdditionalInfoVisible('vehicleNumber')} />}
               >
-                <input
-                  type="text"
+                <VehicleNumberInput
                   value={form.vehicleNumber}
-                  onChange={(e) => {
-                    const raw = e.target.value;
+                  onChange={(raw) => {
                     const value = raw.replace(/[Ѐ-ӿ]/g, '');
                     setVehicleNumberCyrillicWarning(raw !== value);
                     setForm({ ...form, vehicleNumber: value });
@@ -486,9 +485,6 @@ export function AdditionalInfoModal({
                     }
                   }}
                   onBlur={() => setVehicleNumberCyrillicWarning(false)}
-                  required
-                  pattern="[^Ѐ-ӿ]*"
-                  title="Faqat lotin harflarida yozing (kirill qabul qilinmaydi)"
                   className={inputCompactCls}
                 />
                 {vehicleNumberCyrillicWarning ? (

@@ -1,5 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { API_BASE_URL, getAccessToken, isSessionRejected, refreshSession } from './session';
+import { requestPassword } from './passwordPrompt';
 
 export { API_BASE_URL };
 
@@ -25,9 +26,17 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+/** Server parolni qayta so'raganmi (xodim qo'shish, parol almashtirish, ADMIN roli berish) */
+const passwordChallenge = (error: AxiosError): { message: string } | null => {
+  const data = error.response?.data as { code?: unknown; error?: unknown } | undefined;
+  if (data?.code === 'PASSWORD_REQUIRED') return { message: '' };
+  if (data?.code === 'PASSWORD_INVALID') return { message: String(data.error ?? '') };
+  return null;
+};
+
 // Kirish/chiqish so'rovlarining o'zi 401 qaytarsa (masalan, parol noto'g'ri) yangilash urinilmaydi
 const isAuthFlowRequest = (url: string | undefined): boolean =>
-  !!url && ['/auth/login', '/auth/refresh', '/auth/logout'].some((path) => url.startsWith(path));
+  !!url && ['/auth/login', '/auth/refresh', '/auth/logout'].includes(url);
 
 type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 
@@ -65,6 +74,15 @@ apiClient.interceptors.response.use(
         return Promise.reject(refreshError);
       }
       return apiClient(originalRequest);
+    }
+
+    // Faqat JSON so'rovlar: zaxira sahifasi (blob/fayl) parolni o'z oynasida so'raydi
+    const challenge = passwordChallenge(error);
+    if (challenge && originalRequest && typeof originalRequest.data === 'string') {
+      const currentPassword = await requestPassword(challenge.message);
+      if (currentPassword === null) return Promise.reject(new Error('Bekor qilindi'));
+      const body = JSON.parse(originalRequest.data) as Record<string, unknown>;
+      return apiClient({ ...originalRequest, data: { ...body, currentPassword } });
     }
 
     return Promise.reject(error);

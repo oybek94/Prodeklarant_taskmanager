@@ -16,7 +16,7 @@ vi.mock('../utils/staff-session', async () => vi.importActual('../utils/staff-se
 
 import { authenticateApi, requireAuth } from '../middleware/auth';
 import { signAccessToken } from '../utils/jwt';
-import { isStaffSessionValid, invalidateStaffSession, clearStaffSessionCache, onStaffSessionRevoked, onDeviceSessionClosed, invalidateDeviceSession } from '../utils/staff-session';
+import { isStaffSessionValid, invalidateStaffSession, clearStaffSessionCache, onStaffSessionRevoked, onDeviceSessionClosed, invalidateDeviceSession, invalidateAllStaffSessions, onAllStaffSessionsClosed } from '../utils/staff-session';
 
 const SID = 'sess-1';
 let sessionOwner = 1;
@@ -90,6 +90,17 @@ describe('qurilma sessiyasi (sid)', () => {
     expect(await isStaffSessionValid(1, 0, SID)).toBe(false);
     expect(listener).toHaveBeenCalledWith(SID);
   });
+});
+
+it('baza tiklanganda kesh tozalanadi va barcha socketlarni uzish tinglovchisi chaqiriladi', async () => {
+  const listener = vi.fn();
+  onAllStaffSessionsClosed(listener);
+  mocks.userFindUnique.mockResolvedValue({ tokenVersion: 0, active: true });
+  expect(await isStaffSessionValid(1, 0, SID)).toBe(true);
+  mocks.sessionFindUnique.mockResolvedValue(null);
+  invalidateAllStaffSessions();
+  expect(await isStaffSessionValid(1, 0, SID)).toBe(false);
+  expect(listener).toHaveBeenCalledTimes(1);
 });
 
 describe('onStaffSessionRevoked', () => {

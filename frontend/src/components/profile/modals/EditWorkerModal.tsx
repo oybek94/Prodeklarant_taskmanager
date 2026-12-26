@@ -67,7 +67,7 @@ export default function EditWorkerModal({ workerDetail, workerId, branches, onCl
       onClose();
       await onSuccess();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      alert(error.response?.data?.error || error.message || 'Xatolik yuz berdi');
     }
   };
 

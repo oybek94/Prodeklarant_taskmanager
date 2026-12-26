@@ -302,7 +302,7 @@ if (isStandby) {
 
 // ===== Socket.io =====
 import { verifyAccessToken } from './utils/jwt';
-import { isStaffSessionValid, onDeviceSessionClosed, onStaffSessionRevoked } from './utils/staff-session';
+import { isStaffSessionValid, onAllStaffSessionsClosed, onDeviceSessionClosed, onStaffSessionRevoked } from './utils/staff-session';
 
 const io = new SocketIOServer(httpServer, {
   cors: { origin: corsOrigin },
@@ -335,6 +335,9 @@ onStaffSessionRevoked((userId) => {
 });
 onDeviceSessionClosed((sid) => {
   io.in(`session:${sid}`).disconnectSockets(true);
+});
+onAllStaffSessionsClosed(() => {
+  io.disconnectSockets(true);
 });
 
 io.on('connection', (socket) => {

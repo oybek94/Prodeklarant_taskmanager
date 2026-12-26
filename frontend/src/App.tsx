@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import Layout from './components/Layout';
 import LeadWonAnimation from './components/LeadWonAnimation';
 import XpAnimation from './components/XpAnimation';
+import { PasswordPromptHost } from './components/PasswordPromptHost';
 import MedalAnimation from './components/notifications/MedalAnimation';
 
 // Lazy-loaded page components for code splitting
@@ -416,6 +417,7 @@ function App() {
             <LeadWonAnimation />
             <MedalAnimation />
             <XpAnimation />
+            <PasswordPromptHost />
             <Toaster position="top-right" />
           </SocketProvider>
         </BrowserRouter>

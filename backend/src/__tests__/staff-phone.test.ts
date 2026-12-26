@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+// Admin parolini tasdiqlash users-password-policy.test.ts da sinaladi
+vi.mock('../utils/confirm-password', () => ({ confirmPassword: async () => true }));
 vi.mock('../prisma', () => ({
   prisma: {
     user: {

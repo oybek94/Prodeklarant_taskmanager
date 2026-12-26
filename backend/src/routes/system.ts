@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import type { AuthRequest } from '../middleware/auth';
 import { confirmPassword } from '../utils/confirm-password';
-import { clearStaffSessionCache } from '../utils/staff-session';
+import { invalidateAllStaffSessions } from '../utils/staff-session';
 import { BackupService, RestoreValidationError } from '../services/backup.service';
 import multer from 'multer';
 import PizZip from 'pizzip';
@@ -60,7 +60,7 @@ router.post('/restore', upload.single('file'), async (req: AuthRequest, res) => 
     void BackupService.sendAlert(alertText('🚨 BAZA ZAXIRADAN TIKLANMOQDA (joriy ma\'lumotlar almashtiriladi)', req));
     // Validatsiya + TRUNCATE + yozish — hammasi bitta tranzaksiyada (service ichida)
     const inserted = await BackupService.restoreAllData(backupData);
-    clearStaffSessionCache(); // sessiyalar jadvali tozalandi — hamma qayta kiradi
+    invalidateAllStaffSessions(); // sessiyalar jadvali tozalandi — hamma qayta kiradi
     const totalRows = Object.values(inserted).reduce((sum, n) => sum + n, 0);
     res.json({ message: `Ma'lumotlar muvaffaqiyatli tiklandi! ✅ (${totalRows} ta yozuv)`, inserted });
 

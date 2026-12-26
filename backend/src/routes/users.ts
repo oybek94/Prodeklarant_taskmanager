@@ -4,6 +4,7 @@ import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { hashPassword, MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE } from '../utils/hash';
 import { z } from 'zod';
+import { confirmPassword } from '../utils/confirm-password';
 import { normalizeStaffPhone, INVALID_PHONE_MESSAGE, PHONE_TAKEN_MESSAGE } from '../utils/phone';
 
 const router = Router();
@@ -145,6 +146,9 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
     const phoneOwner = await prisma.user.findFirst({ where: { phone }, select: { id: true } });
     if (phoneOwner) return res.status(400).json({ error: PHONE_TAKEN_MESSAGE });
 
+    // Yangi hisob ochish = kirish huquqi berish: admin o'z parolini tasdiqlaydi (PUT dagi izohga qarang)
+    if (!(await confirmPassword(req, res, req.body?.currentPassword))) return;
+
     // Generate email if not provided
     let email = parsed.data.email;
     if (!email) {
@@ -241,7 +245,7 @@ const updateUserSchema = z.object({
   active: z.boolean().optional(),
 });
 
-router.put('/:id', requireAuth('ADMIN'), async (req, res) => {
+router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   const parsed = updateUserSchema.safeParse(req.body);
   if (!parsed.success) {
     console.error('Validation error:', parsed.error);
@@ -296,6 +300,10 @@ router.put('/:id', requireAuth('ADMIN'), async (req, res) => {
     select: { role: true, branchId: true, active: true },
   });
   if (!current) return res.status(404).json({ error: 'User not found' });
+  // Parol almashtirish va ADMIN roli berish admin o'z parolini qayta kiritishini talab qiladi: aks holda
+  // o'g'irlangan token bilan yangi parol qo'yib, zaxira olishdagi parol tekshiruvini chetlab o'tish mumkin
+  const grantsAdmin = data.role === 'ADMIN' && current.role !== 'ADMIN';
+  if ((data.passwordHash || grantsAdmin) && !(await confirmPassword(req, res, req.body?.currentPassword))) return;
   const accessChanged =
     !!data.passwordHash ||
     (data.role !== undefined && data.role !== current.role) ||

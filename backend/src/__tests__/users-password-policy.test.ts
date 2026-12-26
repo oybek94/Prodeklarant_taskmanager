@@ -35,6 +35,7 @@ vi.mock('../prisma', () => ({
 
 import usersRouter from '../routes/users';
 import { signAccessToken } from '../utils/jwt';
+import { hashPassword } from '../utils/hash';
 
 let server: Server;
 let baseUrl: string;
@@ -43,14 +44,19 @@ const adminToken = signAccessToken({ sub: 1, role: 'ADMIN', branchId: 1, name: '
 const longPassword = randomBytes(9).toString('base64url'); // 12 belgi
 const shortPassword = longPassword.slice(0, 7);
 
+const adminPassword = randomBytes(9).toString('base64url');
+let adminHash: string;
+
+// Admin o'z parolini tasdiqlaydi (currentPassword); `currentPassword: undefined` — tasdiqsiz so'rov
 const send = (method: 'POST' | 'PUT', path: string, body: unknown) =>
   fetch(`${baseUrl}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ currentPassword: adminPassword, ...(body as object) }),
   });
 
 beforeAll(async () => {
+  adminHash = await hashPassword(adminPassword);
   const app = express();
   app.use(express.json());
   app.use('/api/users', usersRouter);
@@ -65,12 +71,37 @@ afterAll(() => {
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
-  mocks.userFindUnique.mockResolvedValue({ id: 10, role: 'DEKLARANT', branchId: 1, active: true });
+  mocks.userFindUnique.mockResolvedValue({ id: 10, role: 'DEKLARANT', branchId: 1, active: true, passwordHash: adminHash });
   mocks.userFindFirst.mockResolvedValue(null);
   mocks.userFindMany.mockResolvedValue([]);
   mocks.branchFindFirst.mockResolvedValue({ id: 1 });
   mocks.userCreate.mockResolvedValue({ id: 10, name: 'Yangi', email: 'a@b.test', role: 'DEKLARANT', branchId: 1 });
   mocks.userUpdate.mockResolvedValue({ id: 10, name: 'Yangi', email: 'a@b.test', role: 'DEKLARANT', branchId: 1, active: true });
+});
+
+describe('kirish huquqini berish admin parolini talab qiladi', () => {
+  const newUser = { name: 'Yangi xodim', password: longPassword, role: 'DEKLARANT', branchId: 1, phone: '901234567' };
+  const cases = [
+    ['xodim yaratish', 'POST', '/api/users', newUser],
+    ['parol almashtirish', 'PUT', '/api/users/10', { password: longPassword }],
+    ['ADMIN roli berish', 'PUT', '/api/users/10', { role: 'ADMIN' }],
+  ] as const;
+
+  it.each(cases)('%s: tasdiqsiz — 400, noto\'g\'ri parol — 403, hech narsa yozilmaydi', async (_name, method, path, body) => {
+    const missing = await send(method, path, { ...body, currentPassword: undefined });
+    expect(missing.status).toBe(400);
+    expect(((await missing.json()) as { code: string }).code).toBe('PASSWORD_REQUIRED');
+    const wrong = await send(method, path, { ...body, currentPassword: 'notogri' });
+    expect(wrong.status).toBe(403);
+    expect(((await wrong.json()) as { code: string }).code).toBe('PASSWORD_INVALID');
+    expect(mocks.userCreate).not.toHaveBeenCalled();
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+    expect((await send(method, path, body)).ok).toBe(true); // hisob nolga qaytadi
+  });
+
+  it('oddiy tahrirlash parol so\'ramaydi', async () => {
+    expect((await send('PUT', '/api/users/10', { name: 'Yangi ism', currentPassword: undefined })).status).toBe(200);
+  });
 });
 
 describe('xodim paroli — minimal uzunlik (8 belgi)', () => {

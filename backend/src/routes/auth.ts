@@ -6,6 +6,7 @@ import { requireAuth, AuthRequest, resolveStaffRole, STAFF_ROLES } from '../midd
 import { z } from 'zod';
 import { normalizeStaffPhone } from '../utils/phone';
 import { createLoginAttemptLimiter } from '../utils/login-attempts';
+import { confirmPassword } from '../utils/confirm-password';
 import { clearRefreshCookie, isTrustedOrigin, readRefreshCookie, setRefreshCookie } from '../utils/refresh-cookie';
 import { closeAllStaffSessions, closeStaffSession, openStaffSession, rotateStaffSession } from '../services/staff-session.service';
 
@@ -47,6 +48,8 @@ const attemptsPerPhone = createLoginAttemptLimiter({ maxFailures: 20, windowMs: 
  * parolni topgan kishi o'sha xodim (admin ham) bo'lib kirardi.
  */
 router.post('/login', async (req, res) => {
+  // Begona sahifa xodim brauzerini hujumchi hisobiga kiritib qo'ymasin (login CSRF)
+  if (!isTrustedOrigin(req)) return res.status(403).json({ error: 'Forbidden' });
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Telefon raqam va parolni kiriting' });
@@ -170,9 +173,10 @@ const registerSchema = z.object({
   branchId: z.number(),
 });
 
-router.post('/register', requireAuth('ADMIN'), async (req, res) => {
+router.post('/register', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!(await confirmPassword(req, res, req.body?.currentPassword))) return;
   const exists = await prisma.user.findUnique({ where: { email: parsed.data.email } });
   if (exists) return res.status(400).json({ error: 'Email already used' });
   const user = await prisma.user.create({

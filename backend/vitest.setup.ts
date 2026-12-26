@@ -9,5 +9,7 @@ vi.mock('./src/utils/staff-session', () => ({
   onStaffSessionRevoked: vi.fn(),
   invalidateDeviceSession: vi.fn(),
   onDeviceSessionClosed: vi.fn(),
+  invalidateAllStaffSessions: vi.fn(),
+  onAllStaffSessionsClosed: vi.fn(),
   clearStaffSessionCache: vi.fn(),
 }));

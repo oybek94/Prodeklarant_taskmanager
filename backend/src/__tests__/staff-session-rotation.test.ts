@@ -181,6 +181,9 @@ describe('xodim sessiyasi', () => {
     const headers = { Origin: 'https://my.prodeklarant.uz' };
     expect((await post('refresh', cookie, headers)).status).toBe(403);
     expect((await post('logout', cookie, headers)).status).toBe(403);
+    const csrf = await post('login', '', headers, JSON.stringify({ phone: '90 111 00 01', password }));
+    expect(csrf.status).toBe(403);
+    expect(csrf.headers.getSetCookie()).toEqual([]);
     expect((await post('refresh', cookie, { Origin: 'https://app.prodeklarant.uz' })).status).toBe(200);
   });
 });

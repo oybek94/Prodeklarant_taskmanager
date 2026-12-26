@@ -108,6 +108,24 @@ export const invalidateDeviceSession = (sid: string): void => {
   }
 };
 
+const closeAllListeners: (() => void)[] = [];
+
+/** Hamma xodim sessiyasi birdan yopilganda chaqiriladi (baza zaxiradan tiklanganda). */
+export const onAllStaffSessionsClosed = (listener: () => void): void => {
+  closeAllListeners.push(listener);
+};
+
+export const invalidateAllStaffSessions = (): void => {
+  clearStaffSessionCache();
+  for (const listener of closeAllListeners) {
+    try {
+      listener();
+    } catch (err) {
+      console.error('All sessions close listener error:', err instanceof Error ? err.message : err);
+    }
+  }
+};
+
 export const clearStaffSessionCache = (): void => {
   cache.clear();
   deviceCache.clear();

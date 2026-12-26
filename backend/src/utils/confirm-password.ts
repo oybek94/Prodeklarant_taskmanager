@@ -10,7 +10,7 @@ const attempts = createLoginAttemptLimiter({ maxFailures: 5, windowMs: LOCK_MINU
 /**
  * O'ta muhim amal oldidan xodimning o'z parolini qayta tekshiradi: o'g'irlangan token bilan
  * bajarib bo'lmaydi. Noto'g'ri bo'lsa javobni o'zi yuboradi va false qaytaradi.
- * 401 emas, 403: 401 frontendda "sessiya tugadi" degani.
+ * 401 emas, 403: 401 frontendda "sessiya tugadi" degani. `code` bo'yicha frontend parol oynasini ochadi.
  */
 export async function confirmPassword(req: AuthRequest, res: Response, password: unknown): Promise<boolean> {
   if (!req.user) {
@@ -18,7 +18,7 @@ export async function confirmPassword(req: AuthRequest, res: Response, password:
     return false;
   }
   if (typeof password !== 'string' || password.length === 0 || password.length > 200) {
-    res.status(400).json({ error: 'Parolingizni kiriting' });
+    res.status(400).json({ error: 'Parolingizni kiriting', code: 'PASSWORD_REQUIRED' });
     return false;
   }
   const key = String(req.user.id);
@@ -30,7 +30,7 @@ export async function confirmPassword(req: AuthRequest, res: Response, password:
   attempts.recordFailure(key);
   const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { passwordHash: true } });
   if (!user || !(await comparePassword(password, user.passwordHash))) {
-    res.status(403).json({ error: "Parol noto'g'ri" });
+    res.status(403).json({ error: "Parol noto'g'ri", code: 'PASSWORD_INVALID' });
     return false;
   }
   attempts.reset(key);

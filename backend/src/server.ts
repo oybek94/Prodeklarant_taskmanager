@@ -68,7 +68,6 @@ import recommendedPricesRouter from './routes/recommended-prices';
 import exchangeRateRouter from './routes/exchange-rate';
 import faqRouter from './routes/faq';
 import medalsRouter from './routes/medals';
-import sellerKpiRouter from './routes/seller-kpi';
 import publicSiteStatsRouter from './routes/public-site-stats';
 import { initLeadReminderBot } from './services/lead-reminder-bot.service';
 import { initClientCargoBot } from './services/client-cargo-bot.service';
@@ -234,7 +233,6 @@ app.use('/api/recommended-prices', recommendedPricesRouter);
 app.use('/api/exchange-rate', exchangeRateRouter);
 app.use('/api/faq', faqRouter);
 app.use('/api/medals', medalsRouter);
-app.use('/api/seller-kpi', requireAuth(), sellerKpiRouter);
 // Landing uchun jamlangan statistika: JWT emas, SITE_STATS_KEY sarlavhasi (middleware/auth.ts PUBLIC_API_EXACT)
 app.use('/api/public/site-stats', publicSiteStatsRouter);
 
@@ -302,11 +300,13 @@ if (isStandby) {
 
 // ===== Socket.io =====
 import { verifyAccessToken } from './utils/jwt';
+import { registerStaffSocketEvents, SOCKET_MAX_MESSAGE_BYTES } from './utils/staff-socket-events';
 import { isStaffSessionValid, onAllStaffSessionsClosed, onDeviceSessionClosed, onStaffSessionRevoked } from './utils/staff-session';
 
 const io = new SocketIOServer(httpServer, {
   cors: { origin: corsOrigin },
   transports: ['websocket', 'polling'],
+  maxHttpBufferSize: SOCKET_MAX_MESSAGE_BYTES,
 });
 
 // JWT autentifikatsiya — faqat ruxsat berilgan foydalanuvchilar ulanishi mumkin
@@ -346,81 +346,8 @@ io.on('connection', (socket) => {
   socket.join(`session:${socket.data.sid}`);
   console.log(`🔌 Socket connected: ${user.name} (id: ${user.id})`);
 
-  // Presence: foydalanuvchi ulanganda online ro'yxatiga qo'shish
-  broadcastPresence();
-
-  // Sahifa o'zgarganida
-  socket.on('page:view', (data: { page: string }) => {
-    socket.data.currentPage = data.page;
-    broadcastPresence();
-  });
-
-  // Invoice tahrirlash boshlanishi
-  socket.on('invoice:editing', (data: { invoiceId: number }) => {
-    const { invoiceId } = data;
-    socket.data.editingInvoiceId = invoiceId;
-
-    // Tekshirish: boshqa kim shu invoysni tahrirlayapti?
-    const editors: { id: number; name: string }[] = [];
-    for (const [, s] of io.sockets.sockets) {
-      if (s.id !== socket.id && s.data.editingInvoiceId === invoiceId && s.data.user) {
-        editors.push({ id: s.data.user.id, name: s.data.user.name });
-      }
-    }
-    // Agar boshqa kimdir tahrirlayotgan bo'lsa — foydalanuvchiga xabar
-    if (editors.length > 0) {
-      socket.emit('invoice:editingConflict', { invoiceId, editors });
-    }
-    // Boshqa foydalanuvchilarga xabar berish
-    socket.broadcast.emit('invoice:editingBy', {
-      invoiceId,
-      editor: { id: user.id, name: user.name },
-    });
-  });
-
-  // Invoice tahrirlashdan chiqish
-  socket.on('invoice:editingDone', () => {
-    const invoiceId = socket.data.editingInvoiceId;
-    socket.data.editingInvoiceId = undefined;
-    if (invoiceId) {
-      socket.broadcast.emit('invoice:editingLeft', {
-        invoiceId,
-        editor: { id: user.id, name: user.name },
-      });
-    }
-  });
-
-  socket.on('disconnect', () => {
-    console.log(`🔌 Socket disconnected: ${user.name} (id: ${user.id})`);
-    // Invoice editing cleanup
-    const invoiceId = socket.data.editingInvoiceId;
-    if (invoiceId) {
-      socket.broadcast.emit('invoice:editingLeft', {
-        invoiceId,
-        editor: { id: user.id, name: user.name },
-      });
-    }
-    broadcastPresence();
-  });
+  registerStaffSocketEvents(io, socket);
 });
-
-/** Online foydalanuvchilar ro'yxatini barcha ulanganlarga yuborish */
-function broadcastPresence() {
-  const onlineUsers: { id: number; name: string; role: string; page?: string }[] = [];
-  const seen = new Set<number>();
-  for (const [, socket] of io.sockets.sockets) {
-    const u = socket.data.user;
-    if (!u || seen.has(u.id)) continue;
-    seen.add(u.id);
-    onlineUsers.push({
-      id: u.id,
-      name: u.name,
-      role: u.role,
-      page: socket.data.currentPage || undefined,
-    });
-  }
-  io.emit('presence:update', onlineUsers);
-}
 
 export { io };
 
@@ -453,7 +380,7 @@ process.on('unhandledRejection', (error) => {
 process.on('uncaughtException', (error) => {
   console.error('❌ Uncaught Exception:', error);
   // Ushlanmagan xatodan keyin jarayon holati noma'lum — davom etish xavfli.
-  // Chiqamiz, pm2 toza holatda qayta ishga tushiradi.
+  // Chiqamiz, systemd toza holatda qayta ishga tushiradi.
   process.exit(1);
 });
 

@@ -38,7 +38,6 @@ const LeadDetail = lazy(() => import('./pages/LeadDetail'));
 const CrmDashboard = lazy(() => import('./pages/CrmDashboard'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const FAQ = lazy(() => import('./pages/FAQ'));
-const SellerKpi = lazy(() => import('./pages/SellerKpi'));
 const DataAssistant = lazy(() => import('./pages/DataAssistant').then(m => ({ default: m.DataAssistant })));
 const ServiceAgreements = lazy(() => import('./pages/ServiceAgreements'));
 const ServiceAgreementEditor = lazy(() => import('./pages/ServiceAgreementEditor'));
@@ -169,14 +168,6 @@ const AppRoutes = () => {
           element={
             <ProtectedRoute allowedRoles={['ADMIN', 'SELLER']}>
               <CrmDashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/seller-kpi"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN', 'SELLER']}>
-              <SellerKpi />
             </ProtectedRoute>
           }
         />

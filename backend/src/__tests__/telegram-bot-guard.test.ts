@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type TelegramBot from 'node-telegram-bot-api';
+import type { Update } from 'node-telegram-bot-api';
 import {
   collectChatIds,
   createChatAllowlist,
@@ -10,12 +10,12 @@ import {
 const GROUP_ID = -1001234567890;
 const STRANGER_ID = 555;
 
-const messageUpdate = (chatId: number, text: string): TelegramBot.Update => ({
+const messageUpdate = (chatId: number, text: string): Update => ({
   update_id: 1,
   message: { message_id: 1, date: 0, chat: { id: chatId, type: 'private' }, text },
 });
 
-const callbackUpdate = (chatId: number, data: string): TelegramBot.Update => ({
+const callbackUpdate = (chatId: number, data: string): Update => ({
   update_id: 2,
   callback_query: {
     id: 'cb1',
@@ -81,9 +81,9 @@ describe('updateChatId', () => {
 
 describe('guardBotUpdates', () => {
   const setup = (publicCommand?: RegExp) => {
-    const dispatched: TelegramBot.Update[] = [];
+    const dispatched: Update[] = [];
     const bot = {
-      processUpdate: (update: TelegramBot.Update): unknown => {
+      processUpdate: (update: Update): unknown => {
         dispatched.push(update);
         return undefined;
       },

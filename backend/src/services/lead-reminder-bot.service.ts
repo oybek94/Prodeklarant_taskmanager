@@ -219,6 +219,8 @@ export const initLeadReminderBot = () => {
     bot.on('callback_query', async (query) => {
       if (!query.data || !query.message) return;
       const chatId = query.message.chat.id;
+      // Eskirgan (Telegram matnini bermaydigan) xabarda 'text' bo'lmaydi
+      const originalText = ('text' in query.message && query.message.text) || '';
       const data = query.data;
 
       try {
@@ -240,7 +242,6 @@ export const initLeadReminderBot = () => {
             },
           });
 
-          const originalText = query.message.text || '';
           const updatedText = `${originalText}\n\n✅ <b>Qo'ng'iroq qilindi va tasdiqlandi!</b>`;
 
           await bot!.editMessageText(updatedText, {
@@ -296,7 +297,6 @@ export const initLeadReminderBot = () => {
             },
           });
 
-          const originalText = query.message.text || '';
           const updatedText = `${originalText}\n\n⏰ <b>Keyingi qo'ng'iroq vaqti ${noteStr} surildi:</b> ${formatDateTimeUz(newNextCall)}`;
 
           await bot!.editMessageText(updatedText, {

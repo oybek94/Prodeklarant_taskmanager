@@ -1,4 +1,4 @@
-import type TelegramBot from 'node-telegram-bot-api';
+import type { Update } from 'node-telegram-bot-api';
 
 // Telegram botlari uchun "sukut bo'yicha yopiq" himoya.
 //
@@ -50,7 +50,7 @@ export function createChatAllowlist(
 }
 
 /** Update qaysi chatdan kelganini aniqlaydi; chat bo'lmasa (inline query va h.k.) null */
-export function updateChatId(update: TelegramBot.Update): number | null {
+export function updateChatId(update: Update): number | null {
   const message =
     update.message ??
     update.edited_message ??
@@ -61,7 +61,7 @@ export function updateChatId(update: TelegramBot.Update): number | null {
 }
 
 interface UpdateDispatcher {
-  processUpdate(update: TelegramBot.Update): unknown;
+  processUpdate(update: Update): unknown;
 }
 
 interface GuardOptions {
@@ -80,7 +80,7 @@ export function guardBotUpdates(
 ): void {
   const dispatch = bot.processUpdate.bind(bot);
 
-  bot.processUpdate = async (update: TelegramBot.Update): Promise<void> => {
+  bot.processUpdate = async (update: Update): Promise<void> => {
     const chatId = updateChatId(update);
     if (chatId === null) return;
 

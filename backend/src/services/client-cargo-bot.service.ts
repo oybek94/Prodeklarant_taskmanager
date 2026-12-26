@@ -1,4 +1,4 @@
-import TelegramBot from 'node-telegram-bot-api';
+import TelegramBot, { type CallbackQuery, type InlineKeyboardButton, type InlineKeyboardMarkup, type Message, type User } from 'node-telegram-bot-api';
 import cron from 'node-cron';
 import { buildMenuKeyboard, commandPattern, DEBITOR_COMMAND, GROUP_COMMANDS, syncAllDebitorMenus, syncGroupMenu } from './client-cargo-bot-commands';
 import { hasAccounts, refreshDueAccounts } from './econtract.service';
@@ -115,7 +115,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     console.error(`[ClientCargoBot] ${where} xatosi:`, e instanceof Error ? e.message : e);
     instance.sendMessage(chatId, "Xatolik yuz berdi. Qaytadan urinib ko'ring.").catch(() => undefined);
   };
-  const requireGroup = async (msg: TelegramBot.Message): Promise<boolean> => {
+  const requireGroup = async (msg: Message): Promise<boolean> => {
     if (msg.chat.type === 'private') {
       await instance.sendMessage(msg.chat.id, "Bu bot mijozning Telegram guruhida ishlaydi. Botni guruhga qo'shing va guruhda yozing.");
       return false;
@@ -184,11 +184,11 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
   const ARCHIVE_CB_PAGE = 'arx:p:';
   const ARCHIVE_CB_TASK = 'arx:t:';
 
-  const buildArchiveView = (data: ArchivePage): { text: string; reply_markup: TelegramBot.InlineKeyboardMarkup } => {
-    const keyboard: TelegramBot.InlineKeyboardButton[][] = data.items.map((item) => [
+  const buildArchiveView = (data: ArchivePage): { text: string; reply_markup: InlineKeyboardMarkup } => {
+    const keyboard: InlineKeyboardButton[][] = data.items.map((item) => [
       { text: truncateButtonText(formatArchiveLabel(item)), callback_data: `${ARCHIVE_CB_TASK}${item.taskId}` },
     ]);
-    const nav: TelegramBot.InlineKeyboardButton[] = [];
+    const nav: InlineKeyboardButton[] = [];
     if (data.page > 0) nav.push({ text: '⬅️ Oldingi', callback_data: `${ARCHIVE_CB_PAGE}${data.page - 1}` });
     if (data.page < data.totalPages - 1) nav.push({ text: 'Keyingi ➡️', callback_data: `${ARCHIVE_CB_PAGE}${data.page + 1}` });
     if (nav.length > 0) keyboard.push(nav);
@@ -237,8 +237,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
         fileOptions: { filename: file.name, contentType: 'application/octet-stream' },
         ...(index === 0 && caption ? { caption } : {}),
       }));
-      // @types/node-telegram-bot-api albomda faqat photo/video biladi; Telegram API va kutubxona ish vaqtida 'document' ni qo'llaydi
-      await instance.sendMediaGroup(chatId, items as unknown as readonly TelegramBot.InputMedia[]);
+      await instance.sendMediaGroup(chatId, items);
     }
     if (skipped.length > 0) {
       await instance.sendMessage(chatId, `⚠️ Yuborib bo'lmadi (fayl topilmadi yoki 50 MB dan katta): ${skipped.join(', ')}`);
@@ -278,7 +277,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     return cachedUsername;
   };
 
-  const driverKeyboard: TelegramBot.InlineKeyboardMarkup = {
+  const driverKeyboard: InlineKeyboardMarkup = {
     inline_keyboard: [[{ text: '📄 Hujjatlar', callback_data: 'drv:docs' }, { text: "ℹ️ Yuk ma'lumoti", callback_data: 'drv:info' }]],
   };
 
@@ -286,7 +285,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     await instance.sendMessage(chatId, `${title}\n\n${await getDriverCardText(taskId)}`, { reply_markup: driverKeyboard });
   };
 
-  const handleDriverCode = async (msg: TelegramBot.Message, rawCode: string): Promise<void> => {
+  const handleDriverCode = async (msg: Message, rawCode: string): Promise<void> => {
     if (!msg.from) return;
     const key = String(msg.from.id);
     if (driverCodeLimiter.isBlocked(key)) {
@@ -309,7 +308,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     });
   };
 
-  const handleDriverLocation = async (msg: TelegramBot.Message, edited: boolean): Promise<void> => {
+  const handleDriverLocation = async (msg: Message, edited: boolean): Promise<void> => {
     if (msg.chat.type !== 'private' || !msg.from || !msg.location) return;
     try {
       const result = await recordDriverLocation({
@@ -318,8 +317,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
         lng: msg.location.longitude,
         messageDate: msg.date,
         chatId: msg.chat.id,
-        // @types/node-telegram-bot-api Location'da live_period yo'q, Telegram API'da bor
-        livePeriod: (msg.location as TelegramBot.Location & { live_period?: number }).live_period,
+        livePeriod: msg.location.live_period,
       });
       // Birinchi joylashuv: mijoz guruhiga "haydovchi ulandi" (kutib o'tirmaymiz, xato haydovchiga ta'sir qilmaydi)
       if (result.ok && result.firstFix) void announceDriverConnected(botToken, result.trackingId);
@@ -369,7 +367,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     await sendDriverCard(chatId, tracking.taskId, "Yuk ma'lumoti");
   };
 
-  const runPrivate = (name: string, handler: (msg: TelegramBot.Message, from: TelegramBot.User) => Promise<void>) => async (msg: TelegramBot.Message) => {
+  const runPrivate = (name: string, handler: (msg: Message, from: User) => Promise<void>) => async (msg: Message) => {
     if (msg.chat.type !== 'private' || !msg.from) return;
     try {
       await handler(msg, msg.from);
@@ -393,7 +391,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
   instance.on('edited_message', (msg) => void handleDriverLocation(msg, true));
 
   // Guruh: mijoz uchun yuklar ro'yxati va "fura qayerda?"
-  const requireLinkedGroup = async (msg: TelegramBot.Message): Promise<number | null> => {
+  const requireLinkedGroup = async (msg: Message): Promise<number | null> => {
     if (!(await requireGroup(msg))) return null;
     const clientId = await getClientIdByGroup(String(msg.chat.id));
     if (!clientId) await instance.sendMessage(msg.chat.id, 'Эта группа ещё не привязана к клиенту. Сначала отправьте /ulash КОД.');
@@ -469,7 +467,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
     }
   });
 
-  const handleTrackingCallback = async (query: TelegramBot.CallbackQuery, action: CargoTrackingCallback): Promise<void> => {
+  const handleTrackingCallback = async (query: CallbackQuery, action: CargoTrackingCallback): Promise<void> => {
     const chat = query.message?.chat;
     if (!chat) {
       await instance.answerCallbackQuery(query.id);
@@ -522,7 +520,7 @@ function registerHandlers(instance: TelegramBot, miniAppLink: string | undefined
   };
 
   /** Jonli xabardagi Yakunlash / Bekor qilish / Invoysni ko'rish tugmalari. Egalik (guruh+mijoz) servisda tekshiriladi. */
-  const handleDraftCallback = async (query: TelegramBot.CallbackQuery, chatId: number, messageId: number, action: DraftCallbackAction, draftId: number): Promise<void> => {
+  const handleDraftCallback = async (query: CallbackQuery, chatId: number, messageId: number, action: DraftCallbackAction, draftId: number): Promise<void> => {
     const clientId = await getClientIdByGroup(String(chatId));
     if (!clientId) {
       await instance.answerCallbackQuery(query.id, { text: 'Guruh mijozga ulanmagan.' });

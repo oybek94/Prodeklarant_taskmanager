@@ -42,10 +42,10 @@ const Glyph = ({ children, className = 'w-5 h-5' }: { children: ReactNode; class
 );
 const DownloadGlyph = () => <Glyph><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></Glyph>;
 
-/** Har bo'lagi bir soat */
-const HourBar = ({ hours, label }: { hours: number; label: string }) => (
-  <div role="img" aria-label={label} className="flex gap-[3px]">
-    {Array.from({ length: LINK_HOURS }, (_, i) => <span key={i} className={`flex-1 h-2 rounded-[2px] ${i < hours ? 'bg-[#FFFFFF]' : 'bg-[#3F7DB8] dark:bg-[#3C6C9C]'}`} />)}
+/** Qolgan vaqt: 24 soatdan qancha ulushi qolgani */
+const TimeBar = ({ msLeft, label }: { msLeft: number; label: string }) => (
+  <div role="img" aria-label={label} className="h-1.5 rounded-full overflow-hidden bg-[#3F7DB8] dark:bg-[#3C6C9C]">
+    <div className="h-full rounded-full bg-[#FFFFFF]" style={{ width: `${Math.min(100, (msLeft / (LINK_HOURS * HOUR_MS)) * 100)}%` }} />
   </div>
 );
 
@@ -102,7 +102,7 @@ export default function SharedDocuments() {
           <Logo className={`${shape} w-[460px] h-[460px] -right-[170px] top-[110px] sm:right-[4%]`} />
           {topBar}
           <div role="alert" className="relative mt-auto pt-16 max-w-xl flex flex-col gap-6">
-            {problem === 'expired' && <HourBar hours={0} label={t.expired} />}
+            {problem === 'expired' && <TimeBar msLeft={0} label={t.expired} />}
             <h1 className="text-[34px] leading-10 font-bold tracking-tight">{t[problem]}</h1>
             <p className="text-[17px] leading-[26px]">{t[`${problem}Hint`]}</p>
           </div>
@@ -134,7 +134,7 @@ export default function SharedDocuments() {
                     <span className="flex items-center gap-1.5 font-semibold"><Glyph className="w-4 h-4"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></Glyph>{left}</span>
                     <span className="text-[#D3E3F4]">{t.until(new Date(data.expiresAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>
                   </div>
-                  <HourBar hours={Math.ceil(msLeft / HOUR_MS)} label={left} />
+                  <TimeBar msLeft={msLeft} label={left} />
                 </div>
               </div>
             )}

@@ -9,11 +9,11 @@ const mocks = vi.hoisted(() => {
   const randomKey = () => Array.from({ length: 48 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
   process.env.JWT_SECRET = randomKey();
   process.env.JWT_REFRESH_SECRET = randomKey();
-  return { userFindFirst: vi.fn(), userFindMany: vi.fn(), userFindUnique: vi.fn() };
+  return { userFindFirst: vi.fn(), userFindMany: vi.fn(), userFindUnique: vi.fn(), sessionCreate: vi.fn(), sessionDeleteMany: vi.fn() };
 });
 
 vi.mock('../prisma', () => ({
-  prisma: { user: { findFirst: mocks.userFindFirst, findMany: mocks.userFindMany, findUnique: mocks.userFindUnique } },
+  prisma: { user: { findFirst: mocks.userFindFirst, findMany: mocks.userFindMany, findUnique: mocks.userFindUnique }, staffSession: { create: mocks.sessionCreate, deleteMany: mocks.sessionDeleteMany } },
 }));
 
 import authRouter from '../routes/auth';

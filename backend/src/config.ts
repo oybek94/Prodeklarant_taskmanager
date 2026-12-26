@@ -20,7 +20,9 @@ export const config = {
   jwtSecret,
   jwtRefreshSecret,
   tokenTtl: '1h',    // access token qisqa; 401 da frontend refresh orqali yangilaydi
-  refreshTtl: '30d', // 30 kun - uzoq muddatli saqlash
+  refreshTtl: '30d', // faqat mijoz portali; xodim sessiyasi — staffSessionIdleMs
+  // Xodim shu muddat tizimdan foydalanmasa qayta kirishi kerak (har yangilanishda uzayadi)
+  staffSessionIdleMs: 2 * 24 * 60 * 60 * 1000,
   // Stream token TTL in seconds (default 120s)
   streamTokenTtlSec: Number(process.env.STREAM_TOKEN_TTL_SEC || 120),
 };

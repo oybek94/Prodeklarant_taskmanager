@@ -106,9 +106,10 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'same-site' },
 }));
 
-// CORS: faqat ruxsat etilgan originlar (qarang config/cors.ts). Auth — Bearer
-// token, cookie ishlatilmaydi, shuning uchun credentials yoqilmaydi.
-app.use(cors({ origin: corsOrigin }));
+// CORS: faqat ruxsat etilgan originlar (qarang config/cors.ts). Auth — Bearer token; cookie
+// faqat /api/auth da (refresh token). Production'da frontend bir xil origin'da, credentials
+// kerak emas; dev'da Vite (5173) → 3001 boshqa origin, shuning uchun faqat o'sha yerda yoqiladi.
+app.use(cors({ origin: corsOrigin, credentials: process.env.NODE_ENV !== 'production' }));
 // So'rov tanasi bu yerda EMAS, pastda — rate-limit va autentifikatsiyadan keyin
 // o'qiladi (middleware/body-limits.ts): token'siz so'rov katta tanani xotiraga o'qittira olmasin.
 
@@ -301,7 +302,7 @@ if (isStandby) {
 
 // ===== Socket.io =====
 import { verifyAccessToken } from './utils/jwt';
-import { isStaffSessionValid, onStaffSessionRevoked } from './utils/staff-session';
+import { isStaffSessionValid, onDeviceSessionClosed, onStaffSessionRevoked } from './utils/staff-session';
 
 const io = new SocketIOServer(httpServer, {
   cors: { origin: corsOrigin },
@@ -318,7 +319,8 @@ io.use(async (socket, next) => {
     // bildirishnomalarini olardi — socket faqat xodimlar uchun
     if (payload.role === 'CLIENT' || payload.role === 'PORTAL') return next(new Error('Forbidden'));
     // Bekor qilingan (parol/rol o'zgargan yoki bloklangan) xodim socketga ulana olmaydi
-    if (!(await isStaffSessionValid(payload.sub, payload.tv))) return next(new Error('Invalid or expired token'));
+    if (!(await isStaffSessionValid(payload.sub, payload.tv, payload.sid))) return next(new Error('Invalid or expired token'));
+    socket.data.sid = payload.sid;
     socket.data.user = { id: payload.sub, role: payload.role, name: payload.name, branchId: payload.branchId };
     next();
   } catch {
@@ -331,10 +333,14 @@ io.use(async (socket, next) => {
 onStaffSessionRevoked((userId) => {
   io.in(`user:${userId}`).disconnectSockets(true);
 });
+onDeviceSessionClosed((sid) => {
+  io.in(`session:${sid}`).disconnectSockets(true);
+});
 
 io.on('connection', (socket) => {
   const user = socket.data.user;
   socket.join(`user:${user.id}`);
+  socket.join(`session:${socket.data.sid}`);
   console.log(`🔌 Socket connected: ${user.name} (id: ${user.id})`);
 
   // Presence: foydalanuvchi ulanganda online ro'yxatiga qo'shish

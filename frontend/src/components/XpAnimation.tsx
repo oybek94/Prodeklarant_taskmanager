@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSocket } from '../contexts/SocketContext';
+import { useAuth } from '../contexts/AuthContext';
 import { Icon } from '@iconify/react';
 import apiClient from '../lib/api';
 import { fetchUnreadNotifications } from '../lib/unreadNotifications';
@@ -15,6 +16,7 @@ interface XpAnimationData {
 
 export default function XpAnimation() {
     const socket = useSocket();
+    const userId = useAuth().user?.id;
     const [data, setData] = useState<XpAnimationData | null>(null);
     const [mounted, setMounted] = useState(false);
     
@@ -103,7 +105,7 @@ export default function XpAnimation() {
 
     useEffect(() => {
         const fetchUnreadXpAnimations = async () => {
-            if (!localStorage.getItem('accessToken')) return;
+            if (!userId) return;
             try {
                 const notifications = await fetchUnreadNotifications();
                 const xpNotif = notifications.find((n: any) => n.metadata?.isXpAnimation === true);
@@ -114,7 +116,7 @@ export default function XpAnimation() {
             } catch (err) {}
         };
         fetchUnreadXpAnimations();
-    }, []);
+    }, [userId]);
 
     useEffect(() => {
         if (!socket) return;

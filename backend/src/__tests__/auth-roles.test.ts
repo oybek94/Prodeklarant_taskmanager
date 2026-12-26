@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('../prisma', () => ({
-  prisma: { user: { findUnique: mocks.userFindUnique, findFirst: mocks.userFindFirst } },
+  prisma: { user: { findUnique: mocks.userFindUnique, findFirst: mocks.userFindFirst }, staffSession: { create: vi.fn(), deleteMany: vi.fn() } },
 }));
 
 import authRouter from '../routes/auth';

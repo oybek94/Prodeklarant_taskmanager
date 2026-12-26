@@ -1,7 +1,7 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { API_BASE_URL, getAccessToken, isSessionRejected, refreshSession } from './session';
 
-// Production'da faqat environment variable yoki /api, development'da localhost
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:3001/api');
+export { API_BASE_URL };
 
 // Timeout 60s — sekin backend yoki tarmoqda so'rovlar tugashiga vaqt beradi; token faqat 401/refresh muvaffaqiyatsiz bo'lganda tozalanadi
 const apiClient = axios.create({
@@ -16,7 +16,7 @@ const apiClient = axios.create({
 // Request interceptor: Add access token to headers
 apiClient.interceptors.request.use(
   (config) => {
-    const accessToken = localStorage.getItem('accessToken');
+    const accessToken = getAccessToken();
     if (accessToken && config.headers) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
@@ -25,24 +25,13 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: Handle 401 and refresh token
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value?: any) => void;
-  reject: (reason?: any) => void;
-}> = [];
+// Kirish/chiqish so'rovlarining o'zi 401 qaytarsa (masalan, parol noto'g'ri) yangilash urinilmaydi
+const isAuthFlowRequest = (url: string | undefined): boolean =>
+  !!url && ['/auth/login', '/auth/refresh', '/auth/logout'].some((path) => url.startsWith(path));
 
-const processQueue = (error: AxiosError | null, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
+type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 
+// Response interceptor: 401 da access token yangilanadi va so'rov bir marta takrorlanadi
 apiClient.interceptors.response.use(
   (response) => {
     return response;
@@ -61,67 +50,21 @@ apiClient.interceptors.response.use(
       return Promise.reject(new Error(errorMsg));
     }
 
-    const originalRequest = error.config as any;
+    const originalRequest = error.config as RetriableRequest | undefined;
 
-    // If 401 and not already retrying
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      const refreshToken = localStorage.getItem('refreshToken');
-
-      // Agar refresh token ham yo'q bo'lsa, darhol login sahifasiga yo'naltiramiz
-      if (!refreshToken) {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        // Faqat login sahifasida bo'lmasak, login sahifasiga yo'naltiramiz
-        if (window.location.pathname !== '/login' && window.location.pathname !== '/client/login') {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthFlowRequest(originalRequest.url)) {
+      originalRequest._retry = true;
+      try {
+        // Yangi tokenni request interceptor o'zi qo'yadi
+        await refreshSession();
+      } catch (refreshError) {
+        // Faqat server sessiyani rad etsa kirish sahifasiga; tarmoq xatosida foydalanuvchi chiqarilmaydi
+        if (isSessionRejected(refreshError) && window.location.pathname !== '/login') {
           window.location.href = '/login';
         }
-        return Promise.reject(error);
-      }
-
-      if (isRefreshing) {
-        // Queue the request
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-            }
-            return apiClient(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refreshToken,
-        });
-        const { accessToken, refreshToken: newRefreshToken } = response.data;
-
-        localStorage.setItem('accessToken', accessToken);
-        if (newRefreshToken) {
-          localStorage.setItem('refreshToken', newRefreshToken);
-        }
-
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        }
-
-        processQueue(null, accessToken);
-        isRefreshing = false;
-
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError as AxiosError, null);
-        isRefreshing = false;
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        window.location.href = '/login';
         return Promise.reject(refreshError);
       }
+      return apiClient(originalRequest);
     }
 
     return Promise.reject(error);

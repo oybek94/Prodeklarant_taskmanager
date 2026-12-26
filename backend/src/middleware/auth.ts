@@ -31,7 +31,7 @@ export const STAFF_ROLES = ['ADMIN', 'MANAGER', 'DEKLARANT', 'SELLER', 'CERTIFIC
 const checkStaffSession = async (payload: JwtPayload): Promise<'ok' | 'revoked' | 'error'> => {
   if (payload.role === PORTAL_ROLE || payload.role === REVOKED_CLIENT_ROLE) return 'ok';
   try {
-    return (await isStaffSessionValid(payload.sub, payload.tv)) ? 'ok' : 'revoked';
+    return (await isStaffSessionValid(payload.sub, payload.tv, payload.sid)) ? 'ok' : 'revoked';
   } catch (err) {
     console.error('Staff session check error:', err instanceof Error ? err.message : err);
     return 'error';
@@ -114,6 +114,7 @@ export const requirePortal = () => requireAuth(PORTAL_ROLE);
 const PUBLIC_API_EXACT = new Set([
   '/auth/login',
   '/auth/refresh',
+  '/auth/logout', // cookie'dagi refresh token bilan ishlaydi (access token eskirgan bo'lsa ham chiqish mumkin)
   '/portal/auth/login',
   '/portal/auth/refresh',
   '/health/db',

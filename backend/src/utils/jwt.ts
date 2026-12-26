@@ -10,6 +10,8 @@ export interface JwtPayload {
   pv?: string;
   /** Faqat xodim tokeni: User.tokenVersion nusxasi — versiya oshsa token yaroqsiz (yo'q = 0) */
   tv?: number;
+  /** Faqat xodim tokeni: StaffSession.id — sessiya yopilsa token darhol yaroqsiz */
+  sid?: string;
 }
 
 // Algoritm qat'iy belgilanadi: verify faqat HS256 ni qabul qiladi (algoritm almashtirish hujumi yo'q)

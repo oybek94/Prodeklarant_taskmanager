@@ -227,7 +227,7 @@ const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
 });
 
 const Layout = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, logoutAll } = useAuth();
   const { onlineUsers } = usePresence();
   const { theme, toggleTheme } = useTheme();
 
@@ -323,9 +323,17 @@ const Layout = () => {
   }, []);
 
   const handleLogout = useCallback(() => {
-    logout();
+    logout().catch(() => toast.error("Serverga ulanib bo'lmadi: bu qurilmadan chiqildi, lekin sessiya serverda yopilmadi"));
     navigate('/login');
   }, [logout, navigate]);
+
+  const handleLogoutAll = useCallback(() => {
+    if (!window.confirm("Hamma qurilmadagi (shu jumladan bu) kirishlaringiz yopiladi. Davom etasizmi?")) return;
+    logoutAll()
+      .then(() => toast.success('Hamma qurilmadan chiqildi'))
+      .catch(() => toast.error("Hamma qurilmadan chiqib bo'lmadi. Qayta kirib, yana urinib ko'ring"));
+    navigate('/login');
+  }, [logoutAll, navigate]);
 
   const isActive = useCallback((path: string) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
@@ -495,6 +503,14 @@ const Layout = () => {
               <Icon icon="solar:logout-2-bold-duotone" className="w-5 h-5 flex-shrink-0" />
               {sidebarOpen && <span>Chiqish</span>}
             </button>
+            {sidebarOpen && (
+              <button
+                onClick={handleLogoutAll}
+                className="w-full px-4 py-1.5 text-left text-xs text-indigo-200 dark:text-gray-500 hover:text-white dark:hover:text-gray-200 transition-colors"
+              >
+                Hamma qurilmadan chiqish
+              </button>
+            )}
           </div>
         </div>
       )}

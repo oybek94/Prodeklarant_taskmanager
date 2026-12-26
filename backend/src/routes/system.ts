@@ -1,4 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import type { AuthRequest } from '../middleware/auth';
+import { confirmPassword } from '../utils/confirm-password';
+import { clearStaffSessionCache } from '../utils/staff-session';
 import { BackupService, RestoreValidationError } from '../services/backup.service';
 import multer from 'multer';
 import PizZip from 'pizzip';
@@ -7,9 +10,21 @@ const router = Router();
 // Kunlik zaxira ~4MB (zip); 100MB — katta o'sish uchun zaxira, xotirani to'ldirmaslik uchun chegara
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024, files: 1 } });
 
-// /api/system/backup
-router.get('/backup', async (req, res) => {
+const alertText = (title: string, req: AuthRequest): string =>
+  [
+    title,
+    `👤 ${req.user?.name ?? '-'} (id: ${req.user?.id ?? '-'})`,
+    `🌐 IP: ${req.ip ?? '-'}`,
+    `📅 ${new Date().toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent' })}`,
+    '',
+    "Bu siz bo'lmasangiz, shu xodim parolini darhol almashtiring.",
+  ].join('\n');
+
+// /api/system/backup — butun baza chiqib ketadi, shuning uchun parol qayta so'raladi
+router.post('/backup', async (req: AuthRequest, res) => {
   try {
+    if (!(await confirmPassword(req, res, req.body?.password))) return;
+    void BackupService.sendAlert(alertText('⚠️ BAZA NUSXASI YUKLAB OLINMOQDA', req));
     const archivePath = await BackupService.createBackupArchive();
     res.download(archivePath);
   } catch (err) {
@@ -19,8 +34,9 @@ router.get('/backup', async (req, res) => {
 });
 
 // /api/system/restore
-router.post('/restore', upload.single('file'), async (req, res) => {
+router.post('/restore', upload.single('file'), async (req: AuthRequest, res) => {
   try {
+    if (!(await confirmPassword(req, res, req.body?.password))) return;
     if (!req.file) {
       return res.status(400).json({ error: 'Fayl yuklanmadi.' });
     }
@@ -41,8 +57,10 @@ router.post('/restore', upload.single('file'), async (req, res) => {
       return res.status(400).json({ error: "Faqat .zip yoki .json format ruxsat etiladi." });
     }
 
+    void BackupService.sendAlert(alertText('🚨 BAZA ZAXIRADAN TIKLANMOQDA (joriy ma\'lumotlar almashtiriladi)', req));
     // Validatsiya + TRUNCATE + yozish — hammasi bitta tranzaksiyada (service ichida)
     const inserted = await BackupService.restoreAllData(backupData);
+    clearStaffSessionCache(); // sessiyalar jadvali tozalandi — hamma qayta kiradi
     const totalRows = Object.values(inserted).reduce((sum, n) => sum + n, 0);
     res.json({ message: `Ma'lumotlar muvaffaqiyatli tiklandi! ✅ (${totalRows} ta yozuv)`, inserted });
 

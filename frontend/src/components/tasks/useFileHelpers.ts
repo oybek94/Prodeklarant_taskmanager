@@ -2,6 +2,7 @@ import toast from 'react-hot-toast';
 // Tasks sahifasidagi fayl yuklab olish va ko'rish uchun helper hook
 
 import apiClient from '../../lib/api';
+import { getFreshAccessToken } from '../../lib/session';
 
 /**
  * Faylni /api/secure-uploads orqali JWT token bilan yuklab olish
@@ -34,9 +35,9 @@ export const useFileHelpers = () => {
     const fileNameFromUrl = fileUrl.split('/').pop() || 'file';
 
     try {
-      const token = localStorage.getItem('accessToken');
+      const token = await getFreshAccessToken();
       const response = await fetch(secureUrl, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (!response.ok) throw new Error(`Fayl topilmadi (${response.status})`);
@@ -59,9 +60,9 @@ export const useFileHelpers = () => {
     const secureUrl = buildSecureUrl(fileUrl);
 
     try {
-      const token = localStorage.getItem('accessToken');
+      const token = await getFreshAccessToken();
       const response = await fetch(secureUrl, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (!response.ok) throw new Error(`Fayl topilmadi (${response.status})`);

@@ -79,6 +79,27 @@ model User {
   userMedals         UserMedal[]
   assignedClients    Client[]                 @relation("ClientAssignedUser")
   clientAssignmentBonuses ClientAssignmentBonus[] @relation("ClientAssignmentBonusUser")
+  staffSessions      StaffSession[]
+}
+
+/// Xodimning bitta qurilmadagi kirish sessiyasi. Refresh token'ning o'zi emas, faqat sha256 xeshi saqlanadi.
+/// Zaxiraga KIRMAYDI (backup.service.ts EPHEMERAL_MODELS): tiklangandan keyin hamma qayta kiradi.
+model StaffSession {
+  id           String    @id @default(uuid())
+  userId       Int
+  tokenHash    String
+  /// Sessiya ochilgandagi User.tokenVersion — parol/rol o'zgarsa sessiya yaroqsiz
+  tokenVersion Int
+  createdAt    DateTime  @default(now())
+  /// Refresh token oxirgi marta almashtirilgan vaqt
+  rotatedAt    DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  ip           String?
+  userAgent    String?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Client {

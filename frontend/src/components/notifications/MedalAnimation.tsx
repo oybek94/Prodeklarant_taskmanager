@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useWindowSize } from 'react-use';
 import { MEDAL_DETAILS, type MedalType } from '../../types/medals';
 import { useSocket } from '../../contexts/SocketContext';
+import { useAuth } from '../../contexts/AuthContext';
 import apiClient from '../../lib/api';
 import { fetchUnreadNotifications } from '../../lib/unreadNotifications';
 
@@ -17,6 +18,7 @@ interface MedalData {
 const MedalAnimation: React.FC = () => {
   const { width, height } = useWindowSize();
   const socket = useSocket();
+  const userId = useAuth().user?.id;
   const [data, setData] = useState<MedalData | null>(null);
   const [showContent, setShowContent] = useState(false);
 
@@ -52,7 +54,7 @@ const MedalAnimation: React.FC = () => {
 
   useEffect(() => {
     const fetchUnreadMedals = async () => {
-      if (!localStorage.getItem('accessToken')) return;
+      if (!userId) return;
       try {
         const notifications = await fetchUnreadNotifications();
         const medalNotif = notifications.find((n: any) => n.metadata?.isMedalAnimation === true);
@@ -72,7 +74,7 @@ const MedalAnimation: React.FC = () => {
     };
 
     fetchUnreadMedals();
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     if (!socket) return;

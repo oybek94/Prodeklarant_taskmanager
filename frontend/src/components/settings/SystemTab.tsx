@@ -1,15 +1,33 @@
 import { useState } from 'react';
+import axios from 'axios';
 import apiClient from '../../lib/api';
 import { Icon } from '@iconify/react';
+import { PasswordConfirmDialog } from './PasswordConfirmDialog';
+
+/** responseType: 'blob' so'rovida xato matni ham Blob bo'lib keladi */
+const readError = async (e: unknown, fallback: string): Promise<string> => {
+  if (!axios.isAxiosError(e)) return e instanceof Error ? e.message : fallback;
+  try {
+    const data: unknown = e.response?.data instanceof Blob ? JSON.parse(await e.response.data.text()) : e.response?.data;
+    const message = (data as { error?: unknown } | undefined)?.error;
+    return typeof message === 'string' ? message : fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 export const SystemTab = () => {
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  // Parol so'ralayotgan amal
+  const [pending, setPending] = useState<{ type: 'backup' } | { type: 'restore'; file: File } | null>(null);
+  const [error, setError] = useState('');
 
-  const handleBackup = async () => {
+  const handleBackup = async (password: string) => {
     try {
+      setError('');
       setIsBackingUp(true);
-      const response = await apiClient.get('/system/backup', { responseType: 'blob' });
+      const response = await apiClient.post('/system/backup', { password }, { responseType: 'blob', timeout: 5 * 60 * 1000 });
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
@@ -17,27 +35,31 @@ export const SystemTab = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (e: any) {
-      alert("Zaxira o'rnatishda xatolik yuz berdi. Iltimos qayta urinib ko'ring.");
+      window.URL.revokeObjectURL(url);
+      setPending(null);
+    } catch (e) {
+      setError(await readError(e, "Zaxira olishda xatolik yuz berdi. Iltimos qayta urinib ko'ring."));
     } finally {
       setIsBackingUp(false);
     }
   };
 
-  const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file) return;
+    setError('');
+    setPending({ type: 'restore', file });
+  };
 
-    if (!confirm("DIQQAT! Bu amal bazadagi barcha joriy ma'lumotlarni O'CHIRIB TASHLAydi va o'rniga arxivdagi ma'lumotlarni yozadi. Haqiqatan ham davom ettirmoqchimisiz?")) {
-      event.target.value = '';
-      return;
-    }
-
+  const handleRestore = async (file: File, password: string) => {
     try {
       setIsRestoring(true);
+      setError('');
       const formData = new FormData();
+      formData.append('password', password);
       formData.append('file', file);
-      
+
       const res = await apiClient.post('/system/restore', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         // Tiklash bitta tranzaksiyada bir necha daqiqa olishi mumkin (backend: 10 daq)
@@ -45,11 +67,10 @@ export const SystemTab = () => {
       });
       alert(res.data.message || "Ma'lumotlar muvaffaqiyatli tiklandi!");
       window.location.reload();
-    } catch (e: any) {
-      alert(e.response?.data?.error || "Tiklashda xatolik yuz berdi");
+    } catch (e) {
+      setError(await readError(e, 'Tiklashda xatolik yuz berdi'));
     } finally {
       setIsRestoring(false);
-      event.target.value = '';
     }
   };
 
@@ -78,7 +99,7 @@ export const SystemTab = () => {
 
         <div className="flex flex-wrap gap-4">
           <button
-            onClick={handleBackup}
+            onClick={() => { setError(''); setPending({ type: 'backup' }); }}
             disabled={isBackingUp || isRestoring}
             className="flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-xl font-medium transition-colors shadow-sm"
           >
@@ -99,7 +120,7 @@ export const SystemTab = () => {
             <input 
               type="file" 
               accept=".zip,.json" 
-              onChange={handleRestore}
+              onChange={handleFileSelected}
               disabled={isBackingUp || isRestoring}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
             />
@@ -122,6 +143,21 @@ export const SystemTab = () => {
           </div>
         </div>
       </div>
+      {pending && (
+        <PasswordConfirmDialog
+          title={pending.type === 'backup' ? 'Zaxirani yuklab olish' : 'Zaxiradan tiklash'}
+          message={
+            pending.type === 'backup'
+              ? "Fayl butun bazani o'z ichiga oladi. Davom etish uchun parolingizni kiriting."
+              : `DIQQAT! Bazadagi barcha joriy ma'lumotlar O'CHIRILADI va o'rniga «${pending.file.name}» dagi ma'lumotlar yoziladi. Tiklangach hamma xodim qayta kiradi.`
+          }
+          confirmLabel={pending.type === 'backup' ? 'Yuklab olish' : "O'chirib, tiklash"}
+          loading={isBackingUp || isRestoring}
+          error={error}
+          onConfirm={(password) => (pending.type === 'backup' ? handleBackup(password) : handleRestore(pending.file, password))}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </div>
   );
 };

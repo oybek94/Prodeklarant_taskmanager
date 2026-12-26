@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import axios from 'axios';
 import apiClient from '../lib/api';
+import { clearSession, mayHaveSession, purgeLegacyTokens, refreshSession, startSession } from '../lib/session';
 
 interface User {
   id: number;
@@ -13,7 +13,8 @@ interface User {
 interface AuthContextType {
   user: User | null;
   login: (phone: string, password: string) => Promise<User>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
   isLoading: boolean;
   isAuthenticated: boolean;
 }
@@ -24,88 +25,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Helper function to decode JWT token and get role
-  const getRoleFromToken = (token: string): string | null => {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.role || null;
-    } catch {
-      return null;
-    }
-  };
-
-  // Check if user is already logged in on mount
+  // Sahifa ochilganda: access token cookie orqali tiklanadi, keyin xodim ma'lumoti olinadi
   useEffect(() => {
+    purgeLegacyTokens();
     const checkAuth = async () => {
-      const accessToken = localStorage.getItem('accessToken');
-      const refreshToken = localStorage.getItem('refreshToken');
-
       try {
-        if (accessToken || refreshToken) {
-          try {
-            // Determine which endpoint to use based on token role
-            const role = accessToken ? getRoleFromToken(accessToken) : null;
-            const endpoint = role === 'CLIENT' ? '/auth/client/me' : '/auth/me';
-
-            // Avval access token bilan urinib ko'ramiz
-            const response = await apiClient.get(endpoint);
-            if (response.status >= 400 || response.data?.error) {
-              // 401 interceptor orqali refresh qilinadi; boshqa xatolarda tokenni saqlaymiz, faqat user null
-              setUser(null);
-              return;
-            }
-            const userData = response.data;
-
-            // For CLIENT, add role from token since backend doesn't return it
-            if (role === 'CLIENT') {
-              userData.role = 'CLIENT';
-            }
-
-            setUser(userData);
-          } catch (error: any) {
-            // Timeout yoki tarmoq xatosi — tokenni tozalamaymiz; sahifa yangilanganda yoki qayta urinilganda ishlashi mumkin
-            if (error.code === 'ECONNABORTED' || error.code === 'ERR_NETWORK' || error.message?.includes('timeout')) {
-              console.error('Timeout/Network error in checkAuth:', error.message);
-              setUser(null);
-              return;
-            }
-            // Faqat 401 (kirish rad etilgan) bo'lsa refresh urinib ko'ramiz
-            if (error.response?.status === 401 && refreshToken) {
-              try {
-                const refreshResponse = await axios.post(
-                  `${import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:3001/api')}/auth/refresh`,
-                  { refreshToken }
-                );
-                const { accessToken: newAccessToken, refreshToken: newRefreshToken } = refreshResponse.data;
-                localStorage.setItem('accessToken', newAccessToken);
-                if (newRefreshToken) {
-                  localStorage.setItem('refreshToken', newRefreshToken);
-                }
-                const newRole = newAccessToken ? getRoleFromToken(newAccessToken) : null;
-                const endpoint = newRole === 'CLIENT' ? '/auth/client/me' : '/auth/me';
-                const userResponse = await apiClient.get(endpoint);
-                const userData = userResponse.data;
-
-                if (newRole === 'CLIENT') {
-                  userData.role = 'CLIENT';
-                }
-
-                setUser(userData);
-              } catch (refreshError) {
-                // Refresh muvaffaqiyatsiz — token haqiqatan ham eskirgan, tozalaymiz
-                localStorage.removeItem('accessToken');
-                localStorage.removeItem('refreshToken');
-                setUser(null);
-              }
-            } else {
-              // Boshqa xatolik (500, 403 va h.k.) — tokenlarni saqlaymiz, faqat user null (sahifa yangilanganda qayta uriniladi)
-              setUser(null);
-            }
-          }
-        } else {
-          // Token yo'q bo'lsa, user null qilamiz
-          setUser(null);
-        }
+        if (!mayHaveSession()) return;
+        await refreshSession();
+        const response = await apiClient.get<User>('/auth/me');
+        setUser(response.data);
+      } catch (error) {
+        // Rad etilgan sessiyani refreshSession o'zi tozalaydi; tarmoq xatosida sahifani yangilash kifoya
+        console.error('checkAuth:', error instanceof Error ? error.message : error);
       } finally {
         setIsLoading(false);
       }
@@ -115,14 +46,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (phone: string, password: string) => {
     try {
-      const response = await apiClient.post('/auth/login', { phone: phone.trim(), password });
+      const response = await apiClient.post('/auth/login', { phone: phone.trim(), password }, { withCredentials: true });
       if (response.status >= 400 || response.data?.error) {
         throw new Error(response.data?.error || 'Login failed');
       }
-      const { accessToken, refreshToken, user: userData } = response.data;
+      const { accessToken, user: userData } = response.data;
 
-      localStorage.setItem('accessToken', accessToken);
-      localStorage.setItem('refreshToken', refreshToken);
+      startSession(accessToken);
       setUser(userData);
       return userData;
     } catch (error: any) {
@@ -135,11 +65,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    setUser(null);
+  // Server javob bermasa ham shu brauzerdan chiqiladi; xato chaqiruvchiga qaytadi — sessiya serverda ochiq qolgan
+  const endSession = async (path: '/auth/logout' | '/auth/logout-all') => {
+    try {
+      await apiClient.post(path, {}, { withCredentials: true });
+    } finally {
+      clearSession();
+      setUser(null);
+    }
   };
+  const logout = () => endSession('/auth/logout');
+  const logoutAll = () => endSession('/auth/logout-all');
 
   return (
     <AuthContext.Provider
@@ -147,6 +83,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         user,
         login,
         logout,
+        logoutAll,
         isLoading,
         isAuthenticated: !!user,
       }}

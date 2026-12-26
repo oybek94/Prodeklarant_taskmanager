@@ -1,13 +1,28 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
 import { comparePassword, hashPassword, DUMMY_PASSWORD_HASH, MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE } from '../utils/hash';
-import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
-import { requireAuth, AuthRequest, resolveStaffRole } from '../middleware/auth';
+import { signAccessToken, type JwtPayload } from '../utils/jwt';
+import { requireAuth, AuthRequest, resolveStaffRole, STAFF_ROLES } from '../middleware/auth';
 import { z } from 'zod';
 import { normalizeStaffPhone } from '../utils/phone';
 import { createLoginAttemptLimiter } from '../utils/login-attempts';
+import { clearRefreshCookie, isTrustedOrigin, readRefreshCookie, setRefreshCookie } from '../utils/refresh-cookie';
+import { closeAllStaffSessions, closeStaffSession, openStaffSession, rotateStaffSession } from '../services/staff-session.service';
 
 const router = Router();
+
+/** Token roli bazadagi rol bilan bir xil (eski rollar DEKLARANT ga tushadi) */
+const staffTokenPayload = (
+  user: { id: number; name: string; role: string; branchId: number | null; tokenVersion: number },
+  sid: string,
+): JwtPayload => ({
+  sub: user.id,
+  role: resolveStaffRole(user.role),
+  branchId: user.branchId || null,
+  name: user.name,
+  tv: user.tokenVersion,
+  sid,
+});
 
 const loginSchema = z.object({
   phone: z.string().min(1, 'Telefon raqam kiritilishi shart').max(40),
@@ -79,17 +94,20 @@ router.post('/login', async (req, res) => {
     attemptsPerPhoneAndIp.reset(phoneAndIp);
     attemptsPerPhone.reset(phone);
 
-    // Token roli bazadagi rol bilan bir xil (eski rollar DEKLARANT ga tushadi)
-    const validRole = resolveStaffRole(user.role);
-
-    const payload = { sub: user.id, role: validRole, branchId: user.branchId || null, name: user.name, tv: user.tokenVersion };
+    const session = await openStaffSession({
+      userId: user.id,
+      tokenVersion: user.tokenVersion,
+      ip: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+    setRefreshCookie(res, session.refreshToken);
+    const payload = staffTokenPayload(user, session.sid);
     return res.json({
       accessToken: signAccessToken(payload),
-      refreshToken: signRefreshToken(payload),
       user: {
         id: user.id,
         name: user.name,
-        role: validRole,
+        role: payload.role,
         branchId: user.branchId || null
       },
     });
@@ -99,35 +117,47 @@ router.post('/login', async (req, res) => {
   }
 });
 
-const refreshSchema = z.object({ refreshToken: z.string() });
-
+/** Refresh token faqat httpOnly cookie'dan olinadi (so'rov tanasidagi eski uslubdagi token qabul qilinmaydi). */
 router.post('/refresh', async (req, res) => {
-  const parsed = refreshSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!isTrustedOrigin(req)) return res.status(403).json({ error: 'Forbidden' });
   try {
-    const payload = verifyRefreshToken(parsed.data.refreshToken);
-
-    // Eski mijoz tokeni (sub = Client.id) User jadvalidan qidirilsa, shu ID'li
-    // xodimning tokenini olib qo'yardi — mijoz portali yo'q, rad etiladi.
-    if (payload.role === 'CLIENT' || payload.role === 'PORTAL') return res.status(401).json({ error: 'Invalid refresh' });
-
-    const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-    // Bloklangan xodim refresh orqali yangi token ololmasligi kerak
-    if (!user || !user.active) return res.status(401).json({ error: 'Invalid refresh' });
-    // Parol/rol/filial o'zgargan yoki sessiya bekor qilingan bo'lsa eski refresh token yaroqsiz
-    // (tv yo'q = bu o'zgarishdan oldingi token = 0 versiya)
-    if ((payload.tv ?? 0) !== user.tokenVersion) return res.status(401).json({ error: 'Invalid refresh' });
-    const newPayload = { sub: user.id, role: resolveStaffRole(user.role), branchId: user.branchId || null, name: user.name, tv: user.tokenVersion };
-    return res.json({
-      accessToken: signAccessToken(newPayload),
-      refreshToken: signRefreshToken(newPayload),
-    });
-  } catch (error: any) {
-    console.error('Refresh token error:', error);
-    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+    const token = readRefreshCookie(req);
+    const session = token ? await rotateStaffSession(token) : null;
+    if (!session) {
+      if (token) clearRefreshCookie(res);
       return res.status(401).json({ error: 'Invalid refresh' });
     }
+    setRefreshCookie(res, session.refreshToken);
+    return res.json({ accessToken: signAccessToken(staffTokenPayload(session.user, session.sid)) });
+  } catch (error) {
+    console.error('Refresh token error:', error);
     return res.status(500).json({ error: 'Internal server error during refresh' });
+  }
+});
+
+/** Shu qurilmadan chiqish: sessiya serverda ham yopiladi, access token darhol yaroqsiz bo'ladi. */
+router.post('/logout', async (req, res) => {
+  if (!isTrustedOrigin(req)) return res.status(403).json({ error: 'Forbidden' });
+  try {
+    const token = readRefreshCookie(req);
+    if (token) await closeStaffSession(token);
+    clearRefreshCookie(res);
+    return res.status(204).send();
+  } catch (error) {
+    console.error('Logout error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/logout-all', requireAuth(...STAFF_ROLES), async (req: AuthRequest, res) => {
+  try {
+    if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+    await closeAllStaffSessions(req.user.id);
+    clearRefreshCookie(res);
+    return res.status(204).send();
+  } catch (error) {
+    console.error('Logout-all error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -154,10 +184,7 @@ router.post('/register', requireAuth('ADMIN'), async (req, res) => {
       branchId: parsed.data.branchId,
     },
   });
-  const payload = { sub: user.id, role: user.role, branchId: user.branchId, name: user.name, tv: user.tokenVersion };
   res.status(201).json({
-    accessToken: signAccessToken(payload),
-    refreshToken: signRefreshToken(payload),
     user: { id: user.id, name: user.name, role: user.role, branchId: user.branchId },
   });
 });

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSocket } from '../contexts/SocketContext';
+import { useAuth } from '../contexts/AuthContext';
 import { Icon } from '@iconify/react';
 import confetti from 'canvas-confetti';
 import apiClient from '../lib/api';
@@ -15,6 +16,7 @@ interface LeadWonData {
 
 export default function LeadWonAnimation() {
     const socket = useSocket();
+    const userId = useAuth().user?.id;
     const [data, setData] = useState<LeadWonData | null>(null);
 
     // Yutuq yutib olingandek (Jackpot/G'alaba) ovoz
@@ -94,7 +96,7 @@ export default function LeadWonAnimation() {
     // Oflayn holatda saqlangan tabriklarni tekshirish
     useEffect(() => {
         const fetchUnreadCelebrations = async () => {
-            if (!localStorage.getItem('accessToken')) return;
+            if (!userId) return;
             try {
                 const notifications = await fetchUnreadNotifications();
                 const celebration = notifications.find((n: any) => n.metadata?.isLeadWonCelebration === true);
@@ -112,7 +114,7 @@ export default function LeadWonAnimation() {
         };
 
         fetchUnreadCelebrations();
-    }, []);
+    }, [userId]);
 
     useEffect(() => {
         if (!socket) return;

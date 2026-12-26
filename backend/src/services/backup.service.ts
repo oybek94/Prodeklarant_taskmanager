@@ -22,6 +22,12 @@ type CreateManyDelegate = {
 /** Mijozga ko'rsatiladigan (400) validatsiya xatosi */
 export class RestoreValidationError extends Error {}
 
+/**
+ * Zaxiraga kirmaydigan vaqtinchalik jadvallar. Zaxirada talab ham qilinmaydi (eski zaxiralar tiklanaveradi),
+ * lekin tiklashda tozalanadi — hamma xodim qayta kiradi.
+ */
+export const EPHEMERAL_MODELS: readonly string[] = ['StaffSession'];
+
 const quoteIdent = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 /**
@@ -100,15 +106,20 @@ export class BackupService {
   }
 
   static async notifyFailure(error: unknown): Promise<void> {
+    await this.sendAlert(formatBackupFailureMessage(error, new Date()));
+  }
+
+  /** Zaxira guruhiga (adminlar) xabar. Hech qachon xato tashlamaydi. */
+  static async sendAlert(message: string): Promise<void> {
     try {
       const token = process.env.BACKUP_TELEGRAM_BOT_TOKEN;
       const chatId = process.env.BACKUP_TELEGRAM_CHAT_ID;
       if (!token || !chatId) {
-        console.warn('[BACKUP] BACKUP_TELEGRAM_BOT_TOKEN yoki BACKUP_TELEGRAM_CHAT_ID sozlanmagan — xato haqida ogohlantirish yuborilmadi.');
+        console.warn('[BACKUP] BACKUP_TELEGRAM_BOT_TOKEN yoki BACKUP_TELEGRAM_CHAT_ID sozlanmagan — ogohlantirish yuborilmadi.');
         return;
       }
       const bot = new TelegramBot(token, { polling: false });
-      await bot.sendMessage(chatId, formatBackupFailureMessage(error, new Date()));
+      await bot.sendMessage(chatId, message);
     } catch (alertError) {
       console.error('[BACKUP] Ogohlantirishni Telegramga yuborib bo\'lmadi:', alertError);
     }
@@ -119,7 +130,7 @@ export class BackupService {
    */
   static async exportAllData(): Promise<Record<string, any[]>> {
     const backupData: Record<string, any[]> = {};
-    const models = Prisma.dmmf.datamodel.models;
+    const models = Prisma.dmmf.datamodel.models.filter((m) => !EPHEMERAL_MODELS.includes(m.name));
     const failedTables: string[] = [];
 
     for (const model of models) {
@@ -156,14 +167,15 @@ export class BackupService {
    * Huquq yetmasa (superuser emas) SET LOCAL darhol yiqiladi, hech narsa o'chmaydi.
    */
   static async restoreAllData(backupData: unknown): Promise<Record<string, number>> {
-    const models = Prisma.dmmf.datamodel.models;
+    const allModels = Prisma.dmmf.datamodel.models;
+    const models = allModels.filter((m) => !EPHEMERAL_MODELS.includes(m.name));
     const data = validateRestoreData(backupData, models.map((m) => m.name));
 
     return prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SET LOCAL session_replication_role = 'replica'`;
 
-        const tableList = models.map((m) => quoteIdent(m.dbName ?? m.name)).join(', ');
+        const tableList = allModels.map((m) => quoteIdent(m.dbName ?? m.name)).join(', ');
         await tx.$executeRaw`TRUNCATE TABLE ${Prisma.raw(tableList)} CASCADE`;
 
         const delegates = tx as unknown as Record<string, CreateManyDelegate>;

@@ -17,9 +17,10 @@
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "prisma:seed": "ts-node --transpile-only prisma/seed.ts",
-    "test:integration": "npx --yes newman@6.2.3 run ./openapi/lms-postman-collection.json -e ./openapi/lms-postman-environment.json --delay-request 50",
+    "newman:install": "npm ci --prefix openapi/newman --ignore-scripts --no-audit --no-fund",
+    "test:integration": "npm run newman:install && node openapi/newman/node_modules/newman/bin/newman.js run ./openapi/lms-postman-collection.json -e ./openapi/lms-postman-environment.json --delay-request 50",
     "test:integration:ci": "npm run test:integration",
-    "test:integration:agreements": "node ./openapi/run-agreements-tests.mjs",
+    "test:integration:agreements": "npm run newman:install && node ./openapi/run-agreements-tests.mjs",
     "seed:lesson": "tsx src/scripts/seed-lesson-prodeklarant-intro.ts",
     "create:exam": "tsx src/scripts/create-exam-for-lesson.ts",
     "list:lessons": "tsx src/scripts/list-lessons.ts"

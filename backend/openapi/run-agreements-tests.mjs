@@ -39,8 +39,14 @@ if (!token || !clientId) {
 // Ular koleksiya testlari tomonidan pm.collectionVariables.set() orqali o'rnatiladi.
 // Agar ularni muhit o'zgaruvchilari sifatida e'lon qilsak, Newman'da muhit qiymatlari
 // koleksiya qiymatlarini ko'lib chiqadi va bo'sh qiymatlar testni buzadi.
-// Newman loyihaga o'rnatilmaydi (zaif paketlari ko'p), npx orqali vaqtincha olinadi.
+// Newman alohida papkada (openapi/newman, o'z lock fayli bilan) turadi — `npm run newman:install`.
+// Muhitdan faqat zarur o'zgaruvchilar beriladi: DATABASE_URL va boshqa kalitlar unga o'tmasin.
 // Token buyruq qatorida ko'rinmasin — vaqtinchalik muhit fayli orqali beriladi.
+const newmanEnv = Object.fromEntries(
+  ['PATH', 'Path', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'SystemRoot']
+    .filter((name) => process.env[name] !== undefined)
+    .map((name) => [name, process.env[name]])
+);
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'newman-'));
 let testsFailed = true;
 try {
@@ -55,8 +61,12 @@ try {
   fs.copyFileSync(path.join(__dirname, 'service-agreements-postman-collection.json'), path.join(tempDir, 'collection.json'));
 
   const result = spawnSync(
-    'npx --yes newman@6.2.3 run collection.json -e environment.json --delay-request 50 --reporters cli',
-    { cwd: tempDir, stdio: 'inherit', shell: true }
+    process.execPath,
+    [
+      path.join(__dirname, 'newman/node_modules/newman/bin/newman.js'),
+      'run', 'collection.json', '-e', 'environment.json', '--delay-request', '50', '--reporters', 'cli'
+    ],
+    { cwd: tempDir, stdio: 'inherit', env: newmanEnv }
   );
   if (result.error) console.error('Newman xatosi:', result.error.message);
   testsFailed = result.status !== 0;

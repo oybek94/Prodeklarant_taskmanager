@@ -60,6 +60,21 @@ const share = async (req: Request, res: Response): Promise<OpenedShare | null> =
 const audit = (req: Request, opened: OpenedShare, files: string[]): void =>
   void recordAudit({ userId: null, action: 'SHARE_OPENED', entity: 'TASK', entityId: opened.claims.taskId, payload: { ...requestOrigin(req), detail: { files } } });
 
+/**
+ * PDF qismlab (Range) o'qiladi: bitta ochish bitta yozuv bo'lsin. Takror serverda aniqlanadi —
+ * so'rov sarlavhasiga ishonilsa, `Range: bytes=1-` bilan faylni jurnalsiz olish mumkin edi.
+ */
+const AUDIT_REPEAT_MS = 10 * 60 * 1000;
+const recentlyAudited = new Map<string, number>();
+const auditFile = (req: Request, opened: OpenedShare, key: string, name: string): void => {
+  const now = Date.now();
+  for (const [id, at] of recentlyAudited) if (now - at > AUDIT_REPEAT_MS) recentlyAudited.delete(id);
+  const id = `${String(req.params.token)}:${key}:${req.ip ?? ''}`;
+  if (recentlyAudited.has(id)) return;
+  recentlyAudited.set(id, now);
+  audit(req, opened, [name]);
+};
+
 publicDocumentShareRouter.get('/:token', async (req, res) => {
   const opened = await share(req, res);
   if (!opened) return;
@@ -97,8 +112,7 @@ publicDocumentShareRouter.get('/:token/file/:key', async (req, res) => {
   // Turi serverdagi faylning o'zidan: nomi .pdf bo'lgan boshqa fayl brauzerda ochilmasin
   const inline = req.query.view === '1' && VIEWABLE.has(path.extname(document.filePath).toLowerCase());
   const disposition = attachmentDisposition(document.name);
-  // PDF qismlab o'qiladi (Range) — jurnalga har qismi emas, bir marta yoziladi
-  if (!req.headers.range || /^bytes=0-/.test(req.headers.range)) audit(req, opened, [document.name]);
+  auditFile(req, opened, document.key, document.name);
   res.sendFile(document.filePath, {
     cacheControl: false,
     headers: {

@@ -98,6 +98,16 @@ describe('vaqtinchalik hujjat linki', () => {
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'SHARE_OPENED', entityId: 55, userId: null }));
   });
 
+  it("Range sarlavhasi bilan ham jurnalga yoziladi, qismlab o'qish esa bitta yozuv beradi", async () => {
+    const { token } = createShareToken(77, 7);
+    for (const range of ['bytes=1-', 'bytes=0-1', 'bytes=2-3']) {
+      const res = await fetch(`${base}/document-share/${token}/file/1`, { headers: { Range: range } });
+      expect(res.status).toBe(206);
+      await res.arrayBuffer();
+    }
+    expect(m.audit).toHaveBeenCalledTimes(1);
+  });
+
   it('ZIP', async () => {
     const res = await open(createShareToken(55, 7).token, '/zip');
     expect(Buffer.from(await res.arrayBuffer()).subarray(0, 2).toString()).toBe('PK');

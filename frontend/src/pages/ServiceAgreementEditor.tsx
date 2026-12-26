@@ -874,7 +874,7 @@ export default function ServiceAgreementEditor() {
 
       {/* Mobil: saqlash tugmasi doim ko'rinib tursin (desktopda yon panelda) */}
       {loaded && !isTerminated && (
-        <div className="fixed inset-x-0 bottom-0 max-md:bottom-[69px] z-30 border-t border-gray-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-3 backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-3 backdrop-blur lg:hidden">
           <button
             onClick={save}
             disabled={saveDisabled}

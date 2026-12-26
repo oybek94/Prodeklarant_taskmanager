@@ -83,7 +83,7 @@ export const DataAssistant: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-110px)] md:h-[calc(100vh-100px)] max-w-4xl mx-auto bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-100px)] max-w-4xl mx-auto bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-4 text-white flex items-center justify-between">
         <div className="flex items-center space-x-3">

@@ -71,7 +71,7 @@ afterAll(() => {
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
-  mocks.userFindUnique.mockResolvedValue({ id: 10, role: 'DEKLARANT', branchId: 1, active: true, passwordHash: adminHash });
+  mocks.userFindUnique.mockResolvedValue({ id: 10, role: 'DEKLARANT', branchId: 1, active: true, phone: '+998901234567', email: 'a@b.test', passwordHash: adminHash });
   mocks.userFindFirst.mockResolvedValue(null);
   mocks.userFindMany.mockResolvedValue([]);
   mocks.branchFindFirst.mockResolvedValue({ id: 1 });
@@ -85,6 +85,8 @@ describe('kirish huquqini berish admin parolini talab qiladi', () => {
     ['xodim yaratish', 'POST', '/api/users', newUser],
     ['parol almashtirish', 'PUT', '/api/users/10', { password: longPassword }],
     ['ADMIN roli berish', 'PUT', '/api/users/10', { role: 'ADMIN' }],
+    ['kirish telefonini almashtirish', 'PUT', '/api/users/10', { phone: '907654321' }],
+    ['emailni almashtirish', 'PUT', '/api/users/10', { email: 'boshqa@b.test' }],
   ] as const;
 
   it.each(cases)('%s: tasdiqsiz — 400, noto\'g\'ri parol — 403, hech narsa yozilmaydi', async (_name, method, path, body) => {
@@ -97,6 +99,20 @@ describe('kirish huquqini berish admin parolini talab qiladi', () => {
     expect(mocks.userCreate).not.toHaveBeenCalled();
     expect(mocks.userUpdate).not.toHaveBeenCalled();
     expect((await send(method, path, body)).ok).toBe(true); // hisob nolga qaytadi
+  });
+
+  it('bloklangan xodimni qayta faollashtirish parol talab qiladi, bloklash esa yo\'q', async () => {
+    expect((await send('PUT', '/api/users/10', { active: false, currentPassword: undefined })).status).toBe(200);
+    mocks.userUpdate.mockClear();
+    mocks.userFindUnique.mockResolvedValue({ id: 10, role: 'ADMIN', branchId: 1, active: false, passwordHash: adminHash });
+    expect((await send('PUT', '/api/users/10', { active: true, currentPassword: undefined })).status).toBe(400);
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+    expect((await send('PUT', '/api/users/10', { active: true })).status).toBe(200);
+  });
+
+  it('o\'zgarmagan telefon va email parol so\'ramaydi', async () => {
+    const same = { phone: '90 123 45 67', email: 'a@b.test', role: 'DEKLARANT', branchId: 1, active: true, currentPassword: undefined };
+    expect((await send('PUT', '/api/users/10', same)).status).toBe(200);
   });
 
   it('oddiy tahrirlash parol so\'ramaydi', async () => {

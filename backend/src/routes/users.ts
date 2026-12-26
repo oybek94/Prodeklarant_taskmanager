@@ -297,13 +297,20 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   // shuning uchun faqat HAQIQATAN o'zgargani hisobga olinadi.
   const current = await prisma.user.findUnique({
     where: { id: targetId },
-    select: { role: true, branchId: true, active: true },
+    select: { role: true, branchId: true, active: true, phone: true, email: true },
   });
   if (!current) return res.status(404).json({ error: 'User not found' });
-  // Parol almashtirish va ADMIN roli berish admin o'z parolini qayta kiritishini talab qiladi: aks holda
+  // Kirish huquqini beradigan har qanday o'zgarish (parol, ADMIN roli, qayta faollashtirish, kirish
+  // telefoni/emaili) admin o'z parolini qayta kiritishini talab qiladi: aks holda
   // o'g'irlangan token bilan yangi parol qo'yib, zaxira olishdagi parol tekshiruvini chetlab o'tish mumkin
   const grantsAdmin = data.role === 'ADMIN' && current.role !== 'ADMIN';
-  if ((data.passwordHash || grantsAdmin) && !(await confirmPassword(req, res, req.body?.currentPassword))) return;
+  const reactivates = data.active === true && !current.active;
+  // Forma o'zgarmagan telefon/emailni ham yuboradi — faqat haqiqiy o'zgarish hisobga olinadi
+  const changesLogin =
+    (data.phone !== undefined && data.phone !== current.phone) ||
+    (data.email !== undefined && data.email !== current.email);
+  const grantsAccess = !!data.passwordHash || grantsAdmin || reactivates || changesLogin;
+  if (grantsAccess && !(await confirmPassword(req, res, req.body?.currentPassword))) return;
   const accessChanged =
     !!data.passwordHash ||
     (data.role !== undefined && data.role !== current.role) ||

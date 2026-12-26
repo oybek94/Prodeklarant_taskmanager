@@ -47,8 +47,9 @@ export default function SharedDocuments() {
   }, [data]);
 
   const button = 'h-11 px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors';
+  // body aylanmaydi (index.css: overflow hidden) — sahifa o'zi aylanadi
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-gray-100 px-4 py-8">
+    <main className="h-screen h-[100dvh] overflow-y-auto bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-gray-100 px-4 py-8">
       <div className="mx-auto max-w-2xl flex flex-col gap-5">
         <header className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 font-bold"><img src="/favicon.png" alt="" className="w-6 h-6" />ProDeklarant</span>

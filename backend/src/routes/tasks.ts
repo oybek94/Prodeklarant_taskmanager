@@ -1,3 +1,4 @@
+import { hideTaskPrices } from '../utils/hidden-finance';
 import { Router, Response } from 'express';
 import { prisma } from '../prisma';
 import { AuthRequest, requireAuth } from '../middleware/auth';
@@ -262,7 +263,7 @@ router.post('/', requireAuth(), async (req: AuthRequest, res) => {
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
     const task = await createTask(parsed.data, req.user.id);
-    res.status(201).json(task);
+    res.status(201).json(canSeeTaskFinancials(req.user.role) ? task : hideTaskPrices(task));
     afterTaskCreated(task, req.user);
   } catch (error) {
     if (error instanceof TaskCreateError) {
@@ -379,7 +380,8 @@ router.patch('/:taskId/stages/:stageId', requireAuth(), async (req: AuthRequest,
   if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
   try {
-    res.json(await updateStageFromApi(taskId, stageId, parsed.data, req.user));
+    const stage = await updateStageFromApi(taskId, stageId, parsed.data, req.user);
+    res.json(canSeeTaskFinancials(req.user.role) ? stage : { ...stage, price: undefined });
   } catch (error) {
     if (error instanceof StageUpdateError) {
       return res.status(error.status).json({ error: error.message, ...error.extra });
@@ -464,7 +466,7 @@ router.patch('/:id', requireAuth(), async (req: AuthRequest, res) => {
   try {
     const { updated, previousClientId } = await updateTask(id, parsed.data, user);
     if (previousClientId !== null) void alertTaskClientChange(req, id, updated.title, { from: previousClientId, to: updated.clientId });
-    res.json(updated);
+    res.json(canSeeTaskFinancials(user.role) ? updated : hideTaskPrices(updated));
     broadcastTaskUpdated(id, parsed.data, user);
   } catch (error) {
     if (error instanceof TaskUpdateError) {

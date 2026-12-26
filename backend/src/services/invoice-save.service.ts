@@ -1,3 +1,4 @@
+import { invoiceClientSelect } from '../utils/hidden-finance';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../prisma';
@@ -296,7 +297,7 @@ export async function insertInvoiceInTx(
 
 const savedInvoiceInclude = {
   items: { orderBy: { orderIndex: 'asc' } },
-  client: true,
+  client: { select: invoiceClientSelect },
   task: {
     select: {
       id: true,

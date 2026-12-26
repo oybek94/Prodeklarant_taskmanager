@@ -1,3 +1,4 @@
+import { isHiddenTaskPrice } from '../utils/hidden-finance';
 import { Currency, Prisma, StatePayment } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { prisma } from '../prisma';
@@ -315,7 +316,7 @@ export function redactTaskDetailForStaff(detail: TaskDetailResponse, userId: num
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(detail)) {
     if (STAFF_HIDDEN_KEYS.has(key)) continue;
-    if (key.startsWith('snapshot') && !key.startsWith('snapshotCustomsPayment')) continue;
+    if (isHiddenTaskPrice(key)) continue;
     out[key] = value;
   }
   out.client = Object.fromEntries(STAFF_CLIENT_KEYS.map((k) => [k, detail.client[k]]));

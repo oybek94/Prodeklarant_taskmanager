@@ -1,3 +1,4 @@
+import { invoiceClientSelect } from '../utils/hidden-finance';
 import { aiLimitError } from '../services/ai-budget';
 import { Router, Response } from 'express';
 import { prisma } from '../prisma';
@@ -439,7 +440,7 @@ router.get('/task/:taskId', requireAuth(), async (req: AuthRequest, res) => {
         items: {
           orderBy: { orderIndex: 'asc' }
         },
-        client: true,
+        client: { select: invoiceClientSelect },
         task: {
           select: {
             id: true,
@@ -1358,7 +1359,7 @@ router.get('/:id', requireAuth(), async (req: AuthRequest, res) => {
         items: {
           orderBy: { orderIndex: 'asc' }
         },
-        client: true,
+        client: { select: invoiceClientSelect },
         task: {
           select: {
             id: true,

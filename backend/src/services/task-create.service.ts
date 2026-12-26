@@ -1,3 +1,4 @@
+import { hideTaskPrices } from '../utils/hidden-finance';
 import { Currency, ExchangeSource, Prisma, StatePayment } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { z } from 'zod';
@@ -303,7 +304,7 @@ type CreatedTask = Awaited<ReturnType<typeof createTask>>;
 
 /** Yaratilgandan keyin: socket, dashboard kesh, bildirishnoma */
 export function afterTaskCreated(task: CreatedTask, actor: { id: number; name: string }): void {
-  socketEmitter.broadcastExcept(actor.id, 'task:created', { task, createdBy: actor.name });
+  socketEmitter.broadcastExcept(actor.id, 'task:created', { task: hideTaskPrices(task), createdBy: actor.name });
   appCache.invalidate('dashboard:');
   getAllActiveUserIds()
     .then((userIds) =>

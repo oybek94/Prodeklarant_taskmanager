@@ -1,3 +1,4 @@
+import { hideClientMoney } from '../utils/hidden-finance';
 import { ClientRepository, ClientFilters } from '../repositories/client.repository';
 import { computeClientDebt, loadUsdRateAt, UsdRateAt } from './client-debt';
 
@@ -47,18 +48,10 @@ export class ClientService {
 
     if (!isAdmin) {
       finalClients = finalClients.map((client: any) => ({
-        ...client,
-        dealAmount: 0,
-        dealAmount_amount_uzs: 0,
-        dealAmount_amount_original: 0,
-        dealAmount_exchange_rate: 0,
-        contractPaymentType: 'CASH_ALL_INCLUSIVE',
-        serviceFeeTransferUzs: 0,
+        ...hideClientMoney(client),
         totalDealAmount: 0,
         totalIncome: 0,
         balance: 0,
-        initialDebt: 0,
-        initialDebtInUzs: 0,
         tasks: client.tasks?.map((t: any) => ({ id: t.id, status: t.status, createdAt: t.createdAt })) || [],
         transactions: []
       }));
@@ -159,21 +152,8 @@ export class ClientService {
       createdAt: t.createdAt,
     }));
 
-    const hiddenMoney = isAdmin ? {} : {
-      dealAmount: 0,
-      dealAmount_amount_uzs: 0,
-      dealAmount_amount_original: 0,
-      dealAmount_exchange_rate: 0,
-      contractPaymentType: 'CASH_ALL_INCLUSIVE' as const,
-      serviceFeeTransferUzs: 0,
-      initialDebt: 0,
-      initialDebtInUzs: 0,
-      creditLimit: 0,
-    };
-
     return {
-      ...clientFields,
-      ...hiddenMoney,
+      ...(isAdmin ? clientFields : hideClientMoney(clientFields)),
       tasks: isAdmin ? slimTasks : slimTasks.map(({ title: _title, ...t }) => t),
       transactions: isAdmin
         ? transactions.map((t) => ({ id: t.id, amount: t.amount, currency: t.currency, date: t.date, comment: t.comment }))

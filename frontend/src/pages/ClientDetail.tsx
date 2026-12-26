@@ -4,6 +4,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import apiClient from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import { SecureFileButton } from '../components/common/SecureFileButton';
+import { SecureImage } from '../components/common/SecureImage';
 import EmptyValue from '../components/common/EmptyValue';
 import PortalAccessCard from '../components/clients/PortalAccessCard';
 import BotLinkCard from '../components/clients/BotLinkCard';
@@ -15,15 +17,6 @@ import { useIsMobile } from '../utils/useIsMobile';
 import { EXPORT_COUNTRIES } from '../constants/countries';
 import { listAgreements } from '../features/serviceAgreement/api';
 import { STATUS_LABEL, type ServiceAgreement } from '../features/serviceAgreement/types';
-
-const resolveUploadUrl = (url?: string | null) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const base = apiClient.defaults.baseURL || '';
-  if (!base || base.startsWith('/')) return url;
-  const origin = base.replace(/\/api\/?$/, '');
-  return `${origin}${url}`;
-};
 
 interface Task {
   id: number;
@@ -1633,8 +1626,8 @@ const ClientDetail = () => {
                     />
                     {contractForm.signatureUrl && (
                       <div className="mt-2 flex items-center gap-3">
-                        <img
-                          src={resolveUploadUrl(contractForm.signatureUrl)}
+                        <SecureImage
+                          src={contractForm.signatureUrl}
                           alt="Imzo"
                           className="h-[90px] w-auto object-contain border border-gray-200 rounded"
                         />
@@ -1674,8 +1667,8 @@ const ClientDetail = () => {
                     />
                     {contractForm.sealUrl && (
                       <div className="mt-2 flex items-center gap-3">
-                        <img
-                          src={resolveUploadUrl(contractForm.sealUrl)}
+                        <SecureImage
+                          src={contractForm.sealUrl}
                           alt="Muhr"
                           className="h-[215px] w-auto object-contain border border-gray-200 rounded"
                         />
@@ -1715,8 +1708,8 @@ const ClientDetail = () => {
                     />
                     {contractForm.companyLogoUrl && (
                       <div className="mt-2 flex items-center gap-3">
-                        <img
-                          src={resolveUploadUrl(contractForm.companyLogoUrl)}
+                        <SecureImage
+                          src={contractForm.companyLogoUrl}
                           alt="Kompaniya logotipi"
                           className="h-[90px] w-auto object-contain border border-gray-200 rounded"
                         />
@@ -1767,23 +1760,24 @@ const ClientDetail = () => {
                               <span className="text-sm text-gray-800 truncate" title={file.name}>{file.name}</span>
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
-                              <a
-                                href={resolveUploadUrl(file.fileUrl)}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                              <SecureFileButton
+                                fileUrl={file.fileUrl}
+                                fileName={file.name || "document"}
+                                mode="view"
                                 className="text-blue-600 hover:text-blue-800"
                                 title="Ko'rish"
                               >
                                 <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />
-                              </a>
-                              <a
-                                href={resolveUploadUrl(file.fileUrl)}
-                                download={file.name || 'document'}
+                              </SecureFileButton>
+                              <SecureFileButton
+                                fileUrl={file.fileUrl}
+                                fileName={file.name || "document"}
+                                mode="download"
                                 className="text-green-600 hover:text-green-800"
                                 title="Ko'chirib olish"
                               >
                                 <Icon icon="solar:download-bold-duotone" className="w-4 h-4" />
-                              </a>
+                              </SecureFileButton>
                               <button
                                 type="button"
                                 onClick={() => {

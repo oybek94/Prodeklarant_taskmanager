@@ -203,6 +203,13 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
       attachments.push({ filename: filename || 'document', content: content! });
     }
 
+    // Yuborishdan OLDIN: ulanish javob kelguncha uzilsa ham jurnalda to'liq tafsilot qoladi (xatoda yozilmaydi)
+    setAuditDetail(res, {
+      taskId: task_id, clientId: task.clientId, subject, to: mergedTo, cc: ccList, bcc: bccList,
+      ...(newAddresses.length > 0 && { newAddresses }),
+      files: attachments.map((a) => a.filename),
+    });
+
     await sendMail({
       to: mergedTo,
       cc: ccList,
@@ -214,11 +221,6 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
 
     releaseEmail = null; // xat ketdi — hisobda qoladi
 
-    setAuditDetail(res, {
-      taskId: task_id, clientId: task.clientId, subject, to: mergedTo, cc: ccList, bcc: bccList,
-      ...(newAddresses.length > 0 && { newAddresses }),
-      files: attachments.map((a) => a.filename),
-    });
     alertNewRecipients(req, { clientName: task.client?.name ?? '-', taskTitle: task.title, addresses: newAddresses, fileCount: attachments.length });
     return res.json({
       success: true,

@@ -16,6 +16,7 @@ const DAY_MS = 24 * HOUR_MS;
 const MAX_ADDRESS_LENGTH = 254;
 /** Telegram bitta xabarda 4096 belgidan ortig'ini rad etadi */
 const MAX_ALERT_LENGTH = 3500;
+const MAX_LISTED = 25;
 /** Kompaniyaning o'z arxiv qutisi: xat oynasi uni nusxaga o'zi qo'yadi (useTaskActions.ts) */
 const OWN_ADDRESSES = ['arxiv.prodeklarant@mail.ru'];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,13 +33,20 @@ export const resetEmailUsage = (): void => usageByUser.clear();
 const alertText = (title: string, req: AuthRequest, lines: string[]): string =>
   [
     title,
-    `👤 ${req.user?.name ?? '-'} (id: ${req.user?.id ?? '-'})`,
-    ...lines,
+    `👤 ${(req.user?.name ?? '-').slice(0, 100)} (id: ${req.user?.id ?? '-'})`,
     `🌐 IP: ${req.ip ?? '-'}`,
     `📅 ${new Date().toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent' })}`,
+    ...lines,
     '',
     "Kutilmagan bo'lsa, xodimdan so'rang va kerak bo'lsa uning hisobini o'chiring.",
   ].join('\n').slice(0, MAX_ALERT_LENGTH);
+
+/** Har biri qisqartiriladi, ortig'i soni bilan aytiladi: uzun yoki ko'p manzil haqiqiysini xabardan siqib chiqarmasin */
+const addressLines = (addresses: string[]): string[] => [
+  `📧 Yangi manzillar: ${addresses.length} ta`,
+  ...addresses.slice(0, MAX_LISTED).map((address) => (address.length > 90 ? `• ${address.slice(0, 30)}…${address.slice(-55)}` : `• ${address}`)),
+  ...(addresses.length > MAX_LISTED ? [`❗ va yana ${addresses.length - MAX_LISTED} ta (ro'yxatga sig'madi)`] : []),
+];
 
 /**
  * Xat yuborilishidan OLDIN joy band qiladi (parallel so'rovlar chegaradan o'tib ketmasin).
@@ -104,7 +112,7 @@ export function alertNewRecipients(
     `🏢 Mijoz: ${clientName.slice(0, 200)}`,
     `📋 Vazifa: ${taskTitle.slice(0, 200)}`,
     `📎 Hujjatlar: ${fileCount} ta`,
-    `📧 ${addresses.join(', ')}`,
+    ...addressLines(addresses),
   ]));
 }
 
@@ -112,18 +120,43 @@ export function alertNewRecipients(
  * Manzilni avval mijoz kartasi yoki shartnomasiga yozib, keyin "tanish" manzil sifatida ishlatish
  * ham xabarsiz qolmasin. Saqlashdan OLDIN chaqiriladi, qaytgan funksiya — saqlangandan keyin.
  */
-export async function watchSavedAddresses(req: AuthRequest, clientId: number, emails: string | null | undefined): Promise<() => void> {
+export async function watchSavedAddresses(
+  req: AuthRequest,
+  target: number | { newClientName: string },
+  emails: string | null | undefined,
+): Promise<() => void> {
   try {
-    const added = await findNewAddresses(clientId, splitEmails(emails));
+    const addresses = splitEmails(emails);
+    const isNewClient = typeof target === 'object';
+    const added = isNewClient ? addresses : await findNewAddresses(target, addresses);
     if (added.length === 0) return () => undefined;
-    const client = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } });
+    const client = isNewClient ? { name: target.newClientName } : await prisma.client.findUnique({ where: { id: target }, select: { name: true } });
     return () => void BackupService.sendAlert(alertText("✏️ MIJOZGA YANGI POCHTA MANZILI QO'SHILDI", req, [
       `🏢 Mijoz: ${(client?.name ?? '-').slice(0, 200)}`,
-      `📧 ${added.join(', ')}`,
+      ...addressLines(added),
     ]));
   } catch (error) {
     // Xabar nosozligi shartnoma saqlanishini to'xtatmasin
     console.error('[email-guard]', error instanceof Error ? error.message : error);
     return () => undefined;
+  }
+}
+
+/** Hujjatli vazifani boshqa mijozga o'tkazib, hujjatni o'sha mijozning "tanish" manziliga yuborish izsiz qolmasin */
+export async function alertTaskClientChange(req: AuthRequest, taskId: number, taskTitle: string, clientIds: { from: number; to: number }): Promise<void> {
+  try {
+    const [documents, clients] = await Promise.all([
+      prisma.taskDocument.count({ where: { taskId } }),
+      prisma.client.findMany({ where: { id: { in: [clientIds.from, clientIds.to] } }, select: { id: true, name: true } }),
+    ]);
+    if (documents === 0) return;
+    const nameOf = (id: number): string => (clients.find((client) => client.id === id)?.name ?? '-').slice(0, 200);
+    await BackupService.sendAlert(alertText("🔁 HUJJATLI VAZIFA BOSHQA MIJOZGA O'TKAZILDI", req, [
+      `📋 Vazifa: ${taskTitle.slice(0, 200)}`,
+      `🏢 ${nameOf(clientIds.from)} → ${nameOf(clientIds.to)}`,
+      `📎 Hujjatlar: ${documents} ta`,
+    ]));
+  } catch (error) {
+    console.error('[email-guard]', error instanceof Error ? error.message : error);
   }
 }

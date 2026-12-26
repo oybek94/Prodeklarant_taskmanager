@@ -6,6 +6,7 @@ import { markArticleAsRead } from '../utils/articleStorage';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { useAuth } from '../contexts/AuthContext';
 import { Icon } from '@iconify/react';
+import { SecureImage } from '../components/common/SecureImage';
 import RichTextEditor from '../components/RichTextEditor';
 import QuestionsModal from '../components/QuestionsModal';
 
@@ -520,7 +521,7 @@ export default function TrainingStageDetail() {
                                 <video src={material.fileUrl} controls className="w-full aspect-video" />
                               )}
                               {material.type === 'IMAGE' && material.fileUrl && (
-                                <img src={convertGoogleDriveUrl(material.fileUrl)} alt={material.title} className="w-full object-contain max-h-[600px]" />
+                                <SecureImage src={convertGoogleDriveUrl(material.fileUrl)} alt={material.title} className="w-full object-contain max-h-[600px]" />
                               )}
                               {material.type === 'AUDIO' && material.fileUrl && (
                                 <div className="p-12"><audio src={material.fileUrl} controls className="w-full" /></div>

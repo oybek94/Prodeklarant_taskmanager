@@ -286,9 +286,11 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
       createData.creditStartDate = parsed.data.creditStartDate ? new Date(parsed.data.creditStartDate) : null;
     }
 
+    const announceAddresses = await watchSavedAddresses(req, { newClientName: parsed.data.name }, parsed.data.email);
     const client = await prisma.client.create({
       data: createData,
     });
+    announceAddresses();
 
     res.status(201).json(client);
   } catch (error: any) {

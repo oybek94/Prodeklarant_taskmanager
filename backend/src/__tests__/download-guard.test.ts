@@ -114,7 +114,7 @@ describe('fayl yo\'llari orqali', () => {
     expect([...statuses]).toEqual([200]);
     expect((await fetch(`${base}/uploads/documents/${perHour}.txt`)).status).toBe(429);
     expect((await fetch(`${base}/api/secure-uploads/documents/${perHour}.txt`)).status).toBe(429);
-  });
+  }, 30_000); // 200 ta haqiqiy so'rov: kompyuter band bo'lsa 5 soniyaga sig'maydi
 });
 
 describe('listPagination', () => {

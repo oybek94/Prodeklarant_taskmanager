@@ -11,6 +11,7 @@ import { updateStageSchema, updateStageFromApi, StageUpdateError } from '../serv
 import { notify, getAllActiveUserIds } from '../services/notificationService';
 import { createTaskSchema, createTask, afterTaskCreated, TaskCreateError } from '../services/task-create.service';
 import { getTaskLight, getTaskDetail, canSeeTaskFinancials, redactTaskDetailForStaff } from '../services/task-detail.service';
+import { alertTaskClientChange } from '../services/email-guard';
 import { updateTaskSchema, updateTask, TaskUpdateError, broadcastTaskUpdated } from '../services/task-update.service';
 import {
   createErrorSchema, updateErrorSchema, rateErrorSchema, TaskErrorError, parseId,
@@ -461,7 +462,8 @@ router.patch('/:id', requireAuth(), async (req: AuthRequest, res) => {
   }
 
   try {
-    const { updated } = await updateTask(id, parsed.data, user);
+    const { updated, previousClientId } = await updateTask(id, parsed.data, user);
+    if (previousClientId !== null) void alertTaskClientChange(req, id, updated.title, { from: previousClientId, to: updated.clientId });
     res.json(updated);
     broadcastTaskUpdated(id, parsed.data, user);
   } catch (error) {

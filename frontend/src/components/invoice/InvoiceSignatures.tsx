@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Contract } from './types';
-import { resolveUploadUrl } from './types';
+import { SecureImage } from '../common/SecureImage';
 
 interface InvoiceSignaturesProps {
   contract: Contract;
@@ -31,8 +31,8 @@ export const InvoiceSignatures = React.memo(function InvoiceSignatures({ contrac
       <div className="flex flex-row items-center justify-center gap-3">
         {(contract.sellerSignatureUrl || contract.signatureUrl) && (!isPdfMode || pdfIncludeSeal) && (
           <div>
-            <img
-              src={resolveUploadUrl(contract.sellerSignatureUrl || contract.signatureUrl)}
+            <SecureImage
+              src={contract.sellerSignatureUrl || contract.signatureUrl || ''}
               alt="Imzo"
               className="h-16 sm:h-[90px] w-auto object-contain"
             />
@@ -40,8 +40,8 @@ export const InvoiceSignatures = React.memo(function InvoiceSignatures({ contrac
         )}
         {(contract.sellerSealUrl || contract.sealUrl) && (!isPdfMode || pdfIncludeSeal) && (
           <div>
-            <img
-              src={resolveUploadUrl(contract.sellerSealUrl || contract.sealUrl)}
+            <SecureImage
+              src={contract.sellerSealUrl || contract.sealUrl || ''}
               alt="Muhr"
               className="h-36 sm:h-[215px] w-auto object-contain"
             />
@@ -97,13 +97,13 @@ export const SpecSignatures = React.memo(function SpecSignatures({ contract }: S
                 </div>
                 {p.signatureUrl && (
                   <div className="h-20 flex items-start justify-start overflow-visible">
-                    <img src={resolveUploadUrl(p.signatureUrl)} alt="" className="h-full w-auto max-w-none object-contain" />
+                    <SecureImage src={p.signatureUrl} alt="" className="h-full w-auto max-w-none object-contain" />
                   </div>
                 )}
               </div>
               {p.sealUrl && (
                 <div className="h-[180px] flex flex-col items-start justify-start overflow-visible">
-                  <img src={resolveUploadUrl(p.sealUrl)} alt="" className="h-[180px] w-[180px] max-w-none object-contain -ml-4" />
+                  <SecureImage src={p.sealUrl} alt="" className="h-[180px] w-[180px] max-w-none object-contain -ml-4" />
                 </div>
               )}
             </div>

@@ -109,9 +109,17 @@ describe('xat yuborish nazorati', () => {
     await vi.waitFor(() => expect(m.sendMail).toHaveBeenCalled());
     abort.abort();
     await request;
-    await vi.waitFor(() => expect(journal()[0]).toMatchObject({ action: 'EMAIL_SENT', payload: { aborted: true, body: { recipients: ['thief@evil.com'] } } }));
+    await vi.waitFor(() => expect(journal()[0]).toMatchObject({ action: 'EMAIL_SENT', payload: { aborted: true, detail: { clientId: 7, newAddresses: ['thief@evil.com'] } } }));
     finish();
     await vi.waitFor(() => expect(m.sendAlert).toHaveBeenCalledTimes(1));
+  });
+
+  it("ko'p yoki uzun manzil haqiqiysini xabardan siqib chiqarmaydi", async () => {
+    const req = { user: { id: 1, name: 'Ali' }, ip: '1.2.3.4' } as unknown as AuthRequest;
+    const long = Array.from({ length: 40 }, (_, i) => `${'x'.repeat(230)}${i}@pad.uz`);
+    (await watchSavedAddresses(req, { newClientName: 'Yangi' }, ['thief@evil.com', ...long].join(',')))();
+    const text = m.sendAlert.mock.calls[0][0] as string;
+    for (const part of ['thief@evil.com', '41 ta', 'va yana 16 ta', '1.2.3.4', 'Kutilmagan']) expect(text).toContain(part);
   });
 
   it("shartnomaga yozilgan yangi manzil saqlangandan keyin xabar qilinadi, tanishi emas", async () => {

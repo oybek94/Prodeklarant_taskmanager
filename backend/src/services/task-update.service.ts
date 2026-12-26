@@ -368,7 +368,7 @@ export async function updateTask(id: number, input: UpdateTaskInput, actor: Acto
     return updatedTask;
   }, { timeout: 30000, maxWait: 10000 });
 
-  return { updated, branchChanged, contractChanged };
+  return { updated, branchChanged, contractChanged, previousClientId: clientChanged ? task.clientId : null };
 }
 
 export function broadcastTaskUpdated(taskId: number, changes: UpdateTaskInput, actor: Actor): void {

@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ViewTab, Contract } from './types';
-import { resolveUploadUrl } from './types';
+import { SecureImage } from '../common/SecureImage';
 import DateInput from '../DateInput';
 import { formatDate, getInvoiceDateError } from './invoiceUtils';
 import InvoiceFieldHint from './InvoiceFieldHint';
@@ -59,11 +59,10 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
           const logoUrl = activeContract?.companyLogoUrl;
           if (logoUrl) {
             return (
-              <img
-                src={resolveUploadUrl(logoUrl)}
+              <SecureImage
+                src={logoUrl}
                 alt="Kompaniya logotipi"
                 className="h-10 md:h-14 w-auto object-contain"
-                crossOrigin="anonymous"
               />
             );
           }

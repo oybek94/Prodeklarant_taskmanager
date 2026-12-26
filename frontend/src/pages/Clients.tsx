@@ -24,15 +24,6 @@ import ClientTransactionsTab from '../components/clients/ClientTransactionsTab';
 import TaskProcessModal from '../components/tasks/TaskProcessModal';
 import { EXPORT_COUNTRIES } from '../constants/countries';
 
-const resolveUploadUrl = (url?: string | null) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const base = apiClient.defaults.baseURL || '';
-  if (!base || base.startsWith('/')) return url;
-  const origin = base.replace(/\/api\/?$/, '');
-  return `${origin}${url}`;
-};
-
 interface Client {
   id: number;
   name: string;
@@ -2107,7 +2098,6 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
           setHasConsignee={setHasConsignee}
           saving={savingContract}
           countries={allCountries}
-          resolveUrl={resolveUploadUrl}
           onSubmit={handleContractSubmit}
           onClose={() => {
             setShowContractModal(false);

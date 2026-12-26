@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
+import { SecureImage } from '../components/common/SecureImage';
 import toast from 'react-hot-toast';
 import apiClient from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -241,7 +242,7 @@ const FAQ = () => {
                         <video src={faq.imageUrl} controls className="w-full max-h-[400px] bg-black" />
                       ) : (
                         <div className="cursor-pointer hover:opacity-90 transition group relative" onClick={() => setLightboxImage(faq.imageUrl!)}>
-                          <img src={faq.imageUrl} alt={faq.imageDescription || 'FAQ rasm'} className="w-full max-h-64 object-cover" />
+                          <SecureImage src={faq.imageUrl} alt={faq.imageDescription || 'FAQ rasm'} className="w-full max-h-64 object-cover" />
                           <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                             <Icon icon="solar:magnifer-zoom-in-bold-duotone" className="w-8 h-8 text-white drop-shadow" />
                           </div>
@@ -346,7 +347,7 @@ const FAQ = () => {
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 cursor-zoom-out backdrop-blur-sm"
           onClick={() => setLightboxImage(null)}
         >
-          <img 
+          <SecureImage 
             src={lightboxImage} 
             alt="Kattalashtirilgan rasm" 
             className="max-w-full max-h-[90vh] object-contain rounded shadow-2xl"

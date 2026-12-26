@@ -356,7 +356,7 @@ export const normalizeSavedColumnLabels = (saved: Record<string, string>): Recor
 /** Backend upload URL ni to'liq URL ga aylantirish */
 export const resolveUploadUrl = (url?: string | null) => {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (/^(https?:|data:|blob:)/.test(url)) return url;
   const base = apiClient.defaults.baseURL || '';
   if (!base || base.startsWith('/')) return url;
   const origin = base.replace(/\/api\/?$/, '');

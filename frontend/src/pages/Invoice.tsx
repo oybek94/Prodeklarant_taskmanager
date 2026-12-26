@@ -33,6 +33,7 @@ import { InvoiceModals } from '../components/invoice/InvoiceModals';
 import { InvoiceToolbar } from '../components/invoice/InvoiceToolbar';
 import { InvoiceParties } from '../components/invoice/InvoiceParties';
 import { InvoiceAdditionalInfoDisplay } from '../components/invoice/InvoiceAdditionalInfoDisplay';
+import { inlineContractImages, preloadContractImages } from '../lib/secureImage';
 import { InvoiceHeader } from '../components/invoice/InvoiceHeader';
 import { InvoiceItemsTable } from '../components/invoice/InvoiceItemsTable';
 import { InvoiceBottomActions } from '../components/invoice/InvoiceBottomActions';
@@ -547,8 +548,13 @@ const Invoice = () => {
     // `catch` blokida ham kerak — xato bo'lganda o'sha toast almashtiriladi
     const toastId = toast.loading(lang === 'en' ? "Tarjima qilinmoqda..." : "PDF tayyorlanmoqda...");
     try {
+      // Rasmlar token bilan olinadi. Olib bo'lmasa PDF to'xtaydi — muhrsiz hujjat bilinmay chiqib ketmasin
+      const images = selectedContract ? await inlineContractImages(selectedContract, includeSeal) : null;
+      if (images?.missing) toast.error("Muhr, imzo yoki logotip rasmi serverda topilmadi — shartnomaga qayta yuklang", { duration: 10000 });
 
       if (viewTab === 'pricelist') {
+        // Sahifadagi rasmlar ham tayyor bo'lsin: suratga aynan ular tushadi
+        await preloadContractImages(selectedContract, includeSeal);
         setIsPdfMode(true);
         setPdfIncludeSeal(includeSeal);
 
@@ -612,7 +618,7 @@ const Invoice = () => {
         viewTab,
         form,
         invoice,
-        selectedContract,
+        selectedContract: images?.contract ?? selectedContract,
         contracts,
         task,
         isSellerShipper,

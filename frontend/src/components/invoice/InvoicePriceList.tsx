@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Contract, InvoiceItem, InvoiceFormData } from './types';
-import { resolveUploadUrl } from './types';
+import { SecureImage } from '../common/SecureImage';
 import { formatDate, formatNumberFixed, formatUnitPrice } from './invoiceUtils';
 
 interface InvoicePriceListProps {
@@ -57,11 +57,10 @@ export const InvoicePriceList: React.FC<InvoicePriceListProps> = React.memo(({
         {/* Middle: Company Logo */}
         <div className="flex shrink-0 justify-center px-4">
           {contract?.companyLogoUrl && (
-            <img
-              src={resolveUploadUrl(contract.companyLogoUrl)}
+            <SecureImage
+              src={contract.companyLogoUrl}
               alt="Kompaniya logotipi"
               className="h-14 w-auto object-contain"
-              crossOrigin="anonymous"
             />
           )}
         </div>
@@ -172,23 +171,21 @@ export const InvoicePriceList: React.FC<InvoicePriceListProps> = React.memo(({
             <div className="flex flex-row items-center justify-center gap-3">
               {(contract.sellerSignatureUrl || contract.signatureUrl) && (!isPdfMode || pdfIncludeSeal) && (
                 <div>
-                  <img
-                    src={resolveUploadUrl(contract.sellerSignatureUrl || contract.signatureUrl)}
+                  <SecureImage
+                    src={contract.sellerSignatureUrl || contract.signatureUrl || ''}
                     alt="Imzo"
                     data-print-image="signature"
                     className="h-16 sm:h-[90px] w-auto object-contain"
-                    crossOrigin="anonymous"
                   />
                 </div>
               )}
               {(contract.sellerSealUrl || contract.sealUrl) && (!isPdfMode || pdfIncludeSeal) && (
                 <div>
-                  <img
-                    src={resolveUploadUrl(contract.sellerSealUrl || contract.sealUrl)}
+                  <SecureImage
+                    src={contract.sellerSealUrl || contract.sealUrl || ''}
                     alt="Muhr"
                     data-print-image="seal"
                     className="h-36 sm:h-[215px] w-auto object-contain"
-                    crossOrigin="anonymous"
                   />
                 </div>
               )}

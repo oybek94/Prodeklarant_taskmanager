@@ -2,6 +2,8 @@ import { DOCUMENT_ACCEPT } from '../../utils/uploadRules';
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
 import DateInput from '../DateInput';
+import { SecureFileButton } from '../common/SecureFileButton';
+import { SecureImage } from '../common/SecureImage';
 import ContractFieldHint from '../contracts/ContractFieldHint';
 import type { ContractFieldHintKey } from '../../constants/contractFieldHints';
 
@@ -92,7 +94,6 @@ interface ContractWorkspaceModalProps {
   setHasConsignee: (value: boolean) => void;
   saving: boolean;
   countries: readonly string[];
-  resolveUrl: (url?: string | null) => string;
   onSubmit: (e: React.FormEvent) => void;
   onClose: () => void;
   onUploadImage: (file: File, field: ContractImageField) => Promise<void>;
@@ -223,7 +224,6 @@ function ImageTile({
   tall,
   onUpload,
   onClear,
-  resolveUrl,
 }: {
   label: string;
   field: ContractImageField;
@@ -232,7 +232,6 @@ function ImageTile({
   tall?: boolean;
   onUpload: (file: File, field: ContractImageField) => Promise<void>;
   onClear: (field: ContractImageField) => void;
-  resolveUrl: (url?: string | null) => string;
 }) {
   const url = form[field];
   return (
@@ -243,22 +242,21 @@ function ImageTile({
       </div>
       {url ? (
         <div className="flex items-center gap-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 p-2">
-          <img
-            src={resolveUrl(url)}
+          <SecureImage
+            src={url}
             alt={label}
             className={`${tall ? 'h-16' : 'h-14'} w-auto max-w-[55%] rounded-lg bg-white object-contain border border-gray-200 dark:border-slate-700`}
           />
           <div className="ml-auto flex items-center">
-            <a
-              href={resolveUrl(url)}
-              target="_blank"
-              rel="noopener noreferrer"
+            <SecureFileButton
+              fileUrl={url}
+              fileName={url.split('/').pop() || label}
+              mode="download"
               className={ICON_BTN}
               title="Rasmni yuklab olish"
-              aria-label="Rasmni yuklab olish"
             >
               <Icon icon="solar:download-bold-duotone" className="w-5 h-5" />
-            </a>
+            </SecureFileButton>
             <button type="button" onClick={() => onClear(field)} className={ICON_BTN_DEL} title="O'chirish" aria-label="O'chirish">
               <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-5 h-5" />
             </button>
@@ -307,7 +305,6 @@ export default function ContractWorkspaceModal({
   setHasConsignee,
   saving,
   countries,
-  resolveUrl,
   onSubmit,
   onClose,
   onUploadImage,
@@ -805,8 +802,8 @@ export default function ContractWorkspaceModal({
                           />
                         </Field>
                         <div className="grid grid-cols-2 gap-3">
-                          <ImageTile label="Imzo" field="sellerSignatureUrl" hint="sellerSignatureUrl" form={form} onUpload={onUploadImage} onClear={clearImage} resolveUrl={resolveUrl} />
-                          <ImageTile label="Muhr" field="sellerSealUrl" hint="sellerSealUrl" form={form} onUpload={onUploadImage} onClear={clearImage} resolveUrl={resolveUrl} />
+                          <ImageTile label="Imzo" field="sellerSignatureUrl" hint="sellerSignatureUrl" form={form} onUpload={onUploadImage} onClear={clearImage} />
+                          <ImageTile label="Muhr" field="sellerSealUrl" hint="sellerSealUrl" form={form} onUpload={onUploadImage} onClear={clearImage} />
                         </div>
                       </div>
 
@@ -878,8 +875,8 @@ export default function ContractWorkspaceModal({
                           />
                         </Field>
                         <div className="grid grid-cols-2 gap-3">
-                          <ImageTile label="Imzo" field="buyerSignatureUrl" hint="buyerSignatureUrl" form={form} onUpload={onUploadImage} onClear={clearImage} resolveUrl={resolveUrl} />
-                          <ImageTile label="Muhr" field="buyerSealUrl" hint="buyerSealUrl" form={form} onUpload={onUploadImage} onClear={clearImage} resolveUrl={resolveUrl} />
+                          <ImageTile label="Imzo" field="buyerSignatureUrl" hint="buyerSignatureUrl" form={form} onUpload={onUploadImage} onClear={clearImage} />
+                          <ImageTile label="Muhr" field="buyerSealUrl" hint="buyerSealUrl" form={form} onUpload={onUploadImage} onClear={clearImage} />
                         </div>
                       </div>
 
@@ -997,8 +994,8 @@ export default function ContractWorkspaceModal({
                               placeholder="INN, MFO, bank, hisob raqam va h.k."
                             />
                           </Field>
-                          <ImageTile label="Imzo" field="consigneeSignatureUrl" hint="consigneeSignatureUrl" form={form} onUpload={onUploadImage} onClear={clearImage} resolveUrl={resolveUrl} />
-                          <ImageTile label="Muhr" field="consigneeSealUrl" hint="consigneeSealUrl" form={form} onUpload={onUploadImage} onClear={clearImage} resolveUrl={resolveUrl} />
+                          <ImageTile label="Imzo" field="consigneeSignatureUrl" hint="consigneeSignatureUrl" form={form} onUpload={onUploadImage} onClear={clearImage} />
+                          <ImageTile label="Muhr" field="consigneeSealUrl" hint="consigneeSealUrl" form={form} onUpload={onUploadImage} onClear={clearImage} />
                         </div>
                       )}
                     </div>
@@ -1190,7 +1187,7 @@ export default function ContractWorkspaceModal({
                 {step === 5 && (
                   <>
                     <div className={`${CARD} grid grid-cols-1 items-center gap-5 sm:grid-cols-[220px_1fr]`}>
-                      <ImageTile label="Logotip" field="companyLogoUrl" hint="companyLogoUrl" form={form} tall onUpload={onUploadImage} onClear={clearImage} resolveUrl={resolveUrl} />
+                      <ImageTile label="Logotip" field="companyLogoUrl" hint="companyLogoUrl" form={form} tall onUpload={onUploadImage} onClear={clearImage} />
                       <div>
                         <div className="text-[15px] font-bold text-gray-900 dark:text-gray-100">Kompaniya logotipi</div>
                         <div className="mt-1.5 text-[13.5px] leading-relaxed text-gray-600 dark:text-gray-400">
@@ -1219,12 +1216,12 @@ export default function ContractWorkspaceModal({
                           <span className="min-w-0 flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-100" title={file.name}>
                             {file.name}
                           </span>
-                          <a href={resolveUrl(file.fileUrl)} target="_blank" rel="noopener noreferrer" className={ICON_BTN} title="Ko'rish" aria-label="Ko'rish">
+                          <SecureFileButton fileUrl={file.fileUrl} fileName={file.name || 'document'} mode="view" className={ICON_BTN} title="Ko'rish">
                             <Icon icon="solar:eye-bold-duotone" className="h-5 w-5" />
-                          </a>
-                          <a href={resolveUrl(file.fileUrl)} download={file.name || 'document'} className={ICON_BTN} title="Ko'chirib olish" aria-label="Ko'chirib olish">
+                          </SecureFileButton>
+                          <SecureFileButton fileUrl={file.fileUrl} fileName={file.name || 'document'} mode="download" className={ICON_BTN} title="Ko'chirib olish">
                             <Icon icon="solar:download-bold-duotone" className="h-5 w-5" />
-                          </a>
+                          </SecureFileButton>
                           <button
                             type="button"
                             onClick={() => setForm((prev) => ({ ...prev, files: (prev.files || []).filter((_, i) => i !== index) }))}

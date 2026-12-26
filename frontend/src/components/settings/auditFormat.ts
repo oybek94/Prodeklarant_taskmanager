@@ -42,7 +42,7 @@ export const entityLabel = (entity: string): string => ENTITY_LABELS[entity] ?? 
 export const detailLines = (row: AuditRow): string[] => {
   const payload = record(row.payload);
   const detail = record(payload.detail);
-  const lines: string[] = [];
+  const lines: string[] = payload.detailLost ? ["Tafsilotni yozib bo'lmadi"] : [];
   if (detail.invoiceNumber) lines.push(`Invoys № ${str(detail.invoiceNumber)}`);
   if (detail.contractNumber) lines.push(`Shartnoma № ${str(detail.contractNumber)}`);
   if (detail.name) lines.push(str(detail.name));

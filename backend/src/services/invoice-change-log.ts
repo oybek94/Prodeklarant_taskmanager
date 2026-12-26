@@ -1,3 +1,4 @@
+import { storableText } from '../utils/storable-json';
 import { tashkentDateKey, tashkentParts } from '../utils/tashkent-time';
 
 /** `additionalInfo.changeLog` yozuvi. Faqat server yozadi — brauzerdan kelgani e'tiborga olinmaydi. */
@@ -121,7 +122,8 @@ const excerpt = (value: string, other: string): string => {
   let start = 0;
   while (start < value.length && value[start] === other[start]) start++;
   start = Math.max(0, Math.min(start - 40, value.length - MAX_VALUE_LENGTH));
-  return `${start > 0 ? '…' : ''}${value.slice(start, start + MAX_VALUE_LENGTH)}${start + MAX_VALUE_LENGTH < value.length ? '…' : ''}`;
+  // Kesish emoji o'rtasiga tushsa, invoys saqlanmay qolmasin
+  return `${start > 0 ? '…' : ''}${storableText(value.slice(start, start + MAX_VALUE_LENGTH))}${start + MAX_VALUE_LENGTH < value.length ? '…' : ''}`;
 };
 /** Bo'sh va 0 bir xil: og'irlik kiritilmasa bazada null, formada 0 */
 const amount = (value: unknown, scale: number): string => {
@@ -158,7 +160,7 @@ export function diffInvoice(prev: InvoiceSnapshot, next: InvoiceSnapshot): Invoi
   // "Jami summa" deb nomlab, haqiqiy maydon yozuviga aralashtira olmasin
   for (const key of Object.keys(nextInfo)) {
     if (key === 'changeLog' || nextInfo[key] === undefined) continue;
-    const label = Object.prototype.hasOwnProperty.call(INFO_LABELS, key) ? INFO_LABELS[key] : `Boshqa maydon: ${key.slice(0, MAX_LABEL_LENGTH)}`;
+    const label = Object.prototype.hasOwnProperty.call(INFO_LABELS, key) ? INFO_LABELS[key] : `Boshqa maydon: ${storableText(key.slice(0, MAX_LABEL_LENGTH))}`;
     compare(label, text(prevInfo[key]), text(nextInfo[key]));
   }
 

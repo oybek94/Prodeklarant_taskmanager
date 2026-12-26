@@ -48,6 +48,15 @@ describe('fayl yuklash jurnali', () => {
     expect(mocks.auditCreate.mock.calls[0][0].data).toMatchObject({ entity: 'DOCUMENT', entityId: 5, payload: { files: [{ name: 'Сертификат.pdf', size: 5 }] } });
   });
 
+  it('nomidagi NUL belgi yozuvni yo\'qotmaydi', async () => {
+    const body = ['--b', "Content-Disposition: form-data; name=\"files\"; filename*=utf-8''a%00.pdf", 'Content-Type: application/pdf', '', 'x', '--b--', ''].join('\r\n');
+    expect((await fetch(url, { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=b' }, body })).status).toBe(200);
+    await vi.waitFor(() => expect(mocks.auditCreate).toHaveBeenCalledTimes(1));
+    const saved = JSON.stringify(mocks.auditCreate.mock.calls[0][0].data.payload);
+    expect(saved).toContain('.pdf');
+    expect(saved).not.toContain('\\u0000');
+  });
+
   it("maydonlar bilan to'ldirilgan forma rad etiladi", async () => {
     expect((await upload(21)).status).toBe(400);
   });

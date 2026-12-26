@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
+import { storableJson } from '../utils/storable-json';
 
 const MAX_USER_AGENT_LENGTH = 300;
 
@@ -12,15 +13,26 @@ interface AuditEntry {
   payload?: Record<string, unknown>;
 }
 
-/** Jurnalga yozadi. Hech qachon xato tashlamaydi: jurnal nosozligi asosiy ishni to'xtatmasin. */
+const logFailure = (error: unknown): void => console.error('Audit log error:', error instanceof Error ? error.message : error);
+
+/**
+ * Jurnalga yozadi. Hech qachon xato tashlamaydi: jurnal nosozligi asosiy ishni to'xtatmasin.
+ * Tafsilot yozilmay qolsa ham hodisaning o'zi (kim, nima) qisqa yozuv bilan qoladi.
+ */
 export async function recordAudit({ userId, action, entity, entityId = null, payload = {} }: AuditEntry): Promise<void> {
+  const event = { userId, action, entity, entityId };
   try {
-    await prisma.auditLog.create({
-      // JSON orqali: undefined, Date va Decimal qiymatlar bazaga yoziladigan ko'rinishga keladi
-      data: { userId, action, entity, entityId, payload: JSON.parse(JSON.stringify(payload)) as Prisma.InputJsonObject },
-    });
+    await prisma.auditLog.create({ data: { ...event, payload: storableJson(payload) as Prisma.InputJsonObject } });
   } catch (error) {
-    console.error('Audit log error:', error instanceof Error ? error.message : error);
+    logFailure(error);
+    try {
+      const { method, ip } = payload;
+      await prisma.auditLog.create({
+        data: { ...event, payload: storableJson({ method, ip, detailLost: true }) as Prisma.InputJsonObject },
+      });
+    } catch (fallbackError) {
+      logFailure(fallbackError);
+    }
   }
 }
 

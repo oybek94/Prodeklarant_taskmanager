@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { budgetedFetch } from '../services/ai-budget';
 
 /**
  * Singleton OpenAI client instance
@@ -37,6 +38,8 @@ class OpenAIClient {
         apiKey: apiKey,
         // Timeout for API calls (120 seconds for exam generation)
         timeout: 120000,
+        // Kunlik chegara va hisob — har bir so'rovda
+        fetch: budgetedFetch,
       });
 
       // Log successful initialization (without exposing key)

@@ -5,6 +5,7 @@ import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { taskBranchParam } from '../middleware/branch-access';
 import { ValidationService } from '../services/validation.service';
+import { requireAiQuota } from '../services/ai-budget';
 import { DocumentVerificationService } from '../services/document-verification.service';
 
 const router = Router();
@@ -88,7 +89,7 @@ const rerunSchema = z.object({
  * Hujjat tekshiruvini qayta ishga tushirish (yangi AiCheck qatori yaratiladi,
  * tarix saqlanadi). Natija sinxron qaytariladi.
  */
-router.post('/:id/ai-checks/rerun', requireAuth(), async (req: AuthRequest, res) => {
+router.post('/:id/ai-checks/rerun', requireAuth(), requireAiQuota, async (req: AuthRequest, res) => {
   try {
     const taskId = parseInt(req.params.id);
     const user = req.user;

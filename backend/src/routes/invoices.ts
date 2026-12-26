@@ -1,3 +1,4 @@
+import { aiLimitError } from '../services/ai-budget';
 import { Router, Response } from 'express';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
@@ -1085,6 +1086,9 @@ router.post('/:id/translations-en', requireAuth(), async (req: AuthRequest, res:
     }
 
     if (Object.keys(missing).length > 0) {
+      // Aks holda translateRequisites xatoni yutib, "inglizcha" PDF ruscha matn bilan chiqardi
+      const limitError = aiLimitError(req);
+      if (limitError) return res.status(429).json({ error: limitError });
       const aiTranslated = await translateRequisites(missing);
       for (const [key, source] of Object.entries(missing)) {
         const translated = aiTranslated[key];

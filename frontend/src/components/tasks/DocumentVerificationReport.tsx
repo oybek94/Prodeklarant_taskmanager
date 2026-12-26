@@ -1,3 +1,5 @@
+import axios from 'axios';
+import toast from 'react-hot-toast';
 import React, { useState } from 'react';
 import { Icon } from '@iconify/react';
 import apiClient from '../../lib/api';
@@ -54,6 +56,8 @@ export const DocumentVerificationReport: React.FC<DocumentVerificationReportProp
       onRefresh?.();
     } catch (error) {
       console.error('AI tekshiruvni qayta ishga tushirishda xato:', error);
+      const message = axios.isAxiosError(error) && error.response?.status === 429 ? error.response.data?.error : null;
+      toast.error(typeof message === 'string' ? message : 'Qayta tekshirishda xatolik yuz berdi');
     } finally {
       setRerunning(false);
     }

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { z } from 'zod';
+import { requireAiQuota } from '../services/ai-budget';
 import { ExamAIService } from '../services/exam-ai.service';
 import { LessonProgressionService } from '../services/lesson-progression.service';
 
@@ -532,7 +533,7 @@ router.post('/stage/:stageId/init-manual-exam', requireAuth('ADMIN'), async (req
  * POST /api/exams/ai/generate-stage/:stageId
  * Start exam for a stage using manually-added questions (no AI generation)
  */
-router.post('/ai/generate-stage/:stageId', requireAuth(), async (req: AuthRequest, res) => {
+router.post('/ai/generate-stage/:stageId', requireAuth(), requireAiQuota, async (req: AuthRequest, res) => {
   try {
     const stageId = parseInt(req.params.stageId);
     const userId = req.user!.id;
@@ -717,7 +718,7 @@ router.post('/ai/generate-stage/:stageId', requireAuth(), async (req: AuthReques
  * POST /api/exams/ai/generate/:lessonId
  * Generate AI-powered exam for a lesson
  */
-router.post('/ai/generate/:lessonId', requireAuth(), async (req: AuthRequest, res) => {
+router.post('/ai/generate/:lessonId', requireAuth(), requireAiQuota, async (req: AuthRequest, res) => {
   if (!examAiEnabled()) {
     return res.status(503).json({ error: EXAM_AI_DISABLED_ERROR });
   }
@@ -818,7 +819,7 @@ router.post('/ai/generate/:lessonId', requireAuth(), async (req: AuthRequest, re
  * POST /api/exams/:id/attempt
  * Submit exam attempt with AI evaluation
  */
-router.post('/:id/attempt', requireAuth(), async (req: AuthRequest, res) => {
+router.post('/:id/attempt', requireAuth(), requireAiQuota, async (req: AuthRequest, res) => {
   if (!examAiEnabled()) {
     return res.status(503).json({ error: EXAM_AI_DISABLED_ERROR });
   }

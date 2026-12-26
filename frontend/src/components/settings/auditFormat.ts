@@ -17,11 +17,11 @@ export const ENTITY_LABELS: Record<string, string> = {
 const ACTION_LABELS: Record<string, string> = {
   CREATE: "Qo'shdi / bajardi", UPDATE: "O'zgartirdi", DELETE: "O'chirdi", ACCESS: "O'zgartirdi",
   DOWNLOAD: 'Ochdi / yuklab oldi', DOWNLOAD_BLOCKED: "Yuklab olish to'xtatildi (juda ko'p)", EXPORT: 'Excel hisobot oldi',
-  EMAIL_SENT: 'Xat yubordi', EMAIL_BLOCKED: "Xat yuborish to'xtatildi (kunlik chegara)", BACKUP_DOWNLOAD: 'Baza nusxasini yuklab oldi', BACKUP_RESTORE: 'Bazani zaxiradan tikladi',
+  EMAIL_SENT: 'Xat yubordi', EMAIL_BLOCKED: "Xat yuborish to'xtatildi (kunlik chegara)", AI_BLOCKED: "AI to'xtatildi (kunlik chegara)", BACKUP_DOWNLOAD: 'Baza nusxasini yuklab oldi', BACKUP_RESTORE: 'Bazani zaxiradan tikladi',
   LOGIN: 'Kirdi', LOGIN_DENIED: 'Kirish rad etildi', LOGOUT: 'Chiqdi', LOGOUT_ALL: 'Hamma qurilmadan chiqdi',
   SESSION_REUSED: "Eski sessiya qayta ishlatildi (o'g'irlangan bo'lishi mumkin)",
 };
-const ALERT_ACTIONS = new Set(['DELETE', 'BACKUP_DOWNLOAD', 'BACKUP_RESTORE', 'LOGIN_DENIED', 'SESSION_REUSED', 'DOWNLOAD_BLOCKED', 'EMAIL_BLOCKED']);
+const ALERT_ACTIONS = new Set(['DELETE', 'BACKUP_DOWNLOAD', 'BACKUP_RESTORE', 'LOGIN_DENIED', 'SESSION_REUSED', 'DOWNLOAD_BLOCKED', 'EMAIL_BLOCKED', 'AI_BLOCKED']);
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};

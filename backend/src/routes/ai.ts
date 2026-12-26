@@ -6,15 +6,17 @@ import { ST1Service } from '../services/st1.service';
 import { FitoService } from '../services/fito.service';
 import { CargoTextService } from '../services/cargo-text.service';
 import { compareInvoiceST1 } from '../ai/document.analyzer';
+import { requireAiQuota } from '../services/ai-budget';
 import { InvoiceExtraction, ST1Extraction, ComparisonResult } from '../ai/prompt.builder';
 
 const router = Router();
+router.use(requireAiQuota);
 
 /**
  * AI'ga yuboriladigan hujjat matni uzunligi chegarasi. Chegarasiz matn OpenAI xarajatini
  * cheksiz oshirishi mumkin edi; odatdagi invoys/ST-1 matni bir necha ming belgi.
  */
-export const MAX_AI_TEXT_LENGTH = 200_000;
+export const MAX_AI_TEXT_LENGTH = 50_000;
 
 // Validation schemas
 const analyzeInvoiceSchema = z.object({

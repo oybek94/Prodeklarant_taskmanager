@@ -17,6 +17,19 @@ const portalDevFallback = (): Plugin => ({
   },
 })
 
+// CSP bitta joyda (index.html) yoziladi. Prod'dan localhost olib tashlanadi; dev'da react-refresh
+// o'z inline skriptini qo'shgani uchun faqat o'sha yerda 'unsafe-inline' beriladi.
+const cspByMode = (): Plugin => ({
+  name: 'csp-by-mode',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html, ctx) =>
+      ctx.server
+        ? html.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
+        : html.replace(/ (?:http|ws):\/\/localhost:3001/g, ''),
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isPortal = mode === 'portal'
@@ -26,6 +39,7 @@ export default defineConfig(({ mode }) => {
   plugins: [
     tailwindcss(),
     react(),
+    cspByMode(),
     svgr({
       svgrOptions: {
         icon: true,

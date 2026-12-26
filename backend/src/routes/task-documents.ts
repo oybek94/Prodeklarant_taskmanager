@@ -4,6 +4,7 @@ import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { taskBranchParam } from '../middleware/branch-access';
 import { ValidationService } from '../services/validation.service';
+import { aiLimitError, runAsAiUser } from '../services/ai-budget';
 import { DocumentService } from '../services/document.service';
 import multer from 'multer';
 import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
@@ -227,6 +228,10 @@ router.post(
       const fileExtension = path.extname(originalNameDecoded).toLowerCase();
       const documentService = new DocumentService(prisma);
       
+      // Chegara tugasa hujjat saqlanib qoladi, faqat avtomatik o'qish va tekshiruv bajarilmaydi
+      const aiAllowed = !aiLimitError(req);
+      await runAsAiUser(req, async () => {
+      if (!aiAllowed) return;
       if (fileExtension === '.pdf') {
         await documentService.processPdfDocument(
           result.taskDocument.id,
@@ -238,13 +243,14 @@ router.post(
           req.file!.path
         );
       }
+      });
 
       // Hujjatni bazadagi invoys bilan avtomatik solishtirish (bloklamaydi, xatolari yutiladi)
       const { DocumentVerificationService } = await import(
         '../services/document-verification.service'
       );
-      void new DocumentVerificationService(prisma)
-        .verifyDocumentAgainstInvoice(result.taskDocument.id)
+      if (aiAllowed) void runAsAiUser(req, () => new DocumentVerificationService(prisma)
+        .verifyDocumentAgainstInvoice(result.taskDocument.id))
         .catch((err: unknown) => console.error('[DocVerify] error:', err));
 
       const { socketEmitter } = require('../services/socketEmitter');

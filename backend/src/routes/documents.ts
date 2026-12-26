@@ -1,3 +1,4 @@
+import { aiLimitError, runAsAiUser } from '../services/ai-budget';
 import express from 'express';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
@@ -251,7 +252,7 @@ router.post('/task/:taskId', requireAuth(), upload.array('files'), async (req: A
     // Javobdan keyin fonda: matn ajratish → bazadagi invoys bilan solishtirish.
     // Xatolar yutiladi — yuklash natijasiga ta'sir qilmaydi.
     if (verificationQueue.length > 0) {
-      void (async () => {
+      void runAsAiUser(req, async () => {
         try {
           const { DocumentService } = await import('../services/document.service');
           const { DocumentVerificationService } = await import(
@@ -260,6 +261,8 @@ router.post('/task/:taskId', requireAuth(), upload.array('files'), async (req: A
           const documentService = new DocumentService(prisma);
           const verificationService = new DocumentVerificationService(prisma);
           for (const item of verificationQueue) {
+            // Chegara tugasa hujjat saqlanib qoladi, faqat avtomatik tekshiruv bajarilmaydi
+            if (aiLimitError(req)) break;
             try {
               if (item.extension === '.pdf') {
                 await documentService.processPdfDocument(item.documentId, item.filePath);
@@ -274,7 +277,7 @@ router.post('/task/:taskId', requireAuth(), upload.array('files'), async (req: A
         } catch (err) {
           console.error('[DocVerify] Fon qayta ishlash xatosi:', err);
         }
-      })();
+      });
     }
   } catch (error) {
     console.error('Error uploading documents:', error);

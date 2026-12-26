@@ -49,6 +49,7 @@ import reportsRouter from './routes/reports';
 import qrRouter from './routes/qr';
 import stickerRouter from './routes/sticker';
 import { requireAuth, authenticateApi } from './middleware/auth';
+import { trackAiUser } from './services/ai-budget';
 import { MulterError } from 'multer';
 import { uploadLimitMessage } from './utils/upload-guard';
 import { refuseUploadsWhenDiskFull } from './services/disk-space';
@@ -187,6 +188,8 @@ app.use(parseRequestBody());
 app.use('/api', auditApi);
 // Disk 90% to'lganda fayl yuklash to'xtaydi: baza ham shu diskda (services/disk-space.ts)
 app.use('/api', refuseUploadsWhenDiskFull());
+// AI so'rovlari shu xodim hisobiga yozilsin. Tana o'qilgandan KEYIN turishi shart (kontekst yo'qoladi)
+app.use('/api', trackAiUser);
 
 app.use('/api/auth', authRouter);
 app.use('/api/portal', portalRouter);

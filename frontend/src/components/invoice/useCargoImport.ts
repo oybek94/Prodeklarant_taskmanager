@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
@@ -585,7 +586,8 @@ export const useCargoImport = ({
       setEdits({});
     } catch (error: unknown) {
       console.error(error);
-      toast.error('Matnni tahlil qilishda xatolik yuz berdi');
+      const limitMessage = axios.isAxiosError(error) && error.response?.status === 429 ? error.response.data?.error : null;
+      toast.error(typeof limitMessage === 'string' ? limitMessage : 'Matnni tahlil qilishda xatolik yuz berdi');
     } finally {
       setLoading(false);
     }

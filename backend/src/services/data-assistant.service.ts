@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import OpenAIClient from '../ai/openai.client';
 import { Client } from 'pg';
 import { z } from 'zod';
 import { assistantModel, samplingParams } from '../ai/models';
@@ -84,16 +84,6 @@ export async function runReadOnlyQuery(query: string): Promise<QueryResult> {
   }
 }
 
-let openai: OpenAI | null = null;
-function getOpenAI() {
-  if (!openai) {
-    openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-  }
-  return openai;
-}
-
 // AI tushunishi uchun bazaning qisqartirilgan sxemasi (System Prompt uchun)
 const DATABASE_SCHEMA = `
 Siz Prodeklarant biznes tizimining ma'lumotlar tahlilchisisiz.
@@ -153,7 +143,7 @@ export class DataAssistantService {
     try {
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const isLastRound = round === MAX_ROUNDS - 1;
-        const response = await getOpenAI().chat.completions.create({
+        const response = await OpenAIClient.getClient().chat.completions.create({
           model: assistantModel(),
           messages: messages,
           ...samplingParams(assistantModel(), round === 0 ? 0 : 0.2),

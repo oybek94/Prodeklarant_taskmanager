@@ -30,11 +30,11 @@ interface Usage { sentAt: number[]; blockedAt: number }
 const usageByUser = new Map<number, Usage>();
 export const resetEmailUsage = (): void => usageByUser.clear();
 
-const alertText = (title: string, req: AuthRequest, lines: string[]): string =>
+export const alertText = (title: string, req: AuthRequest | undefined, lines: string[]): string =>
   [
     title,
-    `👤 ${(req.user?.name ?? '-').slice(0, 100)} (id: ${req.user?.id ?? '-'})`,
-    `🌐 IP: ${req.ip ?? '-'}`,
+    `👤 ${(req?.user?.name ?? '-').slice(0, 100)} (id: ${req?.user?.id ?? '-'})`,
+    `🌐 IP: ${req?.ip ?? '-'}`,
     `📅 ${new Date().toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent' })}`,
     ...lines,
     '',

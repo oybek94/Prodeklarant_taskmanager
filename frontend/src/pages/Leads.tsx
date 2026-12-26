@@ -5,6 +5,7 @@ import apiClient from '../lib/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsMobile } from '../utils/useIsMobile';
+import LeadMobileList, { type LeadRow } from '../components/leads/LeadMobileList';
 
 const formatPhoneForCall = (phone: string | null) => {
     if (!phone) return '';
@@ -65,15 +66,33 @@ interface User { id: number; name: string; role: string; }
 
 const STAGES: { key: LeadStage | 'ALL'; label: string; color: string; dot: string }[] = [
     { key: 'ALL', label: 'Barchasi', color: 'bg-slate-100 text-slate-700', dot: 'bg-slate-400' },
-    { key: 'COLD', label: 'Yangi', color: 'bg-blue-50 text-blue-700', dot: 'bg-blue-400' },
-    { key: 'IN_PROGRESS', label: 'Aloqada', color: 'bg-amber-50 text-amber-700', dot: 'bg-amber-400' },
-    { key: 'MEETING', label: 'Uchrashuv', color: 'bg-violet-50 text-violet-700', dot: 'bg-violet-500' },
-    { key: 'FOLLOW_UP', label: "O'ylanyapti", color: 'bg-orange-50 text-orange-700', dot: 'bg-orange-400' },
-    { key: 'CLOSED_WON', label: 'Mijoz', color: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
-    { key: 'CLOSED_LOST', label: 'Rad etdi', color: 'bg-red-50 text-red-700', dot: 'bg-red-400' },
-    { key: 'WRONG_NUMBER', label: "Raqam xato", color: 'bg-rose-50 text-rose-700', dot: 'bg-rose-400' },
-    { key: 'UNREACHABLE', label: "O'chiq / Ko'tarmadi", color: 'bg-yellow-50 text-yellow-700', dot: 'bg-yellow-400' },
+    { key: 'COLD', label: 'Yangi', color: 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300', dot: 'bg-blue-400' },
+    { key: 'IN_PROGRESS', label: 'Aloqada', color: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', dot: 'bg-amber-400' },
+    { key: 'MEETING', label: 'Uchrashuv', color: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', dot: 'bg-violet-500' },
+    { key: 'FOLLOW_UP', label: "O'ylanyapti", color: 'bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300', dot: 'bg-orange-400' },
+    { key: 'CLOSED_WON', label: 'Mijoz', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', dot: 'bg-emerald-500' },
+    { key: 'CLOSED_LOST', label: 'Rad etdi', color: 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300', dot: 'bg-red-400' },
+    { key: 'WRONG_NUMBER', label: "Raqam xato", color: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', dot: 'bg-rose-400' },
+    { key: 'UNREACHABLE', label: "O'chiq / Ko'tarmadi", color: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300', dot: 'bg-yellow-400' },
 ];
+
+/** Tablar: bosqichlar va "Bugun qo'ng'iroq" (bugungi hamda kechikkan qo'ng'iroqlar) */
+type LeadTab = LeadStage | 'ALL' | 'DUE';
+const TABS: { key: LeadTab; label: string }[] = [
+    { key: 'ALL', label: 'Barchasi' },
+    { key: 'DUE', label: "Bugun qo'ng'iroq" },
+    ...STAGES.filter((s) => s.key !== 'ALL'),
+];
+const DUE_PREVIEW = 5;
+const FINISHED_STAGES: LeadStage[] = ['CLOSED_WON', 'CLOSED_LOST', 'WRONG_NUMBER'];
+
+const toRow = (lead: Lead): LeadRow => ({
+    ...lead,
+    stageLabel: STAGES.find((s) => s.key === lead.stage)?.label ?? lead.stage,
+    finished: FINISHED_STAGES.includes(lead.stage),
+    note: lead.activities?.[0]?.note ?? null,
+    shipments: lead.stage === 'CLOSED_WON' ? lead.invoicesCount ?? null : null,
+});
 
 function StageBadge({ stage }: { stage: LeadStage }) {
     const s = STAGES.find((x) => x.key === stage) ?? STAGES[0];
@@ -224,7 +243,7 @@ export default function Leads() {
     const [page, setPage] = useState<number>(() => Number(sessionStorage.getItem('leads_page')) || 1);
     const [limit, setLimit] = useState<number>(() => Number(sessionStorage.getItem('leads_limit')) || 25);
     const [loading, setLoading] = useState(true);
-    const [activeStage, setActiveStage] = useState<LeadStage | 'ALL'>(() => (sessionStorage.getItem('leads_stage') as LeadStage | 'ALL') || 'ALL');
+    const [activeStage, setActiveStage] = useState<LeadTab>(() => (sessionStorage.getItem('leads_stage') as LeadTab) || 'ALL');
     const [search, setSearch] = useState<string>(() => sessionStorage.getItem('leads_search') || '');
     const [debouncedSearch, setDebouncedSearch] = useState<string>(() => sessionStorage.getItem('leads_search') || '');
     const [filterSeller, setFilterSeller] = useState<string>(() => sessionStorage.getItem('leads_seller') || '');
@@ -241,13 +260,21 @@ export default function Leads() {
     const searchTimerRef = useRef<any>(null);
     const isInitialMount = useRef(true);
     const [importing, setImporting] = useState(false);
+    const [due, setDue] = useState<{ leads: Lead[]; total: number }>({ leads: [], total: 0 });
+    const [selecting, setSelecting] = useState(false);
+    const [showFilters, setShowFilters] = useState(false);
+    const requestRef = useRef(0);
+    // Telefonda "Barchasi": bugungi qo'ng'iroqlar tepada alohida, qolganlari pastda
+    const split = isMobile && activeStage === 'ALL';
 
     const fetchLeads = async () => {
+        const request = ++requestRef.current;
         setLoading(true);
         setSelectedLeads([]);
         try {
             const params: any = {};
-            if (activeStage !== 'ALL') params.stage = activeStage;
+            if (activeStage === 'DUE') params.reminder = 'due';
+            else if (activeStage !== 'ALL') params.stage = activeStage;
             if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
             if (filterSeller) params.assignedToId = filterSeller;
             if (filterRegion.trim()) params.region = filterRegion.trim();
@@ -257,10 +284,20 @@ export default function Leads() {
             if (filterPartners.trim()) params.partners = filterPartners.trim();
             params.page = page;
             params.limit = limit;
-            params.sortField = sortField;
-            params.sortOrder = sortOrder;
+            // Qo'ng'iroqlar ro'yxatida ustun tanlanmagan bo'lsa eng yaqin sanasi tepada
+            const byCall = activeStage === 'DUE' && sortField === 'updatedAt';
+            params.sortField = byCall ? 'nextCallAt' : sortField;
+            params.sortOrder = byCall ? 'desc' : sortOrder;
+            if (split) params.reminder = 'rest';
 
-            const { data } = await apiClient.get('/leads', { params });
+            const [{ data }, dueResponse] = await Promise.all([
+                apiClient.get('/leads', { params }),
+                split && page === 1
+                    ? apiClient.get('/leads', { params: { ...params, reminder: 'due', limit: DUE_PREVIEW, sortField: 'nextCallAt', sortOrder: 'desc' } })
+                    : null,
+            ]);
+            if (request !== requestRef.current) return;
+            setDue({ leads: dueResponse?.data?.data ?? [], total: dueResponse?.data?.total ?? 0 });
             if (data && data.data) {
                 setLeads(data.data);
                 setTotal(data.total);
@@ -269,9 +306,9 @@ export default function Leads() {
                 setTotal(Array.isArray(data) ? data.length : 0);
             }
         } catch {
-            toast.error("Lidlarni yuklashda xatolik");
+            if (request === requestRef.current) toast.error("Lidlarni yuklashda xatolik");
         } finally {
-            setLoading(false);
+            if (request === requestRef.current) setLoading(false);
         }
     };
 
@@ -311,7 +348,7 @@ export default function Leads() {
 
     useEffect(() => {
         fetchLeads();
-    }, [activeStage, debouncedSearch, filterSeller, filterRegion, filterType, filterVolume, filterCountry, filterPartners, page, limit, sortField, sortOrder]);
+    }, [activeStage, debouncedSearch, filterSeller, filterRegion, filterType, filterVolume, filterCountry, filterPartners, page, limit, sortField, sortOrder, split]);
 
     const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.checked) {
@@ -335,6 +372,7 @@ export default function Leads() {
             await apiClient.post('/leads/bulk-delete', { ids: selectedLeads });
             toast.success("Tanlangan lidlar o'chirildi");
             setSelectedLeads([]);
+            setSelecting(false);
             fetchLeads();
         } catch (err: any) {
             toast.error(err.response?.data?.error || "Xatolik yuz berdi");
@@ -382,7 +420,7 @@ export default function Leads() {
     };
 
     // Handle stage tab change
-    const handleStageChange = (s: LeadStage | 'ALL') => {
+    const handleStageChange = (s: LeadTab) => {
         setActiveStage(s);
     };
 
@@ -422,127 +460,137 @@ export default function Leads() {
         "Qashqadaryo", "Qoraqalpog'iston", "Samarqand", "Sirdaryo", "Surxondaryo", "Toshkent"
     ];
 
-    const stageCounts = STAGES.reduce((acc, s) => {
-        acc[s.key] = leads.length; // Note: This will show current filtered count on all tabs
-        return acc;
-    }, {} as Record<string, number>);
+    const activeFilters = [filterRegion, filterVolume, filterCountry, filterPartners].filter(Boolean).length;
+    const pageCount = Math.max(1, Math.ceil(total / limit));
+    const field = 'w-full h-11 px-3 text-base md:text-sm rounded-xl border border-[#D5D9E0] dark:border-gray-700 bg-white dark:bg-gray-800 text-[#151A22] dark:text-gray-100 placeholder:text-[#5B6472] dark:placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#004E98]/30';
+    const secondary = 'inline-flex items-center justify-center gap-2 h-11 px-4 text-sm font-semibold rounded-xl border border-[#D5D9E0] dark:border-gray-700 bg-white dark:bg-gray-800 text-[#151A22] dark:text-gray-100 hover:bg-[#F4F6F9] dark:hover:bg-gray-700 transition-colors disabled:opacity-50';
+    const muted = 'text-[#5B6472] dark:text-gray-400';
+    const importButton = (
+        <button type="button" onClick={() => importRef.current?.click()} disabled={importing} className={secondary}>
+            <Icon icon={importing ? 'solar:refresh-bold-duotone' : 'solar:upload-bold-duotone'} className={`w-4 h-4 ${importing ? 'animate-spin' : ''}`} />
+            Excel'dan import
+        </button>
+    );
+    const mobileList = (items: Lead[]) => (
+        <LeadMobileList rows={items.map(toRow)} selected={selecting ? selectedLeads : null} onSelect={handleSelectLead} onOpen={(id) => navigate(`/leads/${id}`)} dial={formatPhoneForCall} />
+    );
 
     return (
-        <div className={`space-y-5 ${isMobile ? 'pb-32' : ''}`}>
-            <div className="flex items-end justify-between gap-4 flex-wrap pb-2 border-b border-gray-100 dark:border-gray-800">
-                <div>
-                    <h1 className="text-xl font-bold text-gray-900 dark:text-white">Lidlar bazasi</h1>
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Potensial eksportyor mijozlar</p>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                    <input ref={importRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={handleImport} />
-                    {selectedLeads.length > 0 && (
-                        <button
-                            onClick={handleBulkDelete}
-                            className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-all shadow-sm active:scale-95"
-                        >
-                            <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-3.5 h-3.5" />
+        <div className={`flex flex-col gap-4 text-[#151A22] dark:text-gray-100 ${isMobile ? 'pb-10' : ''}`}>
+            <input ref={importRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={handleImport} />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="m-0 text-[26px] leading-8 font-bold tracking-tight">Lidlar</h1>
+                <div className="flex items-center gap-2">
+                    {!isMobile && selectedLeads.length > 0 && (
+                        <button type="button" onClick={handleBulkDelete} className={`${secondary} text-[#B42318] dark:text-red-400`}>
+                            <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-4 h-4" />
                             {selectedLeads.length} tani o'chirish
                         </button>
                     )}
-                    <button
-                        onClick={() => importRef.current?.click()}
-                        disabled={importing}
-                        className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-all disabled:opacity-50"
-                    >
-                        {importing ? <Icon icon="solar:refresh-bold-duotone" className="w-3.5 h-3.5 animate-spin" /> : <Icon icon="solar:upload-bold-duotone" className="w-3.5 h-3.5" />}
-                        Import
-                    </button>
-                    <button
-                        onClick={() => setShowModal(true)}
-                        className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all shadow-sm active:scale-95"
-                    >
-                        <Icon icon="solar:add-circle-bold-duotone" className="w-3.5 h-3.5" />
+                    {!isMobile && importButton}
+                    <button type="button" onClick={() => setShowModal(true)} className="inline-flex items-center gap-1.5 h-11 pl-3 pr-4 text-[15px] font-semibold rounded-xl text-[#FFFFFF] bg-[#004E98] hover:bg-[#004485] dark:bg-[#1D6DBB] dark:hover:bg-[#2A7BCB] transition-colors">
+                        <Icon icon="solar:add-circle-bold-duotone" className="w-5 h-5" />
                         Yangi lid
                     </button>
                 </div>
             </div>
 
-            {/* Filters & Search */}
-            <div className="flex flex-col md:flex-row gap-3 items-center">
-                <div className="relative flex-1 group w-full">
-                    <Icon icon="solar:magnifer-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
-                    <input
-                        type="text"
-                        placeholder="Firma, STIR, telefon yoki o'zim qidirgan ma'lumot..."
-                        value={search}
-                        onChange={(e) => handleSearchInput(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 text-sm border-transparent bg-gray-100/50 dark:bg-gray-800/50 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white dark:focus:bg-gray-800 transition-all border border-gray-50 dark:border-gray-700/50"
-                    />
+            <div className="flex flex-col md:flex-row gap-2.5">
+                <div className="flex flex-1 gap-2.5">
+                    <div className="relative flex-1 min-w-0">
+                        <Icon icon="solar:magnifer-bold-duotone" className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 ${muted}`} />
+                        <input type="search" aria-label="Lid qidirish" placeholder="Firma, STIR yoki telefon" value={search} onChange={(e) => handleSearchInput(e.target.value)} className={`${field} pl-10`} />
+                    </div>
+                    {isMobile && (
+                        <button type="button" aria-expanded={showFilters} aria-label={activeFilters > 0 ? `Filtrlar: ${activeFilters} ta tanlangan` : 'Filtrlar'} onClick={() => setShowFilters((v) => !v)} className={`${secondary} relative w-11 px-0 shrink-0 ${showFilters ? 'bg-[#EAF1F9] dark:bg-gray-700' : ''}`}>
+                            <Icon icon="solar:tuning-bold-duotone" className="w-6 h-6" />
+                            {activeFilters > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-[#004E98] dark:bg-[#1D6DBB] text-[#FFFFFF] text-xs font-bold flex items-center justify-center">{activeFilters}</span>}
+                        </button>
+                    )}
                 </div>
-                <div className="w-full md:w-48">
-                    <select
-                        value={filterRegion}
-                        onChange={(e) => handleRegionChange(e.target.value)}
-                        className="w-full px-4 py-2 text-sm border-transparent bg-gray-100/50 dark:bg-gray-800/50 rounded-xl text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all cursor-pointer border border-gray-50 dark:border-gray-700/50"
-                    >
-                        <option value="">Barchasi (Viloyat)</option>
-                        {regions.map(r => <option key={r} value={r}>{r}</option>)}
-                    </select>
-                </div>
-                <div className="w-full md:w-44">
-                    <select
-                        value={filterVolume}
-                        onChange={(e) => handleVolumeChange(e.target.value)}
-                        className="w-full px-4 py-2 text-sm border-transparent bg-gray-100/50 dark:bg-gray-800/50 rounded-xl text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all cursor-pointer border border-gray-50 dark:border-gray-700/50"
-                    >
-                        <option value="">Barchasi (Hajm)</option>
-                        <option value="low">Past (&lt;10)</option>
-                        <option value="medium">O'rta (10-30)</option>
-                        <option value="high">Yuqori (&gt;30)</option>
-                    </select>
-                </div>
-                <div className="w-full md:w-36">
-                    <input
-                        type="text"
-                        placeholder="Export davlati..."
-                        value={filterCountry}
-                        onChange={(e) => setFilterCountry(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border-transparent bg-gray-100/50 dark:bg-gray-800/50 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all border border-gray-50 dark:border-gray-700/50"
-                    />
-                </div>
-                <div className="w-full md:w-36">
-                    <input
-                        type="text"
-                        placeholder="Xamkorlar..."
-                        value={filterPartners}
-                        onChange={(e) => setFilterPartners(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border-transparent bg-gray-100/50 dark:bg-gray-800/50 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all border border-gray-50 dark:border-gray-700/50"
-                    />
-                </div>
-                {(search || filterRegion || filterVolume || filterCountry || filterPartners) && (
-                    <button
-                        onClick={clearFilters}
-                        className="px-3 py-2 text-xs font-medium text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                        <Icon icon="solar:close-circle-bold-duotone" className="w-3.5 h-3.5" />
-                        Tozalash
-                    </button>
+                {(!isMobile || showFilters) && (
+                    <div className="grid grid-cols-2 md:flex gap-2.5">
+                        <select aria-label="Viloyat" value={filterRegion} onChange={(e) => handleRegionChange(e.target.value)} className={`${field} md:w-40`}>
+                            <option value="">Viloyat</option>
+                            {regions.map(r => <option key={r} value={r}>{r}</option>)}
+                        </select>
+                        <select aria-label="Eksport hajmi" value={filterVolume} onChange={(e) => handleVolumeChange(e.target.value)} className={`${field} md:w-40`}>
+                            <option value="">Eksport hajmi</option>
+                            <option value="low">Past (&lt;10)</option>
+                            <option value="medium">O'rta (10-30)</option>
+                            <option value="high">Yuqori (&gt;30)</option>
+                        </select>
+                        <input type="text" aria-label="Eksport davlati" placeholder="Eksport davlati" value={filterCountry} onChange={(e) => setFilterCountry(e.target.value)} className={`${field} md:w-36`} />
+                        <input type="text" aria-label="Hamkorlar" placeholder="Hamkorlar" value={filterPartners} onChange={(e) => setFilterPartners(e.target.value)} className={`${field} md:w-32`} />
+                        {(search || activeFilters > 0) && <button type="button" onClick={clearFilters} className={secondary}>Tozalash</button>}
+                        {isMobile && importButton}
+                    </div>
                 )}
             </div>
 
-            {/* Stage Tabs */}
-            <div className="flex gap-2 flex-wrap">
-                {STAGES.map((s) => (
+            <div className="flex gap-2 -mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto md:flex-wrap hide-scrollbar shrink-0">
+                {TABS.map((tab) => (
                     <button
-                        key={s.key}
-                        onClick={() => handleStageChange(s.key as LeadStage | 'ALL')}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all border ${activeStage === s.key
-                            ? 'border-blue-200 bg-blue-600 text-white shadow-sm'
-                            : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        key={tab.key}
+                        type="button"
+                        aria-pressed={activeStage === tab.key}
+                        onClick={() => handleStageChange(tab.key)}
+                        className={`h-11 md:h-10 px-3.5 shrink-0 whitespace-nowrap rounded-xl text-sm font-semibold border transition-colors ${activeStage === tab.key
+                            ? 'border-[#004E98] bg-[#004E98] text-[#FFFFFF] dark:border-[#1D6DBB] dark:bg-[#1D6DBB]'
+                            : 'border-[#D5D9E0] dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-[#F4F6F9] dark:hover:bg-gray-700'
                             }`}
                     >
-                        {s.label}
+                        {tab.label}
                     </button>
                 ))}
             </div>
 
-            {/* Table or Cards */}
+            {isMobile ? (
+                loading ? (
+                    <div role="status" aria-label="Yuklanmoqda" className="flex justify-center py-16"><Icon icon="solar:refresh-bold-duotone" className={`w-7 h-7 animate-spin ${muted}`} /></div>
+                ) : leads.length === 0 && due.leads.length === 0 ? (
+                    <p className={`py-14 text-center text-[15px] ${muted}`}>{activeStage === 'DUE' ? "Bugun qo'ng'iroq qilinadigan lid yo'q" : 'Lidlar topilmadi'}</p>
+                ) : (
+                    <>
+                        {due.leads.length > 0 && (
+                            <section className="flex flex-col gap-2.5">
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <h2 className="m-0 text-[15px] font-bold">Bugun qo'ng'iroq qilish kerak</h2>
+                                    <span className={`text-[13px] ${muted}`}>{due.total} ta</span>
+                                </div>
+                                {mobileList(due.leads)}
+                                {due.total > due.leads.length && <button type="button" onClick={() => handleStageChange('DUE')} className={secondary}>Hammasini ko'rish ({due.total})</button>}
+                            </section>
+                        )}
+                        {leads.length > 0 && (
+                            <section className="flex flex-col gap-2.5">
+                                <div className="flex items-center justify-between gap-3">
+                                    <h2 className="m-0 text-[15px] font-bold">{due.leads.length > 0 ? 'Qolgan lidlar' : TABS.find((tab) => tab.key === activeStage)?.label} <span className={`text-[13px] font-normal ${muted}`}>{total} ta</span></h2>
+                                    <div className="flex items-center gap-3">
+                                        {selecting && selectedLeads.length > 0 && (
+                                            <button type="button" onClick={handleBulkDelete} className="h-11 text-sm font-semibold text-[#B42318] dark:text-red-400">O'chirish ({selectedLeads.length})</button>
+                                        )}
+                                        <button type="button" onClick={() => { setSelecting((v) => !v); setSelectedLeads([]); }} className="h-11 text-sm font-semibold text-[#004E98] dark:text-[#A9CEF5]">{selecting ? 'Bekor qilish' : 'Tanlash'}</button>
+                                    </div>
+                                </div>
+                                {mobileList(leads)}
+                            </section>
+                        )}
+                        {pageCount > 1 && (
+                            <div className="flex items-center justify-between gap-3">
+                                <span className={`text-[13px] ${muted}`}>{Math.min(total, (page - 1) * limit + 1)}–{Math.min(total, page * limit)} / {total}</span>
+                                <div className="flex gap-1.5">
+                                    <button type="button" aria-label="Oldingi sahifa" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))} className={`${secondary} w-11 px-0`}><Icon icon="solar:alt-arrow-left-bold-duotone" className="w-5 h-5" /></button>
+                                    <select aria-label="Sahifa" value={page} onChange={(e) => setPage(Number(e.target.value))} className={`${secondary} px-3`}>
+                                        {Array.from({ length: pageCount }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1} / {pageCount}</option>)}
+                                    </select>
+                                    <button type="button" aria-label="Keyingi sahifa" disabled={page >= pageCount} onClick={() => setPage(p => p + 1)} className={`${secondary} w-11 px-0`}><Icon icon="solar:alt-arrow-right-bold-duotone" className="w-5 h-5" /></button>
+                                </div>
+                            </div>
+                        )}
+                    </>
+                )
+            ) : (
             <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
                 {loading ? (
                     <div className="flex items-center justify-center py-16">
@@ -556,107 +604,6 @@ export default function Leads() {
                     </div>
                 ) : (
                     <>
-                        {isMobile ? (
-                            <div className="flex flex-col gap-3 p-3 bg-slate-50/50 dark:bg-slate-900/20">
-                        {leads.map((lead) => {
-                            const isOverdue = lead.nextCallAt && new Date(lead.nextCallAt) < new Date() &&
-                                lead.stage !== 'CLOSED_WON' && lead.stage !== 'CLOSED_LOST';
-                            const vol = Number(lead.estimatedExportVolume);
-                            const isNumeric = !isNaN(vol);
-
-                            return (
-                                <div
-                                    key={lead.id}
-                                    onClick={(e) => {
-                                        if ((e.target as HTMLElement).closest('a')) return;
-                                        if ((e.target as HTMLElement).closest('input[type="checkbox"]')) return;
-                                        navigate(`/leads/${lead.id}`);
-                                    }}
-                                    className="group relative bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200/80 dark:border-gray-700/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 transition-all active:scale-[0.98] cursor-pointer"
-                                >
-                                    <div className="absolute top-4 left-3 z-10" onClick={(e) => e.stopPropagation()}>
-                                        <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 bg-gray-50 dark:bg-gray-800 cursor-pointer shadow-sm"
-                                            checked={selectedLeads.includes(lead.id)}
-                                            onChange={(e) => handleSelectLead(lead.id, e.target.checked)}
-                                        />
-                                    </div>
-                                    <div className="flex justify-between items-start mb-3 pl-6">
-                                        <div className="flex-1 min-w-0 pr-2">
-                                            <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 leading-tight mb-1">
-                                                {lead.companyName}
-                                            </h3>
-                                            <div className="flex flex-col gap-1">
-                                                <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                                                    <Icon icon="solar:user-bold-duotone" className="w-3.5 h-3.5 text-gray-400" />
-                                                    <span className="font-medium truncate">{lead.contactPerson || '-'}</span>
-                                                </div>
-                                                {lead.phone ? (
-                                                    <a 
-                                                        href={`tel:${formatPhoneForCall(lead.phone)}`}
-                                                        target="_top"
-                                                        rel="noopener noreferrer"
-                                                        className="flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors bg-indigo-50 dark:bg-indigo-900/20 px-2 py-1.5 rounded-md w-fit active:bg-indigo-100 dark:active:bg-indigo-900/40"
-                                                    >
-                                                        <Icon icon="solar:phone-bold-duotone" className="w-3.5 h-3.5 opacity-70" />
-                                                        <span className="font-bold">{lead.phone}</span>
-                                                    </a>
-                                                ) : (
-                                                    <div className="flex items-center gap-1.5 text-xs text-gray-400 px-2 py-1.5">
-                                                        <Icon icon="solar:phone-bold-duotone" className="w-3.5 h-3.5 opacity-70" />
-                                                        <span className="font-bold">-</span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="flex flex-col items-end gap-2">
-                                            <StageBadge stage={lead.stage} />
-                                            {lead.nextCallAt && (
-                                                <div className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${isOverdue ? 'bg-red-50 text-red-600 border-red-100' : 'bg-indigo-50 text-indigo-600 border-indigo-100 dark:bg-indigo-900/20 dark:text-indigo-400 dark:border-indigo-800'}`}>
-                                                    <Icon icon={isOverdue ? "solar:incoming-call-bold-duotone" : "solar:clock-circle-bold-duotone"} className="w-3 h-3" />
-                                                    {formatDate(lead.nextCallAt)}
-                                                </div>
-                                            )}
-                                            {activeStage === 'CLOSED_WON' && lead.invoicesCount !== undefined && (
-                                                <div className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md border bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-                                                    Yuklar: {lead.invoicesCount}ta
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {lead.activities?.[0] && (
-                                        <div className="bg-gray-50 dark:bg-gray-900/50 rounded-xl p-2.5 border border-gray-100 dark:border-gray-700/50">
-                                            <div className="flex items-center justify-between mb-1">
-                                                <p className="text-[10px] text-gray-400 dark:text-gray-500 flex items-center gap-1 font-bold tracking-wider uppercase">
-                                                    <Icon icon="solar:chat-square-bold-duotone" className="w-3 h-3" />
-                                                    Oxirgi izoh
-                                                </p>
-                                                <p className="text-[9px] text-gray-400">
-                                                    {formatDate(lead.activities[0].createdAt)}
-                                                </p>
-                                            </div>
-                                            <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2 leading-relaxed italic">
-                                                "{lead.activities[0].note || lead.activities[0].type}"
-                                            </p>
-                                        </div>
-                                    )}
-
-                                    <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100 dark:border-gray-700/50">
-                                        <span className="text-[10px] text-gray-400 dark:text-gray-500 font-medium font-outfit">
-                                            Ko'shilgan: {formatDate(lead.createdAt)}
-                                        </span>
-                                        <div className="flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider group-hover:translate-x-1 transition-transform">
-                                            Batafsil
-                                            <Icon icon="solar:arrow-right-bold-duotone" className="w-3.5 h-3.5" />
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full">
                             <thead>
@@ -813,64 +760,11 @@ export default function Leads() {
                                 })}
                             </tbody>
                         </table>
-                            </div>
-                        )}
+                    </div>
                         
                         {/* Pagination */}
                         <div className="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700">
-                            <div className="flex flex-1 items-center justify-between sm:hidden w-full">
-                                <button
-                                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                                    disabled={page === 1}
-                                    className="relative inline-flex items-center p-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
-                                >
-                                    <Icon icon="solar:alt-arrow-left-bold-duotone" className="h-5 w-5" />
-                                </button>
-                                
-                                <div className="flex items-center gap-1.5 overflow-x-auto px-2 scrollbar-hide">
-                                    {[...Array(Math.ceil(total / limit))].map((_, i) => {
-                                        const p = i + 1;
-                                        if (
-                                            p === 1 || 
-                                            p === Math.ceil(total / limit) || 
-                                            (p >= page - 1 && p <= page + 1)
-                                        ) {
-                                            return (
-                                                <button
-                                                    key={p}
-                                                    onClick={() => setPage(p)}
-                                                    className={`relative inline-flex items-center justify-center w-8 h-8 rounded-md border text-sm font-medium transition-colors shrink-0 ${
-                                                        page === p 
-                                                            ? 'z-10 bg-blue-600 border-blue-600 text-white shadow-sm' 
-                                                            : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
-                                                    }`}
-                                                >
-                                                    {p}
-                                                </button>
-                                            );
-                                        } else if (
-                                            (p === 2 && page > 3) || 
-                                            (p === Math.ceil(total / limit) - 1 && page < Math.ceil(total / limit) - 2)
-                                        ) {
-                                            return (
-                                                <span key={p} className="relative inline-flex items-center justify-center w-6 h-8 text-sm text-gray-500 dark:text-gray-400 shrink-0">
-                                                    ...
-                                                </span>
-                                            );
-                                        }
-                                        return null;
-                                    })}
-                                </div>
-
-                                <button
-                                    onClick={() => setPage(p => p + 1)}
-                                    disabled={page * limit >= total}
-                                    className="relative inline-flex items-center p-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
-                                >
-                                    <Icon icon="solar:alt-arrow-right-bold-duotone" className="h-5 w-5" />
-                                </button>
-                            </div>
-                            <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between font-outfit uppercase">
+                            <div className="flex flex-1 items-center justify-between">
                                 <div>
                                     <p className="text-xs text-gray-500 dark:text-gray-400">
                                         Ko'rsatilyapti <span className="font-bold text-gray-900 dark:text-white">{Math.min(total, (page - 1) * limit + 1)}</span> dan{' '}
@@ -945,11 +839,12 @@ export default function Leads() {
                     </>
                 )}
             </div>
+            )}
 
             {showModal && (
                 <AddLeadModal
                     onClose={() => setShowModal(false)}
-                    onCreated={(lead) => setLeads((prev) => [lead, ...prev])}
+                    onCreated={() => void fetchLeads()}
                 />
             )}
         </div>

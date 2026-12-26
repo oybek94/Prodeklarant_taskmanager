@@ -3,6 +3,7 @@ import { notify, getAdminUserIds } from '../services/notificationService';
 import { prisma } from '../prisma';
 import { AuthRequest } from '../middleware/auth';
 import multer from 'multer';
+import { leadDueFilter } from '../utils/lead-due';
 import { listPagination } from '../utils/list-pagination';
 import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import { canDeleteAnyLead, canDeleteLead, LEAD_DELETE_FORBIDDEN } from './leads.guards';
@@ -56,6 +57,9 @@ router.get('/', async (req: AuthRequest, res: Response) => {
             todayEnd.setHours(23, 59, 59, 999);
             where.nextCallAt = { gte: todayStart, lte: todayEnd };
         }
+
+        // Qidiruv ham OR ishlatadi, shuning uchun AND ichida
+        if (reminder === 'due' || reminder === 'rest') where.AND = [leadDueFilter(reminder, new Date())];
 
         const { page, limit, skip } = listPagination(req.query, 25);
 

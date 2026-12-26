@@ -1,7 +1,7 @@
 import path from 'path';
 import { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { z } from 'zod';
 import { prisma } from '../prisma';
 import { AuthRequest, requireAuth } from '../middleware/auth';
@@ -94,7 +94,7 @@ publicDocumentShareRouter.get('/:token/zip', async (req, res) => {
   if (opened.documents.length === 0) return res.status(404).json({ error: 'Hujjat topilmadi' });
   audit(req, opened, opened.documents.map(({ name }) => name));
   res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': attachmentDisposition(`${opened.title.replace(/[\\/:*?"<>|]/g, '_')}.zip`) });
-  const archive = archiver('zip', { zlib: { level: 1 } });
+  const archive = new ZipArchive({ zlib: { level: 1 } });
   archive.on('error', (error) => { console.error('Share ZIP error:', error.message); res.destroy(); });
   res.on('close', () => { if (!res.writableFinished) archive.abort(); });
   archive.pipe(res);

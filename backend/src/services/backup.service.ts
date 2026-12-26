@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import TelegramBot from 'node-telegram-bot-api';
@@ -231,7 +231,7 @@ export class BackupService {
 
     return new Promise((resolve, reject) => {
       const output = fs.createWriteStream(filepath);
-      const archive = archiver('zip', {
+      const archive = new ZipArchive({
         zlib: { level: 9 } // Maximum siqish
       });
 

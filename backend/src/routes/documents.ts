@@ -7,7 +7,7 @@ import multer from 'multer';
 import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import path from 'path';
 import fs from 'fs';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { documentRejectReason, MAX_DOCUMENT_BYTES, MAX_FILES_PER_UPLOAD, safeDocumentName, uploadRejectedError } from '../utils/upload-guard';
 import { z } from 'zod';
 import { socketEmitter } from '../services/socketEmitter';
@@ -640,7 +640,7 @@ router.get('/task/:taskId/download-all', requireAuth(), async (req: AuthRequest,
     res.attachment(zipFileName);
     res.contentType('application/zip');
 
-    const archive = archiver('zip', {
+    const archive = new ZipArchive({
       zlib: { level: 9 }, // Maksimal siqish
     });
 

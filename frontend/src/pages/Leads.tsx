@@ -502,7 +502,7 @@ export default function Leads() {
                         <input type="search" aria-label="Lid qidirish" placeholder="Firma, STIR yoki telefon" value={search} onChange={(e) => handleSearchInput(e.target.value)} className={`${field} pl-10`} />
                     </div>
                     {isMobile && (
-                        <button type="button" aria-expanded={showFilters} aria-label={activeFilters > 0 ? `Filtrlar: ${activeFilters} ta tanlangan` : 'Filtrlar'} onClick={() => setShowFilters((v) => !v)} className={`${secondary} relative w-11 px-0 shrink-0 ${showFilters ? 'bg-[#EAF1F9] dark:bg-gray-700' : ''}`}>
+                        <button type="button" aria-expanded={showFilters} aria-label={activeFilters > 0 ? `Filtrlar: ${activeFilters} ta tanlangan` : 'Filtrlar'} onClick={() => setShowFilters((v) => !v)} className={`${secondary} relative w-11 px-0! shrink-0 ${showFilters ? 'bg-[#EAF1F9] dark:bg-gray-700' : ''}`}>
                             <Icon icon="solar:tuning-bold-duotone" className="w-6 h-6" />
                             {activeFilters > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-[#004E98] dark:bg-[#1D6DBB] text-[#FFFFFF] text-xs font-bold flex items-center justify-center">{activeFilters}</span>}
                         </button>
@@ -580,11 +580,11 @@ export default function Leads() {
                             <div className="flex items-center justify-between gap-3">
                                 <span className={`text-[13px] ${muted}`}>{Math.min(total, (page - 1) * limit + 1)}–{Math.min(total, page * limit)} / {total}</span>
                                 <div className="flex gap-1.5">
-                                    <button type="button" aria-label="Oldingi sahifa" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))} className={`${secondary} w-11 px-0`}><Icon icon="solar:alt-arrow-left-bold-duotone" className="w-5 h-5" /></button>
+                                    <button type="button" aria-label="Oldingi sahifa" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))} className={`${secondary} w-11 px-0!`}><Icon icon="solar:alt-arrow-left-bold-duotone" className="w-5 h-5" /></button>
                                     <select aria-label="Sahifa" value={page} onChange={(e) => setPage(Number(e.target.value))} className={`${secondary} px-3`}>
                                         {Array.from({ length: pageCount }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1} / {pageCount}</option>)}
                                     </select>
-                                    <button type="button" aria-label="Keyingi sahifa" disabled={page >= pageCount} onClick={() => setPage(p => p + 1)} className={`${secondary} w-11 px-0`}><Icon icon="solar:alt-arrow-right-bold-duotone" className="w-5 h-5" /></button>
+                                    <button type="button" aria-label="Keyingi sahifa" disabled={page >= pageCount} onClick={() => setPage(p => p + 1)} className={`${secondary} w-11 px-0!`}><Icon icon="solar:alt-arrow-right-bold-duotone" className="w-5 h-5" /></button>
                                 </div>
                             </div>
                         )}

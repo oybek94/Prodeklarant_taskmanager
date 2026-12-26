@@ -23,7 +23,8 @@ export interface UserMedal {
   userId: number;
   medalType: MedalType;
   period: string;
-  cashBonus: number;
+  /** Boshqa xodimning medalida server qaytarmaydi (faqat admin va egasiga) */
+  cashBonus?: number;
   xpBonus: number;
   awardedAt: string;
 }

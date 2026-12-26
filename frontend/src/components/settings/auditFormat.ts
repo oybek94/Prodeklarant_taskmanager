@@ -47,6 +47,7 @@ export const detailLines = (row: AuditRow): string[] => {
   if (detail.invoiceNumber) lines.push(`Invoys № ${str(detail.invoiceNumber)}`);
   if (detail.contractNumber) lines.push(`Shartnoma № ${str(detail.contractNumber)}`);
   if (detail.name) lines.push(str(detail.name));
+  if (detail.terminationReason) lines.push(`Bekor qilish sababi: ${str(detail.terminationReason)}`);
   if (typeof detail.rows === 'number') lines.push(`${detail.rows} ta qator`);
   if (detail.subject) lines.push(`Mavzu: ${str(detail.subject)}`);
   for (const [key, label] of [['to', 'Kimga'], ['cc', 'Nusxa'], ['bcc', 'Yashirin nusxa'], ['files', 'Fayllar']] as const) {

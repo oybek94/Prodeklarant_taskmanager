@@ -136,7 +136,8 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
   res.json({ data: items, total, page: args.page, totalPages: Math.max(1, Math.ceil(total / args.take)) });
 });
 
-router.get('/stats/monthly', requireAuth(), async (req: AuthRequest, res) => {
+// Kompaniyaning oylik kirimi, xarajati va foydasi — faqat admin
+router.get('/stats/monthly', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   try {
     const { view, currency } = req.query; // 'accounting' or 'operational' (default: accounting)
     const useAccountingView = view !== 'operational';

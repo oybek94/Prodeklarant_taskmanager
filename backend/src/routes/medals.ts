@@ -1,13 +1,24 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../prisma';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireSelfOrAdmin, AuthRequest } from '../middleware/auth';
 import { socketEmitter } from '../services/socketEmitter';
 import { MedalService } from '../services/medalService';
 import { getMedalBonusBalance } from '../services/medal-bonus';
 import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, subMonths } from 'date-fns';
 
 const router = Router();
+
+/** Boshqa xodimning medali: turi va davri ko'rinadi, pul mukofoti — faqat admin va egasiga */
+const hideOthersCashBonus = <T extends { userId: number; cashBonus: unknown }>(
+  medals: T[],
+  viewer: AuthRequest['user'],
+): Array<T | Omit<T, 'cashBonus'>> =>
+  medals.map((medal) => {
+    if (viewer?.role === 'ADMIN' || viewer?.id === medal.userId) return medal;
+    const { cashBonus: _cashBonus, ...visible } = medal;
+    return visible;
+  });
 
 const MEDAL_NAMES: Record<string, string> = {
   FAST_WORKER: 'Entry Fragger',
@@ -199,47 +210,43 @@ router.get('/my-bonus', requireAuth(), async (req, res) => {
   }
 });
 
-router.get('/user/:userId/medals', requireAuth(), async (req, res) => {
+router.get('/user/:userId/medals', requireAuth(), async (req: AuthRequest, res) => {
   try {
     const userId = parseInt(req.params.userId);
+    if (!Number.isInteger(userId)) return res.status(400).json({ error: 'Noto\'g\'ri foydalanuvchi ID' });
     const medals = await prisma.userMedal.findMany({
       where: { userId },
       orderBy: { awardedAt: 'desc' }
     });
-    res.json(medals);
+    res.json(hideOthersCashBonus(medals, req.user));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-router.get('/user/:userId/bonus', requireAuth(), async (req, res) => {
+// Bonus summasi — faqat admin va egasiga
+router.get('/user/:userId/bonus', requireAuth(), requireSelfOrAdmin('userId'), async (req, res) => {
   try {
     const userId = parseInt(req.params.userId);
-    if (!Number.isInteger(userId)) return res.status(400).json({ error: 'Noto\'g\'ri foydalanuvchi ID' });
     const bonus = await getMedalBonusBalance(prisma, userId);
-    const viewer = (req as any).user as { id: number; role: string } | undefined;
-    // Jami bonus summasi hamma uchun ko'rinadi (profilda); to'lov tafsiloti faqat admin va egasiga
-    if (viewer?.role === 'ADMIN' || viewer?.id === userId) {
-      return res.json({
-        totalBonus: bonus.balanceUzs.toNumber(),
-        earnedUzs: bonus.totalUzs.toNumber(),
-        paidUzs: bonus.paidUzs.toNumber(),
-        balanceUzs: bonus.balanceUzs.toNumber(),
-      });
-    }
-    res.json({ totalBonus: bonus.balanceUzs.toNumber() });
+    res.json({
+      totalBonus: bonus.balanceUzs.toNumber(),
+      earnedUzs: bonus.totalUzs.toNumber(),
+      paidUzs: bonus.paidUzs.toNumber(),
+      balanceUzs: bonus.balanceUzs.toNumber(),
+    });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
 // Fetch all medals for leaderboard integration
-router.get('/all', requireAuth(), async (req, res) => {
+router.get('/all', requireAuth(), async (req: AuthRequest, res) => {
   try {
     const medals = await prisma.userMedal.findMany({
       orderBy: { awardedAt: 'desc' }
     });
-    res.json(medals);
+    res.json(hideOthersCashBonus(medals, req.user));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

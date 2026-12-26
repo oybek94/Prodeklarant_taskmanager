@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
-import { nextAgreementNumber } from './service-agreements.helpers';
+import { setAuditDetail } from '../middleware/audit';
+import { agreementChanges, nextAgreementNumber } from './service-agreements.helpers';
 import {
   agreementCreateSchema,
   agreementUpdateSchema,
@@ -11,6 +12,25 @@ import {
 } from './service-agreements.schema';
 
 const router = Router();
+
+/** Tarif va kredit limitini ko'radigan, shartnomani o'zgartiradigan rollar */
+const AGREEMENT_MANAGER_ROLES = ['ADMIN', 'MANAGER'];
+const canManageAgreements = (req: AuthRequest): boolean =>
+  !!req.user && AGREEMENT_MANAGER_ROLES.includes(req.user.role);
+
+/** Boshqa xodimlarga: invoys va mijoz kartochkasiga yetarli maydonlar, narx shartlarisiz */
+const agreementReferenceSelect = {
+  id: true,
+  clientId: true,
+  agreementNumber: true,
+  agreementDate: true,
+  status: true,
+  customerName: true,
+  customerInn: true,
+} satisfies Prisma.ServiceAgreementSelect;
+
+const isPrismaError = (error: unknown, code: string): boolean =>
+  typeof error === 'object' && error !== null && (error as { code?: string }).code === code;
 
 /** Ro'yxat: bitta `q` maydoni korxona nomi, INN va shartnoma raqami bo'ylab qidiradi */
 const agreementListSelect = {
@@ -28,7 +48,7 @@ const agreementListSelect = {
   creditLimit: true,
 } satisfies Prisma.ServiceAgreementSelect;
 
-router.get('/', requireAuth(), async (req, res) => {
+router.get('/', requireAuth(), async (req: AuthRequest, res) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const status = typeof req.query.status === 'string' ? req.query.status : '';
@@ -65,6 +85,14 @@ router.get('/', requireAuth(), async (req, res) => {
       take: limit,
     };
 
+    if (!canManageAgreements(req)) {
+      const [items, total] = await Promise.all([
+        prisma.serviceAgreement.findMany({ ...findArgs, select: agreementReferenceSelect }),
+        prisma.serviceAgreement.count({ where }),
+      ]);
+      return res.json({ items, total, page, limit });
+    }
+
     if (listView) {
       const [items, total, grouped] = await Promise.all([
         prisma.serviceAgreement.findMany({ ...findArgs, select: agreementListSelect }),
@@ -89,7 +117,7 @@ router.get('/', requireAuth(), async (req, res) => {
 });
 
 /** Keyingi bo'sh shartnoma raqami */
-router.get('/next-number', requireAuth(), async (req, res) => {
+router.get('/next-number', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
   const rows = await prisma.serviceAgreement.findMany({
     where: { agreementNumber: { startsWith: `${year}/` } },
@@ -98,7 +126,7 @@ router.get('/next-number', requireAuth(), async (req, res) => {
   res.json({ agreementNumber: nextAgreementNumber(year, rows.map((r) => r.agreementNumber)) });
 });
 
-router.get('/:id', requireAuth(), async (req, res) => {
+router.get('/:id', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
   const item = await prisma.serviceAgreement.findUnique({ where: { id } });
@@ -118,7 +146,7 @@ function toPrismaData(input: AgreementCreateInput): PrismaCreateData {
   return { ...rest, agreementDate: new Date(agreementDate) };
 }
 
-router.post('/', requireAuth(), async (req: AuthRequest, res) => {
+router.post('/', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req: AuthRequest, res) => {
   const parsed = agreementCreateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
   try {
@@ -129,9 +157,10 @@ router.post('/', requireAuth(), async (req: AuthRequest, res) => {
         updatedById: req.user?.id ?? null,
       },
     });
+    setAuditDetail(res, { contractNumber: created.agreementNumber, name: created.customerName });
     res.status(201).json(created);
   } catch (error: unknown) {
-    if (typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2002') {
+    if (isPrismaError(error, 'P2002')) {
       return res.status(409).json({ error: 'Bu shartnoma raqami allaqachon band' });
     }
     console.error('[service-agreements] POST error:', error);
@@ -151,12 +180,14 @@ function toPrismaUpdateData<T extends { agreementDate?: string }>(
   return agreementDate !== undefined ? { ...rest, agreementDate: new Date(agreementDate) } : rest;
 }
 
-router.patch('/:id', requireAuth(), async (req: AuthRequest, res) => {
+router.patch('/:id', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req: AuthRequest, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
   const parsed = agreementUpdateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
   try {
+    const before = await prisma.serviceAgreement.findUnique({ where: { id } });
+    if (!before) return res.status(404).json({ error: 'Shartnoma topilmadi' });
     const updated = await prisma.serviceAgreement.update({
       where: { id },
       data: {
@@ -164,9 +195,15 @@ router.patch('/:id', requireAuth(), async (req: AuthRequest, res) => {
         updatedById: req.user?.id ?? null,
       },
     });
+    setAuditDetail(res, {
+      contractNumber: updated.agreementNumber,
+      name: updated.customerName,
+      changes: agreementChanges(before, updated, Object.keys(parsed.data)),
+    });
     res.json(updated);
   } catch (error: unknown) {
-    if (typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2002') {
+    if (isPrismaError(error, 'P2025')) return res.status(404).json({ error: 'Shartnoma topilmadi' });
+    if (isPrismaError(error, 'P2002')) {
       return res.status(409).json({ error: 'Bu shartnoma raqami allaqachon band' });
     }
     console.error('[service-agreements] PATCH error:', error);
@@ -174,21 +211,32 @@ router.patch('/:id', requireAuth(), async (req: AuthRequest, res) => {
   }
 });
 
-router.post('/:id/terminate', requireAuth(), async (req: AuthRequest, res) => {
+router.post('/:id/terminate', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req: AuthRequest, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
   const parsed = terminateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-  const updated = await prisma.serviceAgreement.update({
-    where: { id },
-    data: {
-      status: 'TERMINATED',
-      terminatedAt: new Date(),
-      terminationReason: parsed.data.terminationReason,
-      updatedById: req.user?.id ?? null,
-    },
-  });
-  res.json(updated);
+  try {
+    const updated = await prisma.serviceAgreement.update({
+      where: { id },
+      data: {
+        status: 'TERMINATED',
+        terminatedAt: new Date(),
+        terminationReason: parsed.data.terminationReason,
+        updatedById: req.user?.id ?? null,
+      },
+    });
+    setAuditDetail(res, {
+      contractNumber: updated.agreementNumber,
+      name: updated.customerName,
+      terminationReason: updated.terminationReason,
+    });
+    res.json(updated);
+  } catch (error: unknown) {
+    if (isPrismaError(error, 'P2025')) return res.status(404).json({ error: 'Shartnoma topilmadi' });
+    console.error('[service-agreements] TERMINATE error:', error);
+    res.status(500).json({ error: 'Shartnomani bekor qilishda xatolik' });
+  }
 });
 
 /**
@@ -196,15 +244,21 @@ router.post('/:id/terminate', requireAuth(), async (req: AuthRequest, res) => {
  * uchun. Amal QAYTARILMAYDI, shuning uchun frontend tasdiqlash so'raydi.
  * Haqiqatda tuzilgan shartnomani tugatish uchun `POST /:id/terminate` bor.
  */
-router.delete('/:id', requireAuth(), async (req, res) => {
+router.delete('/:id', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
   try {
-    await prisma.serviceAgreement.delete({ where: { id } });
+    const deleted = await prisma.serviceAgreement.delete({ where: { id } });
+    setAuditDetail(res, {
+      contractNumber: deleted.agreementNumber,
+      name: deleted.customerName,
+      customerInn: deleted.customerInn,
+      status: deleted.status,
+    });
     res.status(204).end();
   } catch (error: unknown) {
     // P2025 — o'chiriladigan yozuv topilmadi
-    if (typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2025') {
+    if (isPrismaError(error, 'P2025')) {
       return res.status(404).json({ error: 'Shartnoma topilmadi' });
     }
     console.error('[service-agreements] DELETE error:', error);

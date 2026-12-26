@@ -88,6 +88,7 @@ const ClientDetail = () => {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loadingContracts, setLoadingContracts] = useState(true);
   const [duplicatingContractId, setDuplicatingContractId] = useState<number | null>(null);
+  const canManageAgreements = user?.role === 'ADMIN' || user?.role === 'MANAGER';
   /** Xizmat shartnomalari (`ServiceAgreement`) — yuqoridagi `Contract` tashqi savdo kontrakti */
   const [agreements, setAgreements] = useState<ServiceAgreement[]>([]);
   const [showContractForm, setShowContractForm] = useState(false);
@@ -956,7 +957,7 @@ const ClientDetail = () => {
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-semibold">Xizmat shartnomalari ({agreements.length})</h2>
-          <Link to="/shartnomalar/yangi" className="text-sm text-blue-600 hover:underline">Yangi</Link>
+          {canManageAgreements && <Link to="/shartnomalar/yangi" className="text-sm text-blue-600 hover:underline">Yangi</Link>}
         </div>
         {agreements.length === 0 ? (
           <div className="text-center py-6 text-gray-400">Xizmat shartnomasi yo'q</div>
@@ -964,9 +965,13 @@ const ClientDetail = () => {
           <ul className="divide-y divide-gray-100">
             {agreements.map((a) => (
               <li key={a.id} className="flex items-center justify-between py-2">
-                <Link to={`/shartnomalar/${a.id}`} className="text-blue-600 hover:underline">
-                  {a.agreementNumber}
-                </Link>
+                {canManageAgreements ? (
+                  <Link to={`/shartnomalar/${a.id}`} className="text-blue-600 hover:underline">
+                    {a.agreementNumber}
+                  </Link>
+                ) : (
+                  <span>{a.agreementNumber}</span>
+                )}
                 <span className="text-sm text-gray-500">
                   {new Date(a.agreementDate).toLocaleDateString('ru-RU')} · {STATUS_LABEL[a.status]}
                 </span>

@@ -2,12 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { MEDAL_DETAILS, TIER_LABELS, type MedalType, type UserMedal } from '../../types/medals';
 import apiClient from '../../lib/api';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface TrophyRoomProps {
   userId?: number;
 }
 
 const TrophyRoom: React.FC<TrophyRoomProps> = ({ userId }) => {
+  const { user } = useAuth();
+  // Bonus summasi faqat egasiga va adminga ochiq — boshqalarga so'ralmaydi ham, ko'rsatilmaydi ham
+  const canSeeBonus = !userId || user?.role === 'ADMIN' || user?.id === userId;
   const [medals, setMedals] = useState<UserMedal[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentBonus, setCurrentBonus] = useState(0);
@@ -19,10 +23,10 @@ const TrophyRoom: React.FC<TrophyRoomProps> = ({ userId }) => {
         const bonusEndpoint = userId ? `/medals/user/${userId}/bonus` : '/medals/my-bonus';
         const [medalsRes, bonusRes] = await Promise.all([
           apiClient.get(medalsEndpoint),
-          apiClient.get(bonusEndpoint)
+          canSeeBonus ? apiClient.get(bonusEndpoint) : null
         ]);
         setMedals(medalsRes.data);
-        setCurrentBonus(bonusRes.data.totalBonus || 0);
+        setCurrentBonus(bonusRes?.data.totalBonus || 0);
       } catch (err) {
         console.error('Failed to fetch medals or bonus', err);
       } finally {
@@ -30,7 +34,7 @@ const TrophyRoom: React.FC<TrophyRoomProps> = ({ userId }) => {
       }
     };
     fetchMedals();
-  }, [userId]);
+  }, [userId, canSeeBonus]);
 
   if (loading) return <div className="animate-pulse h-40 bg-gray-100 dark:bg-slate-800 rounded-2xl" />;
 
@@ -118,12 +122,14 @@ const TrophyRoom: React.FC<TrophyRoomProps> = ({ userId }) => {
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800/50">
-        <span className="text-[13px] font-semibold text-gray-600 dark:text-gray-300">Jami bonus summasi</span>
-        <span className="text-[15px] font-extrabold tabular-nums text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
-          {currentBonus.toLocaleString('ru-RU')} UZS
-        </span>
-      </div>
+      {canSeeBonus && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800/50">
+          <span className="text-[13px] font-semibold text-gray-600 dark:text-gray-300">Jami bonus summasi</span>
+          <span className="text-[15px] font-extrabold tabular-nums text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
+            {currentBonus.toLocaleString('ru-RU')} UZS
+          </span>
+        </div>
+      )}
     </section>
   );
 };

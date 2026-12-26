@@ -41,14 +41,15 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
       select: {
         id: true,
         name: true,
-        email: true,
+        email: !isDropdown,
         // Telefon — login; ochiladigan ro'yxat (dropdown) javobida qaytarilmaydi
         phone: !isDropdown,
         googleEmail: !isDropdown && req.user?.role === 'ADMIN',
         role: true,
         branchId: true,
         position: true,
-        salary: true,
+        // Oylik ro'yxat (dropdown) javobida hech kimga qaytarilmaydi — u yerda faqat ism kerak
+        salary: !isDropdown,
         active: true,
         branch: {
           select: {

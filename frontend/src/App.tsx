@@ -243,7 +243,7 @@ const AppRoutes = () => {
         <Route
           path="/shartnomalar"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']}>
               <ServiceAgreements />
             </ProtectedRoute>
           }
@@ -252,7 +252,7 @@ const AppRoutes = () => {
         <Route
           path="/shartnomalar/yangi"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']}>
               <ServiceAgreementEditor />
             </ProtectedRoute>
           }
@@ -260,7 +260,7 @@ const AppRoutes = () => {
         <Route
           path="/shartnomalar/:id"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']}>
               <ServiceAgreementEditor />
             </ProtectedRoute>
           }

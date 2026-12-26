@@ -314,7 +314,7 @@ export class MedalService {
           notificationId: result.notif.id
         });
         
-        awardedMedals.push({ ...nom, user: await prisma.user.findUnique({ where: { id: nom.userId } }) });
+        awardedMedals.push({ ...nom, user: await prisma.user.findUnique({ where: { id: nom.userId }, select: { id: true, name: true } }) });
       }
     }
     

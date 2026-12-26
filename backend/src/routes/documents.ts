@@ -584,14 +584,9 @@ router.get('/task/:taskId/download-all', requireAuth(), async (req: AuthRequest,
       return res.status(404).json({ error: 'Task topilmadi' });
     }
 
-    // Hujjatlarni olish
-    // Ba'zi holatlarda YAKUNLANDI bo'lsa ham hujjatlar TaskDocument'da qolgan bo'lishi mumkin.
-    const [archiveDocs, taskDocs] = await Promise.all([
-      prisma.archiveDocument.findMany({ where: { taskId } }),
-      prisma.taskDocument.findMany({ where: { taskId } }),
-    ]);
-
-    const documents = archiveDocs.length > 0 ? archiveDocs : taskDocs;
+    // Faqat vazifa oynasida ko'rinadigan hujjatlar. Arxiv o'qilmaydi: u yerda vazifadan
+    // o'chirilgan hujjat nusxasi qoladi, yakunlangandan keyin yuklangani esa bo'lmaydi.
+    const documents = await prisma.taskDocument.findMany({ where: { taskId } });
 
     if (documents.length === 0) {
       return res.status(404).json({ error: 'Hujjatlar topilmadi' });

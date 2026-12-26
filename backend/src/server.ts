@@ -46,7 +46,6 @@ import { documentShareRouter, publicDocumentShareRouter } from './routes/documen
 import taskAiChecksRouter from './routes/task-ai-checks';
 import sendTaskEmailRouter from './routes/send-task-email';
 import aiRouter from './routes/ai';
-import reportsRouter from './routes/reports';
 import { requireAuth, authenticateApi } from './middleware/auth';
 import { trackAiUser } from './services/ai-budget';
 import { MulterError } from 'multer';
@@ -212,7 +211,6 @@ app.use('/api/lessons', requireAuth(), lessonsRouter);
 app.use('/api/analytics', requireAuth('ADMIN'), analyticsRouter);
 app.use('/api/upload', uploadRouter);
 app.use('/api/documents', documentsRouter);
-app.use('/api/reports', reportsRouter);
 app.use('/api/invoices', requireAuth(), invoicesRouter);
 app.use('/api/company-settings', companySettingsRouter);
 app.use('/api/certifier-fee-config', certifierFeeConfigRouter);

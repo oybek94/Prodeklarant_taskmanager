@@ -30,7 +30,6 @@ const Exam = lazy(() => import('./pages/Exam'));
 const ExamResult = lazy(() => import('./pages/ExamResult'));
 const Invoice = lazy(() => import('./pages/Invoice'));
 const Invoices = lazy(() => import('./pages/Invoices'));
-const Reports = lazy(() => import('./pages/Reports'));
 const TgMiniApp = lazy(() => import('./pages/TgMiniApp'));
 const SharedDocuments = lazy(() => import('./pages/SharedDocuments'));
 const Leads = lazy(() => import('./pages/Leads'));
@@ -189,14 +188,6 @@ const AppRoutes = () => {
         />
         <Route path="/transactions/new" element={<ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER', 'WORKER', 'OPERATOR', 'ACCOUNTANT', 'OWNER']}><Transactions /></ProtectedRoute>} />
         <Route path="/transactions/:id/edit" element={<ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER', 'WORKER', 'OPERATOR', 'ACCOUNTANT', 'OWNER']}><Transactions /></ProtectedRoute>} />
-        <Route
-          path="/reports"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <Reports />
-            </ProtectedRoute>
-          }
-        />
         <Route
           path="/invoices"
           element={

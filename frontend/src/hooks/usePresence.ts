@@ -17,7 +17,6 @@ const PAGE_LABELS: Record<string, string> = {
   '/invoices': 'Invoyslar',
   '/workers': 'Ishchilar',
   '/settings': 'Sozlamalar',
-  '/reports': 'Hisobotlar',
   '/training': "Ta'lim",
   '/leads': 'Lidlar',
   '/crm': 'CRM',

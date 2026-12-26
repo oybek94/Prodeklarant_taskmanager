@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { GlobalRankUpWatcher } from './GlobalRankUpWatcher';
 import apiClient from '../lib/api';
 import BXMModal from './tasks/BxmModal';
+import BottomNav from './BottomNav';
 
 // Vaqt formatini olish
 const timeAgo = (dateStr: string): string => {
@@ -30,7 +31,8 @@ const timeAgo = (dateStr: string): string => {
  * Calls useNotifications() internally so Layout does NOT re-render
  * when the notifications array reference changes every 60s.
  */
-const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
+const NotificationBell = memo(({ onProcessConfirmWithBXM, onUnreadChange }: {
+  onUnreadChange: (count: number) => void;
   onProcessConfirmWithBXM: (n: AppNotification, confirmFn: (processId: number, data?: any) => Promise<void>) => void;
 }) => {
   const { notifications, unreadCount, confirmProcess, rejectProcess, markRead, markAllRead, dismissNotification } = useNotifications();
@@ -38,6 +40,9 @@ const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  // Telefondagi pastki menyu shu sonni ko'rsatadi (alohida so'rov yuborilmaydi)
+  useEffect(() => { onUnreadChange(unreadCount); }, [unreadCount, onUnreadChange]);
 
   // Bildirishnoma ruxsati so'rash
   useEffect(() => {
@@ -231,6 +236,8 @@ const Layout = () => {
   const { onlineUsers } = usePresence();
   const { theme, toggleTheme } = useTheme();
 
+  const [unreadCount, setUnreadCount] = useState(0);
+
   // BXM Modal state
   const [showBXMModal, setShowBXMModal] = useState(false);
   const [bxmMultiplier, setBxmMultiplier] = useState('1.5');
@@ -386,9 +393,13 @@ const Layout = () => {
 
   return (
     <div className="flex h-viewport bg-gray-50 dark:bg-black relative text-gray-900 dark:text-gray-100 md:p-3 p-0 gap-0 md:gap-3">
+      {/* Telefonda menyu sahifa ustida ochiladi, tashqarisi bosilsa yopiladi */}
+      {!isExamPage && !isDesktop && sidebarOpen && (
+        <button type="button" aria-label="Menyuni yopish" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-black/50" />
+      )}
       {/* Sidebar */}
-      {!isExamPage && (
-        <div className={`${sidebarOpen ? 'w-56' : isDesktop ? 'w-20' : 'w-0'} bg-gradient-to-b from-brand-dark to-brand-blue dark:from-slate-800 dark:to-slate-900 md:rounded-2xl flex flex-col transition-all duration-300 overflow-hidden relative z-20 flex-shrink-0 md:shadow-lg md:shadow-brand-dark/20 dark:shadow-none dark:border dark:border-white/5`}>
+      {!isExamPage && (isDesktop || sidebarOpen) && (
+        <div className={`${isDesktop ? (sidebarOpen ? 'w-56 relative z-20' : 'w-20 relative z-20') : 'w-72 max-w-[85vw] fixed inset-y-0 left-0 z-50'} bg-gradient-to-b from-brand-dark to-brand-blue dark:from-slate-800 dark:to-slate-900 md:rounded-2xl flex flex-col transition-all duration-300 overflow-hidden flex-shrink-0 md:shadow-lg md:shadow-brand-dark/20 dark:shadow-none dark:border dark:border-white/5`}>
           {/* Nuqta tarmog'i */}
           <div
             className="absolute inset-0 opacity-10 pointer-events-none"
@@ -495,6 +506,15 @@ const Layout = () => {
 
           {/* Logout Button */}
           <div className="p-4 border-t border-white/10 dark:border-white/5 relative z-10">
+            {!isDesktop && (
+              <button
+                onClick={toggleTheme}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-indigo-100 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-white/5 transition-colors"
+              >
+                <Icon icon={theme === 'dark' ? 'solar:sun-bold-duotone' : 'solar:moon-bold-duotone'} className="w-5 h-5 flex-shrink-0" />
+                <span>{theme === 'dark' ? 'Kunduzgi rejim' : 'Tungi rejim'}</span>
+              </button>
+            )}
             <button
               onClick={handleLogout}
               className={`w-full flex items-center ${sidebarOpen ? 'gap-3 px-4' : 'justify-center px-0'} py-3 rounded-xl text-indigo-100 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-white/5 hover:text-white dark:hover:text-gray-200 transition-colors`}
@@ -519,17 +539,9 @@ const Layout = () => {
       <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-gray-950 md:rounded-2xl md:shadow-sm md:border border-gray-200/60 dark:border-white/5">
         {/* Main Content Area (Scrollable) */}
         <main className={`flex-1 ${!isDesktop ? 'overflow-y-auto' : (isInvoicesPage || isExamPage ? 'overflow-hidden flex flex-col' : 'overflow-y-auto')} flex flex-col`}>
-          {/* Top Header */}
+          {/* Top Header — telefonda ko'rinmaydi (o'rnida pastki menyu), lekin qo'ng'iroqcha bildirishnomalarni yangilab turadi */}
           {!isExamPage && (
-            <header className="flex-shrink-0 flex items-center justify-between px-6 py-3 border-b border-gray-100 dark:border-white/5">
-              {!isDesktop && (
-                <button
-                  onClick={() => setSidebarOpen(true)}
-                  className="p-2 bg-gray-100 dark:bg-white/5 hover:bg-gray-200 rounded-lg transition-colors"
-                >
-                  <Icon icon="solar:hamburger-menu-bold-duotone" className="w-5 h-5" />
-                </button>
-              )}
+            <header className="flex-shrink-0 hidden md:flex items-center justify-between px-6 py-3 border-b border-gray-100 dark:border-white/5">
               <div className="flex-1" />
               <div className="flex items-center gap-2">
                 <button
@@ -542,17 +554,20 @@ const Layout = () => {
 
                 {/* 🔔 Bildirishnoma Bell */}
                 {user?.role !== 'SELLER' && (
-                  <NotificationBell onProcessConfirmWithBXM={handleProcessConfirmWithBXM} />
+                  <NotificationBell onProcessConfirmWithBXM={handleProcessConfirmWithBXM} onUnreadChange={setUnreadCount} />
                 )}
               </div>
             </header>
           )}
 
           {/* Main Content Outlet */}
-          <div className={`flex-1 ${isInvoicesPage || isExamPage ? 'md:overflow-hidden md:flex md:flex-col' : ''} ${isExamPage ? 'p-0' : isInvoicesPage ? 'px-4 pt-2 pb-4 md:px-6 md:pt-3 md:pb-4' : 'px-4 pt-4 pb-32 md:p-6'}`}>
+          <div className={`flex-1 ${isInvoicesPage || isExamPage ? 'md:overflow-hidden md:flex md:flex-col' : ''} ${isExamPage ? 'p-0' : isInvoicesPage ? 'px-4 pt-2 pb-4 md:px-6 md:pt-3 md:pb-4' : 'px-4 pt-4 pb-6 md:p-6'}`}>
             <Outlet />
           </div>
         </main>
+        {!isDesktop && !isExamPage && (
+          <BottomNav role={user?.role} unread={unreadCount} menuOpen={sidebarOpen} isActive={isActive} onNavigate={handleNavItemClick} onMenu={() => setSidebarOpen((open) => !open)} />
+        )}
       </div>
       <GlobalRankUpWatcher />
       

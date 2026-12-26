@@ -3,6 +3,7 @@ import { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import archiver from 'archiver';
 import { z } from 'zod';
+import { prisma } from '../prisma';
 import { AuthRequest, requireAuth } from '../middleware/auth';
 import { taskBranchParam } from '../middleware/branch-access';
 import { setAuditDetail } from '../middleware/audit';
@@ -21,12 +22,14 @@ router.param('id', taskBranchParam);
 router.post('/:id/share-link', requireAuth(), async (req: AuthRequest, res) => {
   const params = paramsSchema.safeParse(req.params);
   if (!params.success || !req.user) return res.status(404).json({ error: 'Vazifa topilmadi' });
+  const creator = await prisma.user.findUnique({ where: { id: req.user.id }, select: { tokenVersion: true } });
+  if (!creator) return res.status(404).json({ error: 'Vazifa topilmadi' });
   const documents = await listShareableDocuments(uploadsRoot, params.data.id, new Date());
   if (documents.length === 0) return res.status(404).json({ error: "Vazifada hujjat yo'q" });
   // Link ham hujjatni tizimdan chiqaradi: xodimning yuklab olish chegarasiga kiradi
   if (!allowDownload(req, res, uploadsRoot, documents.map(({ filePath }) => filePath))) return;
 
-  const { token, expiresAt } = createShareToken(params.data.id, req.user.id);
+  const { token, expiresAt } = createShareToken(params.data.id, req.user.id, creator.tokenVersion);
   setAuditDetail(res, { name: `Vaqtinchalik link (${new Date(expiresAt).toISOString()} gacha)`, files: documents.map(({ name }) => name) });
   res.set('Cache-Control', 'no-store');
   res.json({ path: `/d/${token}`, expiresAt: new Date(expiresAt).toISOString(), count: documents.length });

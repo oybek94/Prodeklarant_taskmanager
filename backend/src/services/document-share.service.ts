@@ -10,21 +10,21 @@ import { resolveServableUploadPath } from '../utils/upload-path';
  *
  * Muddat, vazifa va linkni bergan xodim tokenning o'ziga yozilib imzolanadi, bazada saqlanmaydi. Link faqat
  * yaratilgan paytda bor bo'lgan hujjatlarni ochadi: keyin yuklangani unga tushib qolmaydi. Xodim hisobi
- * o'chirilsa u bergan linklar ham yopiladi.
+ * o'chirilsa yoki sessiyalari bekor qilinsa (User.tokenVersion oshsa) u bergan linklar ham yopiladi.
  */
 export const SHARE_TTL_MS = 24 * 60 * 60 * 1000;
 const SIGNATURE_LENGTH = 32; // base64url, 192 bit
-const TOKEN_PATTERN = /^([0-9a-z]{1,8})-([0-9a-z]{1,8})-([0-9a-z]{1,9})-([\w-]{32})$/;
+const TOKEN_PATTERN = /^([0-9a-z]{1,8})-([0-9a-z]{1,8})-([0-9a-z]{1,8})-([0-9a-z]{1,9})-([\w-]{32})$/;
 
 // Kirish tokenlari bilan bir kalitda imzolanmaydi: alohida maqsad uchun alohida kalit
 const shareKey = createHmac('sha256', config.jwtSecret).update('document-share:v1').digest();
 const signatureOf = (body: string): string => createHmac('sha256', shareKey).update(body).digest('base64url').slice(0, SIGNATURE_LENGTH);
 
-export interface ShareClaims { taskId: number; userId: number; expiresAt: number }
+export interface ShareClaims { taskId: number; userId: number; tokenVersion: number; expiresAt: number }
 
-export function createShareToken(taskId: number, userId: number, now = Date.now()): { token: string; expiresAt: number } {
+export function createShareToken(taskId: number, userId: number, tokenVersion: number, now = Date.now()): { token: string; expiresAt: number } {
   const expiresAt = now + SHARE_TTL_MS;
-  const body = [taskId, userId, expiresAt].map((part) => part.toString(36)).join('-');
+  const body = [taskId, userId, tokenVersion, expiresAt].map((part) => part.toString(36)).join('-');
   return { token: `${body}-${signatureOf(body)}`, expiresAt };
 }
 
@@ -32,10 +32,10 @@ export function createShareToken(taskId: number, userId: number, now = Date.now(
 export function readShareToken(token: string, now = Date.now()): ShareClaims | 'expired' | null {
   const match = TOKEN_PATTERN.exec(token);
   if (!match) return null;
-  const body = match.slice(1, 4).join('-');
-  if (!timingSafeEqual(Buffer.from(signatureOf(body)), Buffer.from(match[4]))) return null;
-  const [taskId, userId, expiresAt] = match.slice(1, 4).map((part) => parseInt(part, 36));
-  return expiresAt <= now ? 'expired' : { taskId, userId, expiresAt };
+  const body = match.slice(1, 5).join('-');
+  if (!timingSafeEqual(Buffer.from(signatureOf(body)), Buffer.from(match[5]))) return null;
+  const [taskId, userId, tokenVersion, expiresAt] = match.slice(1, 5).map((part) => parseInt(part, 36));
+  return expiresAt <= now ? 'expired' : { taskId, userId, tokenVersion, expiresAt };
 }
 
 export interface SharedDocument { key: string; name: string; size: number | null; filePath: string }
@@ -76,9 +76,9 @@ export async function openShare(uploadsRoot: string, token: string): Promise<Ope
   if (claims === null || claims === 'expired') return claims;
   const [task, creator] = await Promise.all([
     prisma.task.findUnique({ where: { id: claims.taskId }, select: { title: true } }),
-    prisma.user.findUnique({ where: { id: claims.userId }, select: { active: true } }),
+    prisma.user.findUnique({ where: { id: claims.userId }, select: { active: true, tokenVersion: true } }),
   ]);
-  if (!task || !creator?.active) return 'expired';
+  if (!task || !creator?.active || creator.tokenVersion !== claims.tokenVersion) return 'expired';
   const documents = await listShareableDocuments(uploadsRoot, claims.taskId, new Date(claims.expiresAt - SHARE_TTL_MS));
   return { claims, title: task.title, documents };
 }

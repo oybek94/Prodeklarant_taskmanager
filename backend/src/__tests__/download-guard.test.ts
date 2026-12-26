@@ -12,7 +12,7 @@ vi.mock('../services/backup.service', () => ({ BackupService: { sendAlert: mocks
 
 import type { AuthRequest } from '../middleware/auth';
 import { blockPrivateUploads, serveSecureUpload } from '../middleware/secure-uploads';
-import { allowDownload, DOWNLOAD_LIMITS, resetDownloadUsage } from '../services/download-guard';
+import { allowDownload, countInvoiceDocument, DOWNLOAD_LIMITS, resetDownloadUsage } from '../services/download-guard';
 import { listPagination } from '../utils/list-pagination';
 
 const { alertPerHour, perHour, perDay } = DOWNLOAD_LIMITS;
@@ -54,6 +54,27 @@ describe('hujjat yuklab olish chegarasi', () => {
   it('ZIP ichidagi har bir fayl sanaladi', () => {
     expect(attempt(files(0, perHour + 1))).toBe(false);
     expect(attempt(files(0, alertPerHour + 1))).toBe(true);
+  });
+
+  it('invoysdan yasalgan hujjatlar ham shu hisobda', () => {
+    const call = (id: string, kind: string) => {
+      const next = vi.fn();
+      const req = { user: { id: 1, name: 'Ali', role: 'DEKLARANT' }, params: { id }, get: () => undefined } as unknown as AuthRequest;
+      countInvoiceDocument(kind)(req, { status: () => ({ json: vi.fn() }) } as never, next);
+      return next.mock.calls.length === 1;
+    };
+    expect(attempt(files(0, perHour - 1))).toBe(true);
+    expect(call('5', 'cmr')).toBe(true);
+    expect(call('005', 'cmr')).toBe(true);
+    expect(call('5', 'tir')).toBe(false);
+    expect(mocks.auditCreate.mock.calls[1][0].data.payload.detail.files).toEqual(['invoys-5-cmr']);
+  });
+
+  it("invoices.ts dagi har bir hujjat yo'li sanaladi", () => {
+    const code = fs.readFileSync(path.join(__dirname, '../routes/invoices.ts'), 'utf8');
+    const routes = [...code.matchAll(/router\.get\('\/:id\/([a-z0-9-]+)'.*/g)];
+    expect(routes.length).toBeGreaterThan(5);
+    expect(routes.filter(([line, kind]) => !line.includes(`countInvoiceDocument('${kind}')`)).map(([, kind]) => kind)).toEqual([]);
   });
 
   it("bir soatdan keyin ochiladi, lekin sutkalik chegara saqlanadi", () => {

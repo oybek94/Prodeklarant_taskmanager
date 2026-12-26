@@ -1,5 +1,5 @@
 import path from 'path';
-import type { Response } from 'express';
+import type { NextFunction, Response } from 'express';
 import type { AuthRequest } from '../middleware/auth';
 import { recordAudit, requestOrigin } from './audit.service';
 import { BackupService } from './backup.service';
@@ -7,9 +7,10 @@ import { BackupService } from './backup.service';
 /**
  * Bitta xodim hisobi (yoki o'g'irlangan sessiya) bilan butun arxivni ko'chirib olishga qarshi.
  * Turli fayllar sanaladi: bitta hujjatni qayta-qayta ochish hisobga olinmaydi. Oddiy kunda butun
- * jamoa bir necha o'nta hujjat ochadi (nginx logi, 2026-12), shuning uchun chegaralar ishga xalaqit bermaydi.
+ * jamoa bir necha o'nta hujjat ochadi (nginx logi, 2026-12), mavsumda eng ko'pi kuniga ~110 fayl yuklangan.
+ * Fayl tizimdan chiqadigan HAR BIR yo'l shu yerdan o'tsin: yuklab olish, ZIP, xat ilovasi, yasalgan hujjat.
  */
-export const DOWNLOAD_LIMITS = { alertPerHour: 60, perHour: 200, perDay: 500 } as const;
+export const DOWNLOAD_LIMITS = { alertPerHour: 100, perHour: 200, perDay: 500 } as const;
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -85,3 +86,8 @@ export function allowDownload(req: AuthRequest, res: Response, uploadsRoot: stri
   }
   return true;
 }
+
+/** `GET /invoices/:id/<kind>` — invoysdan yasalgan hujjat (CMR, TIR, FSS ...); bittasini qayta olish sanalmaydi */
+export const countInvoiceDocument = (kind: string) => (req: AuthRequest, res: Response, next: NextFunction): void => {
+  if (allowDownload(req, res, '/', [`/invoice-docs/invoys-${Number(req.params.id)}-${kind}`])) next();
+};

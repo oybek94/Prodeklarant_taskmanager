@@ -3,6 +3,7 @@ import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { listPagination, MAX_LIST_ROWS } from '../utils/list-pagination';
 import { recordExport } from '../services/audit.service';
+import { countInvoiceDocument } from '../services/download-guard';
 import { setAuditDetail } from '../middleware/audit';
 import { taskBranchParam, invoiceBranchParam, branchScopeWhere, checkTaskAccess, FORBIDDEN_MESSAGE } from '../middleware/branch-access';
 import { z } from 'zod';
@@ -479,7 +480,7 @@ router.get('/task/:taskId', requireAuth(), async (req: AuthRequest, res) => {
 });
 
 // GET /invoices/:id/st1-goods — goods.xlsx (ST-1 dasturi uchun tovarlar ro'yxati) shabloniga yozib yuklab olish
-router.get('/:id/st1-goods', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/st1-goods', requireAuth(), countInvoiceDocument('st1-goods'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
@@ -521,7 +522,7 @@ router.get('/:id/st1-goods', requireAuth(), async (req: AuthRequest, res: Respon
 });
 
 // GET /invoices/:id/commodity-ek — CommodityEk_New2.xlsx (Deklaratsiya) shabloniga ma'lumotlarni yozib Excel yuklab olish
-router.get('/:id/commodity-ek', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/commodity-ek', requireAuth(), countInvoiceDocument('commodity-ek'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
@@ -592,7 +593,7 @@ router.get('/:id/commodity-ek', requireAuth(), async (req: AuthRequest, res: Res
 });
 
 // GET /invoices/:id/cmr-doc - CMR shabloniga (DOCX) ma'lumotlarni yozib yuklab olish
-router.get('/:id/cmr-doc', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/cmr-doc', requireAuth(), countInvoiceDocument('cmr-doc'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
@@ -650,7 +651,7 @@ router.get('/:id/cmr-doc', requireAuth(), async (req: AuthRequest, res: Response
 });
 
 // GET /invoices/:id/origin-info-doc - "Информация о происхождении товара" (PDF)
-router.get('/:id/origin-info-doc', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/origin-info-doc', requireAuth(), countInvoiceDocument('origin-info-doc'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
@@ -692,7 +693,7 @@ router.get('/:id/origin-info-doc', requireAuth(), async (req: AuthRequest, res: 
 // bo'sh firma blankasi yoki GMO ishlatilmagani haqida spravka
 const letterheadQuerySchema = z.object({ type: z.enum(['blank', 'gmo']).default('blank') });
 
-router.get('/:id/letterhead', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/letterhead', requireAuth(), countInvoiceDocument('letterhead'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
@@ -804,7 +805,7 @@ router.put('/:id/power-of-attorney/driver', requireAuth(...POWER_OF_ATTORNEY_ROL
 });
 
 // GET /invoices/:id/power-of-attorney-doc - ishonchnoma (PDF, firma blankasida, imzo va muhr bilan)
-router.get('/:id/power-of-attorney-doc', requireAuth(...POWER_OF_ATTORNEY_ROLES), async (req: AuthRequest, res: Response) => {
+router.get('/:id/power-of-attorney-doc', requireAuth(...POWER_OF_ATTORNEY_ROLES), countInvoiceDocument('power-of-attorney-doc'), async (req: AuthRequest, res: Response) => {
   const id = parseInvoiceId(req.params.id);
   if (id === null) return res.status(404).json({ error: 'Invoice topilmadi' });
   try {
@@ -834,7 +835,7 @@ router.get('/:id/power-of-attorney-doc', requireAuth(...POWER_OF_ATTORNEY_ROLES)
 });
 
 // GET /invoices/:id/pdf - Invoice PDF yuklab olish
-router.get('/:id/pdf', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/pdf', requireAuth(), countInvoiceDocument('pdf'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
@@ -1113,7 +1114,7 @@ router.post('/:id/translations-en', requireAuth(), async (req: AuthRequest, res:
 });
 
 // GET /invoices/:id/xlsx - Invoice Excel yuklab olish
-router.get('/:id/xlsx', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/xlsx', requireAuth(), countInvoiceDocument('xlsx'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
@@ -1176,7 +1177,7 @@ router.get('/:id/xlsx', requireAuth(), async (req: AuthRequest, res: Response) =
 });
 
 // GET /invoices/:id/fss - Ichki FSS Excel yuklab olish
-router.get('/:id/fss', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/fss', requireAuth(), countInvoiceDocument('fss'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
@@ -1284,7 +1285,7 @@ router.delete('/:id', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: 
 });
 
 // GET /invoices/:id/cmr - CMR Excel yuklab olish
-router.get('/:id/cmr', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/cmr', requireAuth(), countInvoiceDocument('cmr'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
@@ -1312,7 +1313,7 @@ router.get('/:id/cmr', requireAuth(), async (req: AuthRequest, res: Response) =>
 });
 
 // GET /invoices/:id/tir - TIR Excel yuklab olish
-router.get('/:id/tir', requireAuth(), async (req: AuthRequest, res: Response) => {
+router.get('/:id/tir', requireAuth(), countInvoiceDocument('tir'), async (req: AuthRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {

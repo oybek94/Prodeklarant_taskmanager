@@ -5,6 +5,7 @@ import fs from 'fs/promises';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { setAuditDetail } from '../middleware/audit';
+import { allowDownload } from '../services/download-guard';
 import { ValidationService } from '../services/validation.service';
 import { sendMail, requireSmtpConfig } from '../services/mail.service';
 
@@ -128,6 +129,10 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
       where: { taskId: task_id },
       select: { id: true, name: true, fileUrl: true },
     });
+
+    // Xatga ilova qilingan hujjat ham tizimdan chiqib ketadi — yuklab olish bilan bitta hisobda
+    const documentPaths = documents.flatMap((doc) => resolveSafePath(doc.fileUrl, uploadsRoot) ?? []);
+    if (!allowDownload(req, res, uploadsRoot, documentPaths)) return;
 
     const attachments: Array<{ filename: string; content: Buffer }> = [];
     for (const doc of documents) {

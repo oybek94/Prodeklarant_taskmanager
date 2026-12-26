@@ -7,9 +7,11 @@ const m = vi.hoisted(() => ({ documents: vi.fn(), sendMail: vi.fn(), readFile: v
 vi.mock('fs/promises', () => ({ default: { readFile: m.readFile } }));
 vi.mock('../prisma', () => ({
   prisma: {
-    task: { findUnique: vi.fn().mockResolvedValue({ id: 1, client: null }) },
+    task: { findUnique: vi.fn().mockResolvedValue({ id: 1, clientId: 7, title: 'AVTO 1', client: null }) },
     taskDocument: { findMany: m.documents },
-    auditLog: { create: vi.fn().mockResolvedValue({}) },
+    auditLog: { create: vi.fn().mockResolvedValue({}), findMany: vi.fn().mockResolvedValue([]) },
+    client: { findUnique: vi.fn().mockResolvedValue(null) },
+    contract: { findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
 vi.mock('../middleware/auth', () => ({

@@ -6,26 +6,16 @@ import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { setAuditDetail } from '../middleware/audit';
 import { allowDownload } from '../services/download-guard';
+import { alertNewRecipients, EMAIL_LIMITS, findNewAddresses, normalizeEmails, reserveEmail } from '../services/email-guard';
 import { ValidationService } from '../services/validation.service';
 import { sendMail, requireSmtpConfig } from '../services/mail.service';
 
 const router = Router();
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function normalizeEmails(arr: string[]): string[] {
-  const set = new Set<string>();
-  for (const e of arr) {
-    const trimmed = e.trim().toLowerCase();
-    if (trimmed && EMAIL_REGEX.test(trimmed)) set.add(trimmed);
-  }
-  return Array.from(set);
-}
-
 const sendTaskEmailSchema = z.object({
   task_id: z.number().int().positive(),
-  subject: z.string().min(1, 'Subject is required'),
-  body: z.string().optional(),
+  subject: z.string().min(1, 'Subject is required').max(500),
+  body: z.string().max(20_000).optional(),
   recipients: z.array(z.string()).min(1, 'At least one recipient is required'),
   cc: z.array(z.string()).optional(),
   bcc: z.array(z.string()).optional(),
@@ -58,6 +48,7 @@ function getUploadsRoot(): string {
 }
 
 router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
+  let releaseEmail: (() => void) | null = null;
   try {
     const user = req.user;
     if (!user) {
@@ -104,14 +95,7 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const contractEmails: string[] = [];
-    if (task.client?.email?.trim()) {
-      const trimmed = task.client.email.trim().toLowerCase();
-      if (EMAIL_REGEX.test(trimmed)) contractEmails.push(trimmed);
-    }
-
-    const toList = normalizeEmails(recipients);
-    const mergedTo = Array.from(new Set([...contractEmails, ...toList]));
+    const mergedTo = normalizeEmails([task.client?.email ?? '', ...recipients]);
     if (mergedTo.length === 0) {
       return res.status(400).json({
         success: false,
@@ -122,6 +106,18 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
 
     const ccList = cc?.length ? normalizeEmails(cc) : undefined;
     const bccList = bcc?.length ? normalizeEmails(bcc) : undefined;
+
+    const allAddresses = [...new Set([...mergedTo, ...(ccList ?? []), ...(bccList ?? [])])];
+    if (allAddresses.length > EMAIL_LIMITS.addressesPerEmail) {
+      return res.status(400).json({
+        success: false,
+        error: `Bitta xatni ko'pi bilan ${EMAIL_LIMITS.addressesPerEmail} ta manzilga yuborish mumkin`,
+        errorCode: 'VALIDATION_FAILED',
+      });
+    }
+    const newAddresses = await findNewAddresses(task.clientId, allAddresses);
+    releaseEmail = reserveEmail(req, res);
+    if (!releaseEmail) return;
 
     const uploadsRoot = getUploadsRoot();
     const uploadsRootFallback = path.join(process.cwd(), 'uploads');
@@ -216,7 +212,14 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
       attachments: attachments.length ? attachments : undefined,
     });
 
-    setAuditDetail(res, { taskId: task_id, subject, to: mergedTo, cc: ccList, bcc: bccList, files: attachments.map((a) => a.filename) });
+    releaseEmail = null; // xat ketdi — hisobda qoladi
+
+    setAuditDetail(res, {
+      taskId: task_id, clientId: task.clientId, subject, to: mergedTo, cc: ccList, bcc: bccList,
+      ...(newAddresses.length > 0 && { newAddresses }),
+      files: attachments.map((a) => a.filename),
+    });
+    alertNewRecipients(req, { clientName: task.client?.name ?? '-', taskTitle: task.title, addresses: newAddresses, fileCount: attachments.length });
     return res.json({
       success: true,
       message: 'Email sent successfully',
@@ -237,6 +240,8 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
       error: safeMessage,
       errorCode: 'SEND_FAILED',
     });
+  } finally {
+    releaseEmail?.();
   }
 });
 

@@ -115,7 +115,9 @@ export const auditApi = (req: AuthRequest, res: Response, next: NextFunction): v
 
   // 'finish' emas 'close': yuklab olish oxirigacha yetmay uzilsa ham (baza nusxasi) iz qoladi
   res.once('close', () => {
-    if (!res.headersSent || res.statusCode >= 400) return;
+    // Javobni kutmay uzilgan ulanish: amal bajarilgan bo'lishi mumkin — izsiz qolmasin
+    const aborted = !res.headersSent;
+    if (!aborted && res.statusCode >= 400) return;
     const detail = res.locals.auditDetail as Record<string, unknown> | undefined;
     const pathId = path.split('/').slice(3).map(toEntityId).find((id) => id !== null);
     void recordAudit({
@@ -128,6 +130,7 @@ export const auditApi = (req: AuthRequest, res: Response, next: NextFunction): v
         path: path.slice(0, MAX_PATH_LENGTH),
         ...requestOrigin(req),
         ...uploadedFiles(req),
+        ...(aborted && { aborted }),
         ...(detail ? { detail: redactSensitive(detail) } : { body: compactPayload(req.body), query: compactPayload(req.query) }),
       },
     });

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { setAuditDetail } from '../middleware/audit';
+import { watchSavedAddresses } from '../services/email-guard';
 import { z } from 'zod';
 import { deepNormalizeStrings } from '../utils/text-normalize';
 import { syncContractCustomsToInvoices } from '../services/contract-invoice-sync.service';
@@ -346,6 +347,7 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
     const postSupplierDirector = data.supplierDirector;
     const postGoodsReleasedBy = data.goodsReleasedBy;
 
+    const announceAddresses = await watchSavedAddresses(req, data.clientId, data.emails);
     const contract = await prisma.contract.create({
       data: contractData,
       include: {
@@ -357,6 +359,7 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
         }
       }
     });
+    announceAddresses();
     let createdContract: any = contract;
     if (postBuyerDirector !== undefined || postConsigneeDirector !== undefined || postSupplierDirector !== undefined || postGoodsReleasedBy !== undefined) {
       await prisma.$executeRaw`
@@ -537,6 +540,7 @@ router.put('/:id', requireAuth(), async (req: AuthRequest, res: Response) => {
       console.log('[contracts PUT] specification length:', contractData.specification.length);
     }
 
+    const announceAddresses = await watchSavedAddresses(req, existingContract.clientId, data.emails);
     const contract = await prisma.contract.update({
       where: { id },
       data: contractData,
@@ -549,6 +553,7 @@ router.put('/:id', requireAuth(), async (req: AuthRequest, res: Response) => {
         }
       }
     });
+    announceAddresses();
 
     if (putBuyerDirector !== undefined || putConsigneeDirector !== undefined || putSupplierDirector !== undefined || putGoodsReleasedBy !== undefined) {
       await prisma.$executeRaw`
@@ -660,6 +665,7 @@ router.post('/:id/duplicate', requireAuth(), async (req: AuthRequest, res: Respo
     if (overrides.contractNumber) contractData.contractNumber = overrides.contractNumber;
     if (overrides.contractDate) contractData.contractDate = new Date(overrides.contractDate);
 
+    const announceAddresses = await watchSavedAddresses(req, targetClientId, source.emails);
     const duplicated = await prisma.contract.create({
       data: contractData as any,
       include: {
@@ -672,6 +678,7 @@ router.post('/:id/duplicate', requireAuth(), async (req: AuthRequest, res: Respo
       }
     });
 
+    announceAddresses();
     res.status(201).json(duplicated);
   } catch (error: any) {
     console.error('Error duplicating contract:', error);

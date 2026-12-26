@@ -13,6 +13,7 @@ import { getPortalAccess, resetPortalPassword, revokePortalAccess } from '../ser
 import { getBotLinkStatus, createBotLinkCode, disconnectBotGroup } from '../services/client-cargo-bot-link.service';
 import { getClientGroupChatId, syncClientMenu, syncGroupMenu } from '../services/client-cargo-bot-commands';
 import { accountInputSchema, deleteAccount, getEcontractClientIp, listAccounts, saveAccount } from '../services/econtract.service';
+import { watchSavedAddresses } from '../services/email-guard';
 import { ClientService } from '../services/client.service';
 import { ClientRepository } from '../repositories/client.repository';
 
@@ -758,10 +759,12 @@ router.patch('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
     }
 
     // Update using Prisma with explicit data object
+    const announceAddresses = await watchSavedAddresses(req, id, typeof updateData.email === 'string' ? updateData.email : null);
     const updatedClient = await prisma.client.update({
       where: { id },
       data: updateData,
     });
+    announceAddresses();
 
     // Return all fields explicitly
     res.json({

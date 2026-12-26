@@ -17,11 +17,11 @@ export const ENTITY_LABELS: Record<string, string> = {
 const ACTION_LABELS: Record<string, string> = {
   CREATE: "Qo'shdi / bajardi", UPDATE: "O'zgartirdi", DELETE: "O'chirdi", ACCESS: "O'zgartirdi",
   DOWNLOAD: 'Ochdi / yuklab oldi', DOWNLOAD_BLOCKED: "Yuklab olish to'xtatildi (juda ko'p)", EXPORT: 'Excel hisobot oldi',
-  EMAIL_SENT: 'Xat yubordi', BACKUP_DOWNLOAD: 'Baza nusxasini yuklab oldi', BACKUP_RESTORE: 'Bazani zaxiradan tikladi',
+  EMAIL_SENT: 'Xat yubordi', EMAIL_BLOCKED: "Xat yuborish to'xtatildi (kunlik chegara)", BACKUP_DOWNLOAD: 'Baza nusxasini yuklab oldi', BACKUP_RESTORE: 'Bazani zaxiradan tikladi',
   LOGIN: 'Kirdi', LOGIN_DENIED: 'Kirish rad etildi', LOGOUT: 'Chiqdi', LOGOUT_ALL: 'Hamma qurilmadan chiqdi',
   SESSION_REUSED: "Eski sessiya qayta ishlatildi (o'g'irlangan bo'lishi mumkin)",
 };
-const ALERT_ACTIONS = new Set(['DELETE', 'BACKUP_DOWNLOAD', 'BACKUP_RESTORE', 'LOGIN_DENIED', 'SESSION_REUSED', 'DOWNLOAD_BLOCKED']);
+const ALERT_ACTIONS = new Set(['DELETE', 'BACKUP_DOWNLOAD', 'BACKUP_RESTORE', 'LOGIN_DENIED', 'SESSION_REUSED', 'DOWNLOAD_BLOCKED', 'EMAIL_BLOCKED']);
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -44,13 +44,14 @@ export const detailLines = (row: AuditRow): string[] => {
   const payload = record(row.payload);
   const detail = record(payload.detail);
   const lines: string[] = payload.detailLost ? ["Tafsilotni yozib bo'lmadi"] : [];
+  if (payload.aborted) lines.push("Ulanish javob kelguncha uzilgan — bajarilgan-bajarilmagani noma'lum");
   if (detail.invoiceNumber) lines.push(`Invoys № ${str(detail.invoiceNumber)}`);
   if (detail.contractNumber) lines.push(`Shartnoma № ${str(detail.contractNumber)}`);
   if (detail.name) lines.push(str(detail.name));
   if (detail.terminationReason) lines.push(`Bekor qilish sababi: ${str(detail.terminationReason)}`);
   if (typeof detail.rows === 'number') lines.push(`${detail.rows} ta qator`);
   if (detail.subject) lines.push(`Mavzu: ${str(detail.subject)}`);
-  for (const [key, label] of [['to', 'Kimga'], ['cc', 'Nusxa'], ['bcc', 'Yashirin nusxa'], ['files', 'Fayllar']] as const) {
+  for (const [key, label] of [['to', 'Kimga'], ['cc', 'Nusxa'], ['bcc', 'Yashirin nusxa'], ['newAddresses', 'Yangi manzil'], ['files', 'Fayllar']] as const) {
     const list = detail[key];
     if (Array.isArray(list) && list.length > 0) lines.push(`${label}: ${list.map(str).join(', ')}`);
   }

@@ -1,3 +1,4 @@
+import { DOCUMENT_ACCEPT, documentUploadError } from '../utils/uploadRules';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Icon } from '@iconify/react';
@@ -211,6 +212,11 @@ const ClientDetail = () => {
   const uploadContractFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = e.target.files;
     if (!selectedFiles || selectedFiles.length === 0) return;
+    const uploadError = documentUploadError(Array.from(selectedFiles));
+    if (uploadError) {
+      alert(uploadError);
+      return;
+    }
 
     const formData = new FormData();
     for (let i = 0; i < selectedFiles.length; i++) {
@@ -1740,6 +1746,7 @@ const ClientDetail = () => {
                     <input
                       type="file"
                       multiple
+                      accept={DOCUMENT_ACCEPT}
                       onChange={uploadContractFiles}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                     />

@@ -1,3 +1,4 @@
+import { documentUploadError } from '../../utils/uploadRules';
 import { useCallback } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
@@ -270,6 +271,11 @@ export function useTaskActions(params: UseTaskActionsParams) {
   const handleDocumentUpload = useCallback(async () => {
     if (!selectedTask || modals.uploadFiles.length === 0) {
       toast.error('Kamida bitta faylni tanlang');
+      return;
+    }
+    const uploadError = documentUploadError(modals.uploadFiles);
+    if (uploadError) {
+      toast.error(uploadError);
       return;
     }
 

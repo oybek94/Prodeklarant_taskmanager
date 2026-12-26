@@ -1,4 +1,5 @@
 import cron from 'node-cron';
+import { checkDiskSpace } from './services/disk-space';
 import { prisma } from './prisma';
 import { socketEmitter } from './services/socketEmitter';
 import { BackupService } from './services/backup.service';
@@ -195,6 +196,15 @@ export const initCronJobs = () => {
       console.log('[CRON] Yillik medallar taqsimlandi.');
     } catch (e) {
       console.error('[CRON] Yillik medallar xatolik:', e);
+    }
+  });
+
+  // Disk hajmi: har soatda, 80% dan oshsa admin guruhiga xabar (sutkada bir marta)
+  cron.schedule('17 * * * *', async () => {
+    try {
+      await checkDiskSpace();
+    } catch (error) {
+      console.error('[CRON] Disk hajmini tekshirishda xatolik:', error);
     }
   });
 

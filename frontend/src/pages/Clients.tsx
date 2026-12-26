@@ -1,3 +1,4 @@
+import { documentUploadError } from '../utils/uploadRules';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import apiClient from '../lib/api';
@@ -599,6 +600,12 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
   const uploadContractFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
+    const uploadError = documentUploadError(Array.from(files));
+    if (uploadError) {
+      alert(uploadError);
+      e.target.value = '';
+      return;
+    }
 
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
@@ -619,7 +626,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       }));
     } catch (error: any) {
       console.error('File upload error:', error);
-      alert(error.response?.data?.message || 'Fayllarni yuklashda xatolik yuz berdi');
+      alert(error.response?.data?.error || 'Fayllarni yuklashda xatolik yuz berdi');
     } finally {
       e.target.value = '';
     }

@@ -10,7 +10,7 @@ import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import path from 'path';
 import fs from 'fs/promises';
 import fsSync from 'fs';
-import { isActiveContentFile, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
+import { isActiveContentFile, MAX_DOCUMENT_BYTES, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
 
 const router = Router();
 
@@ -62,7 +62,8 @@ const upload = multer({
   storage: storage,
   limits: {
     ...FORM_FIELD_LIMITS,
-    fileSize: 100 * 1024 * 1024, // 100MB limit
+    fileSize: MAX_DOCUMENT_BYTES,
+    files: 1,
   },
   fileFilter: (req, file, cb) => {
     // Allow PDF and JPG files
@@ -79,7 +80,7 @@ const upload = multer({
     if (allowedExtensions.includes(fileExtension) && allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Faqat PDF va JPG fayllar qabul qilinadi'));
+      cb(uploadRejectedError('Faqat PDF va JPG fayllar qabul qilinadi'));
     }
   },
 });

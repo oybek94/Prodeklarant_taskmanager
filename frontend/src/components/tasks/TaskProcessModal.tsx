@@ -1,3 +1,4 @@
+import { documentUploadError } from '../../utils/uploadRules';
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
@@ -174,6 +175,11 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
           onOpenPreview={taskActions.openPreview}
           onLoadAiChecks={loadAiChecks}
           onDropFiles={async (files: File[]) => {
+            const uploadError = documentUploadError(files);
+            if (uploadError) {
+              toast.error(uploadError);
+              return;
+            }
             try {
               const formData = new FormData();
               files.forEach((f) => formData.append('files', f));

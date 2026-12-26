@@ -50,6 +50,8 @@ import qrRouter from './routes/qr';
 import stickerRouter from './routes/sticker';
 import { requireAuth, authenticateApi } from './middleware/auth';
 import { MulterError } from 'multer';
+import { uploadLimitMessage } from './utils/upload-guard';
+import { refuseUploadsWhenDiskFull } from './services/disk-space';
 import { auditApi } from './middleware/audit';
 import auditRouter from './routes/audit';
 import { requestTiming } from './middleware/request-timing';
@@ -183,6 +185,8 @@ app.use('/api', apiLimiter);                      // Xodim/mijoz o'z hisobi bo'y
 app.use(parseRequestBody());
 // Jurnal: xodimning har bir o'zgartiruvchi amali (kim, qachon, IP, nima)
 app.use('/api', auditApi);
+// Disk 90% to'lganda fayl yuklash to'xtaydi: baza ham shu diskda (services/disk-space.ts)
+app.use('/api', refuseUploadsWhenDiskFull());
 
 app.use('/api/auth', authRouter);
 app.use('/api/portal', portalRouter);
@@ -251,7 +255,7 @@ app.use((err: Error & { status?: number; statusCode?: number }, req: express.Req
   const status = err.status ?? err.statusCode ?? uploadStatus ?? 500;
   const isProduction = process.env.NODE_ENV === 'production';
   res.status(status).json({
-    error: status >= 500 && isProduction ? GENERIC_ERROR_MESSAGE : err.message || 'Internal server error',
+    error: status >= 500 && isProduction ? GENERIC_ERROR_MESSAGE : (err instanceof MulterError ? uploadLimitMessage(err.code) : err.message) || 'Internal server error',
     ...(!isProduction && { stack: err.stack }),
   });
 });

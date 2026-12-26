@@ -7,7 +7,7 @@ import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import path from 'path';
 import fs from 'fs';
 import archiver from 'archiver';
-import { isActiveContentFile, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
+import { documentRejectReason, MAX_DOCUMENT_BYTES, MAX_FILES_PER_UPLOAD, safeDocumentName, uploadRejectedError } from '../utils/upload-guard';
 import { z } from 'zod';
 import { socketEmitter } from '../services/socketEmitter';
 import { setAuditDetail } from '../middleware/audit';
@@ -77,12 +77,12 @@ const upload = multer({
   storage: storage,
   limits: {
     ...FORM_FIELD_LIMITS,
-    fileSize: 100 * 1024 * 1024 // 100MB limit
+    fileSize: MAX_DOCUMENT_BYTES,
+    files: MAX_FILES_PER_UPLOAD,
   },
   fileFilter: (req, file, cb) => {
-    if (isActiveContentFile(decodeText(file.originalname), file.mimetype)) {
-      return cb(uploadRejectedError(ACTIVE_CONTENT_REJECT_MESSAGE));
-    }
+    const reason = documentRejectReason(decodeText(file.originalname), file.mimetype);
+    if (reason) return cb(uploadRejectedError(reason));
     cb(null, true);
   },
 });
@@ -190,7 +190,7 @@ router.post('/task/:taskId', requireAuth(), upload.array('files'), async (req: A
       const fileUrl = `/uploads/documents/${file.filename}`;
       const originalNameDecoded = decodeText(file.originalname);
       const fileType = file.mimetype || path.extname(originalNameDecoded).slice(1);
-      const name = names[i] || originalNameDecoded;
+      const name = safeDocumentName(String(names[i] || originalNameDecoded), originalNameDecoded);
       const description = descriptions[i] || null;
 
       // Hujjat turini nomidan aniqlash (foydalanuvchi bu oqimda turni tanlamaydi)
@@ -350,7 +350,7 @@ router.post('/archive/task/:taskId', requireAuth('ADMIN'), upload.array('files')
       const fileUrl = `/uploads/documents/${file.filename}`;
       const originalNameDecoded = decodeText(file.originalname);
       const fileType = file.mimetype || path.extname(originalNameDecoded).slice(1);
-      const name = names[i] || originalNameDecoded;
+      const name = safeDocumentName(String(names[i] || originalNameDecoded), originalNameDecoded);
       const description = descriptions[i] || null;
 
       const document = await prisma.archiveDocument.create({

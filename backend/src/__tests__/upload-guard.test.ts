@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import express from 'express';
 import multer from 'multer';
 import http from 'http';
+import fs from 'fs';
+import path from 'path';
 import type { AddressInfo } from 'net';
-import { isActiveContentFile, normalizedExtension, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
+import { DOCUMENT_EXTENSIONS, documentRejectReason, isActiveContentFile, normalizedExtension, safeDocumentName, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
 
 describe('isActiveContentFile', () => {
   it.each([
@@ -71,5 +73,27 @@ describe('multer + global handler: rad etilgan fayl 400 qaytaradi', () => {
     } finally {
       server.close();
     }
+  });
+});
+
+describe('hujjat turlari', () => {
+  it.each(['Инвойс №12.PDF', 'rasm.HEIC', 'skan.jpeg', 'spets.xlsx', 'xat.docx', 'izoh.txt', 'arxiv.zip'])('%s qabul qilinadi', (name) => {
+    expect(documentRejectReason(name, 'application/octet-stream')).toBeNull();
+  });
+
+  it.each(['dastur.exe', 'ffmpeg.dll', 'a.bat', 'makros.xlsm', 'invoys.pdf.exe', 'yorliq.lnk', 'disk.iso', 'kengaytmasiz', 'a.html'])('%s rad etiladi', (name) => {
+    expect(documentRejectReason(name, 'application/pdf')).not.toBeNull();
+  });
+
+  it("ko'rsatiladigan nom begona kengaytma ololmaydi, oddiy nomlar o'zgarmaydi", () => {
+    expect(safeDocumentName('hisobot.exe', 'a.pdf')).toBe('hisobot.exe.pdf');
+    expect(safeDocumentName('hisobot.EXE. ', 'a.pdf')).toMatch(/\.pdf$/);
+    for (const name of ['Fito', 'ST 12.05', 'Инвойс 7.pdf', 'Shartnoma №5']) expect(safeDocumentName(name, 'a.pdf')).toBe(name);
+  });
+
+  it('frontend ro\'yxati server bilan bir xil', () => {
+    const client = fs.readFileSync(path.join(__dirname, '../../../frontend/src/utils/uploadRules.ts'), 'utf8');
+    const list = client.match(/DOCUMENT_EXTENSIONS = \[([^\]]*)\]/)?.[1] ?? '';
+    expect(list.match(/\.[a-z]+/g)).toEqual(DOCUMENT_EXTENSIONS);
   });
 });

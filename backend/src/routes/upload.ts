@@ -3,6 +3,12 @@ import path from 'path';
 import { requireAuth } from '../middleware/auth';
 import { uploadImage, uploadVideo, uploadAudio, uploadDocument, uploadDocuments } from '../middleware/upload';
 
+import { MulterError } from 'multer';
+import { uploadLimitMessage } from '../utils/upload-guard';
+
+const uploadErrorText = (err: unknown): string =>
+  err instanceof MulterError ? uploadLimitMessage(err.code) : err instanceof Error ? err.message : '';
+
 const router = express.Router();
 
 // Rasm yuklash - shartnoma imzo/muhr/logotip uchun barcha xodimlarga ochiq
@@ -11,7 +17,7 @@ router.post('/image', requireAuth(), (req, res) => {
     if (err) {
       console.error('Image upload error:', err);
       return res.status(400).json({ 
-        error: err.message || 'Rasm yuklashda xatolik yuz berdi' 
+        error: uploadErrorText(err) || 'Rasm yuklashda xatolik yuz berdi' 
       });
     }
 
@@ -36,7 +42,7 @@ router.post('/video', requireAuth('ADMIN'), (req, res) => {
     if (err) {
       console.error('Video upload error:', err);
       return res.status(400).json({ 
-        error: err.message || 'Video yuklashda xatolik yuz berdi' 
+        error: uploadErrorText(err) || 'Video yuklashda xatolik yuz berdi' 
       });
     }
 
@@ -61,7 +67,7 @@ router.post('/audio', requireAuth('ADMIN'), (req, res) => {
     if (err) {
       console.error('Audio upload error:', err);
       return res.status(400).json({ 
-        error: err.message || 'Audio yuklashda xatolik yuz berdi' 
+        error: uploadErrorText(err) || 'Audio yuklashda xatolik yuz berdi' 
       });
     }
 
@@ -86,7 +92,7 @@ router.post('/document', requireAuth('ADMIN', 'MANAGER'), (req, res) => {
     if (err) {
       console.error('Document upload error:', err);
       return res.status(400).json({ 
-        error: err.message || 'Document yuklashda xatolik yuz berdi' 
+        error: uploadErrorText(err) || 'Document yuklashda xatolik yuz berdi' 
       });
     }
 
@@ -111,7 +117,7 @@ router.post('/documents', requireAuth('ADMIN', 'MANAGER'), (req, res) => {
     if (err) {
       console.error('Documents upload error:', err);
       return res.status(400).json({ 
-        error: err.message || 'Hujjatlarni yuklashda xatolik yuz berdi' 
+        error: uploadErrorText(err) || 'Hujjatlarni yuklashda xatolik yuz berdi' 
       });
     }
 

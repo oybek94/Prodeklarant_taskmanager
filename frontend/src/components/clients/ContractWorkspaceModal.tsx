@@ -1,3 +1,4 @@
+import { DOCUMENT_ACCEPT } from '../../utils/uploadRules';
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
 import DateInput from '../DateInput';
@@ -1207,7 +1208,7 @@ export default function ContractWorkspaceModal({
                         <Icon icon="solar:upload-bold-duotone" className="h-6 w-6" />
                         Fayllarni tanlang
                         <span className="font-normal text-gray-500 dark:text-gray-400">Bir nechta fayl yuklash mumkin</span>
-                        <input type="file" multiple className="sr-only" onChange={onUploadFiles} />
+                        <input type="file" multiple accept={DOCUMENT_ACCEPT} className="sr-only" onChange={onUploadFiles} />
                       </label>
                       {(form.files || []).map((file, index) => (
                         <div

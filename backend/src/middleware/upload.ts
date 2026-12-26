@@ -2,7 +2,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { FORM_FIELD_LIMITS } from './body-limits';
-import { isActiveContentFile, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
+import { documentRejectReason, isActiveContentFile, MAX_DOCUMENT_BYTES, MAX_FILES_PER_UPLOAD, normalizedExtension, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
 
 // Uploads papkasini yaratish
 const uploadsDir = path.join(__dirname, '../../uploads');
@@ -46,41 +46,27 @@ const storage = multer.diskStorage({
   }
 });
 
+const MEDIA_EXTENSIONS = new Set(['.mp4', '.mpeg', '.mpg', '.mov', '.avi', '.webm', '.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac', '.weba']);
+
 // File filter
 const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowedMimes: { [key: string]: string[] } = {
     image: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'],
     video: ['video/mp4', 'video/mpeg', 'video/quicktime', 'video/x-msvideo', 'video/webm'],
     audio: ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/x-m4a', 'audio/mp4', 'audio/aac', 'audio/flac', 'audio/x-wav'],
-    conversation: ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/x-m4a', 'audio/mp4', 'audio/aac', 'audio/flac', 'audio/x-wav', 'audio/amr', 'audio/3gpp', 'video/3gpp'],
-    document: [
-      'application/pdf', 
-      'application/msword', 
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'text/plain',
-      'application/zip',
-      'application/x-rar-compressed'
-    ],
-    documents: [
-      'application/pdf', 
-      'application/msword', 
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'text/plain',
-      'application/zip',
-      'application/x-rar-compressed'
-    ]
+    conversation: ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/x-m4a', 'audio/mp4', 'audio/aac', 'audio/flac', 'audio/x-wav', 'audio/amr', 'audio/3gpp', 'video/3gpp']
   };
 
-  const fieldName = file.fieldname as 'image' | 'video' | 'audio' | 'document' | 'documents' | 'conversation';
+  const fieldName = file.fieldname as 'image' | 'video' | 'audio' | 'conversation';
   const allowedTypes = allowedMimes[fieldName] || [];
 
   // Mime to'g'ri bo'lsa ham kengaytma .html/.svg bo'lishi mumkin (kengaytma originalname'dan olinadi)
   if (isActiveContentFile(file.originalname, file.mimetype)) {
     return cb(uploadRejectedError(ACTIVE_CONTENT_REJECT_MESSAGE));
+  }
+  // Video/audio kengaytmasi originalname'dan olinadi — mime soxta bo'lsa ham dastur (.exe) saqlanmasin
+  if ((fieldName === 'video' || fieldName === 'audio') && !MEDIA_EXTENSIONS.has(normalizedExtension(file.originalname))) {
+    return cb(uploadRejectedError('Faqat video yoki audio fayl qabul qilinadi'));
   }
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
@@ -134,6 +120,17 @@ const imageUpload = multer({
 export const uploadImage = imageUpload.single('image');
 export const uploadVideo = upload.single('video');
 export const uploadAudio = upload.single('audio');
-export const uploadDocument = upload.single('document');
-export const uploadDocuments = upload.array('documents', 10);
+
+// Shartnoma hujjatlari: turi va hajmi vazifa hujjatlari bilan bir xil
+const documentUpload = multer({
+  storage,
+  limits: { ...FORM_FIELD_LIMITS, fileSize: MAX_DOCUMENT_BYTES, files: MAX_FILES_PER_UPLOAD },
+  fileFilter: (_req, file, cb) => {
+    const reason = documentRejectReason(Buffer.from(file.originalname, 'latin1').toString('utf8'), file.mimetype);
+    if (reason) return cb(uploadRejectedError(reason));
+    cb(null, true);
+  },
+});
+export const uploadDocument = documentUpload.single('document');
+export const uploadDocuments = documentUpload.array('documents');
 

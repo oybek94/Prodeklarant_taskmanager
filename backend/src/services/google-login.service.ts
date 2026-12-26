@@ -42,6 +42,9 @@ export const googleAuthUrl = (attempt: GoogleLoginAttempt): string =>
     prompt: 'select_account',
   })}`;
 
+/** Akkaunt haqiqiy, lekin Gmail/Workspace manzilida emas — xodimga boshqa akkaunt tanlash aytiladi */
+export class NotGmailError extends Error {}
+
 const tokenResponseSchema = z.object({ id_token: z.string() });
 const claimsSchema = z.object({
   iss: z.string(),
@@ -84,6 +87,6 @@ export async function verifiedGoogleEmail(code: string, attempt: GoogleLoginAtte
   const email = normalizeGoogleEmail(claims.email);
   // Google faqat @gmail.com va Workspace (hd) manzillariga o'zi javob beradi; boshqa pochtaga
   // ochilgan Google akkaunti egasi keyin o'zgargan bo'lishi mumkin
-  if (!claims.email_verified || !(email.endsWith('@gmail.com') || claims.hd)) throw new Error('Email Google tomonidan tasdiqlanmagan');
+  if (!claims.email_verified || !(email.endsWith('@gmail.com') || claims.hd)) throw new NotGmailError();
   return email;
 }

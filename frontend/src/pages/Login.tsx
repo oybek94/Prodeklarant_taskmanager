@@ -9,6 +9,7 @@ import { Icon } from '@iconify/react';
 // Backend Google'dan qaytganda /login?google=<kod> ga yo'naltiradi (routes/google-login.ts)
 const GOOGLE_ERRORS: Record<string, string> = {
   not_allowed: "Bu Google akkauntiga ruxsat berilmagan. Admindan xodim kartangizga aynan shu Gmail manzilini yozishni so'rang.",
+  not_gmail: "Siz tanlagan Google akkaunti @gmail.com manzilida emas. Tugmani qayta bosib, @gmail.com bilan tugaydigan akkauntni tanlang.",
   expired: "Kirish vaqti tugadi. Qaytadan urinib ko'ring.",
   failed: "Google orqali kirib bo'lmadi. Qaytadan urinib ko'ring.",
 };

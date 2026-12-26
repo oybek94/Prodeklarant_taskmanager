@@ -6,6 +6,7 @@ import {
   googleAuthUrl,
   isGoogleLoginEnabled,
   newGoogleLoginAttempt,
+  NotGmailError,
   verifiedGoogleEmail,
   type GoogleLoginAttempt,
 } from '../services/google-login.service';
@@ -24,7 +25,7 @@ const ATTEMPT_TTL_MS = 10 * 60 * 1000;
 
 const callbackSchema = z.object({ code: z.string().min(1).max(2048), state: z.string().min(1).max(200) });
 
-type LoginResult = 'ok' | 'not_allowed' | 'expired' | 'failed';
+type LoginResult = 'ok' | 'not_allowed' | 'not_gmail' | 'expired' | 'failed';
 const backToLogin = (res: Response, result: LoginResult): void => res.redirect(302, `/login?google=${result}`);
 
 const readAttempt = (req: Request): GoogleLoginAttempt | null => {
@@ -84,6 +85,7 @@ export const createGoogleLoginRouter = (): Router => {
       setRefreshCookie(res, session.refreshToken);
       return backToLogin(res, 'ok');
     } catch (error) {
+      if (error instanceof NotGmailError) return backToLogin(res, 'not_gmail');
       console.error('[GOOGLE] Kirish xatosi:', error instanceof Error ? error.message : error);
       return backToLogin(res, 'failed');
     }

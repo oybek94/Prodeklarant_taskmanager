@@ -108,12 +108,17 @@ describe('Google orqali kirish', () => {
     ['begona beruvchi', { iss: 'https://evil.example' }],
     ["muddati o'tgan", { exp: 1 }],
     ['boshqa urinish', { nonce: 'x' }],
-    ['tasdiqlanmagan email', { email_verified: false }],
-    ["Google boshqarmaydigan pochta", { email: 'ali@mail.ru' }],
   ])('%s — rad etiladi', async (_n, bad) => {
     const { cookie, state } = await start();
     Object.assign(claims, bad);
     expect(await finish(cookie, state)).toEqual({ to: '/login?google=failed', session: false });
+    expect(mocks.userFindUnique).not.toHaveBeenCalled();
+  });
+
+  it.each([[{ email_verified: false }], [{ email: 'ali@mail.ru' }]])('Gmail bo\'lmagan yoki tasdiqlanmagan akkaunt (%j) — aniq xabar bilan rad etiladi', async (bad) => {
+    const { cookie, state } = await start();
+    Object.assign(claims, bad);
+    expect(await finish(cookie, state)).toEqual({ to: '/login?google=not_gmail', session: false });
     expect(mocks.userFindUnique).not.toHaveBeenCalled();
   });
 

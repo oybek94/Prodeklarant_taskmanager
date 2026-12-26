@@ -109,7 +109,7 @@ const WorkerFormModal = React.memo(({
 
                     <div>
                         <label htmlFor="worker-google-email" className="block text-sm font-medium text-gray-700 mb-1">
-                            Google (Gmail) manzili
+                            Google akkaunt pochtasi
                         </label>
                         <input
                             id="worker-google-email"
@@ -121,7 +121,7 @@ const WorkerFormModal = React.memo(({
                             placeholder="xodim@gmail.com"
                         />
                         <p className="mt-1 text-xs text-gray-500">
-                            Shu akkaunt egasi "Google orqali kirish" bilan tizimga kira oladi. Manzilni aynan to'g'ri yozing.
+                            Shu akkaunt egasi "Google orqali kirish" bilan tizimga kira oladi. Gmail yoki boshqa pochta bo'lishi mumkin, aynan to'g'ri yozing.
                         </p>
                     </div>
 

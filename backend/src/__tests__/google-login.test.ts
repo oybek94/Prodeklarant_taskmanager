@@ -115,10 +115,17 @@ describe('Google orqali kirish', () => {
     expect(mocks.userFindUnique).not.toHaveBeenCalled();
   });
 
-  it.each([[{ email_verified: false }], [{ email: 'ali@mail.ru' }]])('Gmail bo\'lmagan yoki tasdiqlanmagan akkaunt (%j) — aniq xabar bilan rad etiladi', async (bad) => {
+  it('Gmail bo\'lmagan pochtadagi Google akkaunti ham ro\'yxatda bo\'lsa kiradi', async () => {
     const { cookie, state } = await start();
-    Object.assign(claims, bad);
-    expect(await finish(cookie, state)).toEqual({ to: '/login?google=not_gmail', session: false });
+    claims.email = 'Ali@mail.ru';
+    expect(await finish(cookie, state)).toEqual({ to: '/login?google=ok', session: true });
+    expect(mocks.userFindUnique.mock.calls[0][0].where).toEqual({ googleEmail: 'ali@mail.ru' });
+  });
+
+  it('pochtasi tasdiqlanmagan akkaunt aniq xabar bilan rad etiladi', async () => {
+    const { cookie, state } = await start();
+    claims.email_verified = false;
+    expect(await finish(cookie, state)).toEqual({ to: '/login?google=not_verified', session: false });
     expect(mocks.userFindUnique).not.toHaveBeenCalled();
   });
 

@@ -42,8 +42,8 @@ export const googleAuthUrl = (attempt: GoogleLoginAttempt): string =>
     prompt: 'select_account',
   })}`;
 
-/** Akkaunt haqiqiy, lekin Gmail/Workspace manzilida emas — xodimga boshqa akkaunt tanlash aytiladi */
-export class NotGmailError extends Error {}
+/** Pochta egasi Google'da tasdiqlanmagan: bunday akkauntni begona pochtaga ham ochsa bo'ladi */
+export class EmailNotVerifiedError extends Error {}
 
 const tokenResponseSchema = z.object({ id_token: z.string() });
 const claimsSchema = z.object({
@@ -53,7 +53,6 @@ const claimsSchema = z.object({
   nonce: z.string(),
   email: z.string().email(),
   email_verified: z.boolean(),
-  hd: z.string().optional(),
 });
 
 /**
@@ -84,9 +83,7 @@ export async function verifiedGoogleEmail(code: string, attempt: GoogleLoginAtte
   if (!ISSUERS.includes(claims.iss) || claims.aud !== config.google.clientId) throw new Error('id_token begona ilovaniki');
   if (claims.exp + CLOCK_SKEW_SEC < Date.now() / 1000) throw new Error("id_token muddati o'tgan");
   if (claims.nonce !== attempt.nonce) throw new Error('id_token boshqa urinishniki');
-  const email = normalizeGoogleEmail(claims.email);
-  // Google faqat @gmail.com va Workspace (hd) manzillariga o'zi javob beradi; boshqa pochtaga
-  // ochilgan Google akkaunti egasi keyin o'zgargan bo'lishi mumkin
-  if (!claims.email_verified || !(email.endsWith('@gmail.com') || claims.hd)) throw new NotGmailError();
-  return email;
+  // Istalgan pochtaga ochilgan Google akkaunti qabul qilinadi (Gmail shart emas — egasining qarori)
+  if (!claims.email_verified) throw new EmailNotVerifiedError();
+  return normalizeGoogleEmail(claims.email);
 }

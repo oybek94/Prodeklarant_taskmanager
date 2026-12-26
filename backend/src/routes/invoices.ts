@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
-import { taskBranchParam, invoiceBranchParam, branchScopeWhere } from '../middleware/branch-access';
+import { taskBranchParam, invoiceBranchParam, branchScopeWhere, checkTaskAccess, FORBIDDEN_MESSAGE } from '../middleware/branch-access';
 import { z } from 'zod';
 import { generateInvoicePDF } from '../services/invoice-pdf';
 import { translateRequisites, isCachedTranslationUsable } from '../services/translate.service';
@@ -1410,6 +1410,12 @@ router.post('/', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: AuthR
         ? (path ? `${path}: ${first.message}` : first.message)
         : 'Ma\'lumotlarda xatolik';
       return res.status(400).json({ error: errMsg, issues: issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
+    }
+
+    // taskId URL'da emas, so'rov ichida keladi — router.param tekshiruvi ishlamaydi, shuning uchun
+    // filial shu yerda tekshiriladi (aks holda boshqa filial invoysi ustiga yozish mumkin edi)
+    if (parsed.data.taskId && (await checkTaskAccess(req.user!, parsed.data.taskId)) === 'forbidden') {
+      return res.status(403).json({ error: FORBIDDEN_MESSAGE });
     }
 
     // CMR/TIR bu yerda yaratilmaydi — GET /:id/cmr va /:id/tir ularni har safar yangidan yaratadi

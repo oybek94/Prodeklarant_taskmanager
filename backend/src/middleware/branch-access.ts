@@ -44,7 +44,7 @@ export const checkInvoiceAccess = async (user: Actor, invoiceId: number): Promis
   return invoice.taskId != null && (await hasAssignedStage(invoice.taskId, user.id)) ? 'ok' : 'forbidden';
 };
 
-const FORBIDDEN_MESSAGE = "Bu yozuvga kirish huquqingiz yo'q";
+export const FORBIDDEN_MESSAGE = "Bu yozuvga kirish huquqingiz yo'q";
 
 /**
  * `router.param(name, ...)` uchun: URL'dagi ID bo'yicha filial tekshiruvi. Noto'g'ri ko'rinishdagi

@@ -322,7 +322,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
 
       {/* Sahifalash */}
       {(totalPagesServer > 1 || totalCount > 20) && invoices.length > 0 && (
-        <div className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 ${isMobile ? 'mt-3.5' : 'border-t border-[#E3E6EB] dark:border-gray-700 bg-[#FAFBFC] dark:bg-gray-800/60 rounded-b-2xl'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-3 py-3.5 ${isMobile ? 'mt-3.5 px-1' : 'px-5 border-t border-[#E3E6EB] dark:border-gray-700 bg-[#FAFBFC] dark:bg-gray-800/60 rounded-b-2xl'}`}>
           <p className="text-[13px] text-[#5B6472] dark:text-gray-400">
             {startItem}–{endItem} / {totalCount} ta invoys
           </p>
@@ -336,7 +336,16 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             >
               <Icon icon="solar:alt-arrow-left-bold-duotone" className="w-[18px] h-[18px]" />
             </button>
-            {buildPageList(currentPage, totalPagesServer).map((p, i) =>
+            {isMobile ? (
+              <select
+                aria-label="Sahifa"
+                value={currentPage}
+                onChange={(e) => setCurrentPage(Number(e.target.value))}
+                className={`${pageButtonBase} px-3 border border-[#D5D9E0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100`}
+              >
+                {Array.from({ length: totalPagesServer }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1} / {totalPagesServer}</option>)}
+              </select>
+            ) : buildPageList(currentPage, totalPagesServer).map((p, i) =>
               p === 'gap' ? (
                 <span key={`gap-${i}`} className="min-w-[24px] h-11 flex items-center justify-center text-[#8A92A0]">…</span>
               ) : (

@@ -1,24 +1,45 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Icon } from '@iconify/react';
+import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../lib/api';
-import { getNotifStyle, useNotifications } from '../hooks/useNotifications';
-import type { AppNotification, NotificationType } from '../hooks/useNotifications';
+import { invalidateUnreadNotifications } from '../lib/unreadNotifications';
+import { useNotifications } from '../hooks/useNotifications';
+import type { AppNotification } from '../hooks/useNotifications';
 import BXMModal from '../components/tasks/BxmModal';
 
-const TYPE_LABELS: Record<NotificationType, string> = {
-  TASK_CREATED: 'Yangi task',
-  TASK_UPDATED: 'Task yangilandi',
-  TASK_COMPLETED: 'Task yakunlandi',
-  TASK_DELETED: 'Task o\'chirildi',
-  STAGE_UPDATED: 'Jarayon yangilandi',
-  PROCESS_REMINDER: 'Eslatma',
-  PROCESS_ESCALATED: 'Muhim!',
-  INVOICE_SAVED: 'Invoys',
-  INVOICE_CONFLICT: 'Invoys konflikti',
-  ERROR_ADDED: 'Xato',
-  SYSTEM: 'Tizim',
+const DAY_MS = 24 * 60 * 60 * 1000;
+const startOfDay = (value: Date): number => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+
+const dayLabel = (iso: string): string => {
+  const date = new Date(iso);
+  const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / DAY_MS);
+  if (days <= 0) return 'Bugun';
+  if (days === 1) return 'Kecha';
+  return date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
+
+/** Bugungi xabarda qancha vaqt o'tgani, eskisida soati (kuni sarlavhada turibdi) */
+const timeLabel = (iso: string): string => {
+  const date = new Date(iso);
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (startOfDay(date) !== startOfDay(new Date())) return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  if (minutes < 1) return 'hozir';
+  return minutes < 60 ? `${minutes} daq` : `${Math.floor(minutes / 60)} soat`;
+};
+
+const processIdOf = (n: AppNotification): number | null => {
+  const id: unknown = n.metadata?.taskProcessId;
+  return typeof id === 'number' ? id : null;
+};
+/** Xodimdan javob kutayotgan eslatma: jarayon tayyor bo'ldimi yoki yo'q */
+const needsAnswer = (n: AppNotification): boolean =>
+  !n.read && (n.type === 'PROCESS_REMINDER' || n.type === 'PROCESS_ESCALATED') && processIdOf(n) !== null;
+
+const showError = (error: unknown): void => { toast.error(error instanceof Error ? error.message : 'Xatolik yuz berdi'); };
+
+const CARD = 'rounded-2xl border border-[#E3E6EB] dark:border-gray-700 bg-white dark:bg-gray-800';
+const MUTED = 'text-[#5B6472] dark:text-gray-400';
 
 const Notifications = () => {
   const navigate = useNavigate();
@@ -40,8 +61,9 @@ const Notifications = () => {
 
   const handleBXMConfirm = async () => {
     if (!pendingDeclarationNotif) return;
-    const processId = (pendingDeclarationNotif.metadata as any)?.taskProcessId;
-    
+    const processId = processIdOf(pendingDeclarationNotif);
+    if (processId === null) return;
+
     const multiplier = parseFloat(bxmMultiplier);
     const paymentAmount = multiplier * currentBxmUzs;
 
@@ -56,8 +78,8 @@ const Notifications = () => {
         bxmMultiplier: multiplier
       });
       setNotifications(prev => prev.filter(notif => notif.id !== pendingDeclarationNotif.id));
-    } catch (err: any) {
-      console.error('Process confirm error:', err);
+    } catch (err) {
+      showError(err);
     } finally {
       setShowBXMModal(false);
       setPendingDeclarationNotif(null);
@@ -82,33 +104,48 @@ const Notifications = () => {
   }, [fetchAll]);
 
   const markRead = async (id: number) => {
-    await apiClient.patch(`/notifications/${id}/read`);
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    try {
+      await apiClient.patch(`/notifications/${id}/read`);
+      invalidateUnreadNotifications();
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    } catch {
+      toast.error("O'qilgan deb belgilab bo'lmadi");
+    }
   };
 
   const markAllRead = async () => {
-    await apiClient.patch('/notifications/read-all');
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    try {
+      await apiClient.patch('/notifications/read-all');
+      invalidateUnreadNotifications();
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    } catch {
+      toast.error("O'qilgan deb belgilab bo'lmadi");
+    }
   };
 
   const deleteNotif = async (id: number) => {
-    await apiClient.delete(`/notifications/${id}`);
-    setNotifications(prev => prev.filter(n => n.id !== id));
+    try {
+      await apiClient.delete(`/notifications/${id}`);
+      invalidateUnreadNotifications();
+      setNotifications(prev => prev.filter(n => n.id !== id));
+    } catch {
+      toast.error("Xabarni o'chirib bo'lmadi");
+    }
   };
 
   const { confirmProcess, rejectProcess } = useNotifications();
 
   const handleProcessConfirm = async (n: AppNotification) => {
-    const processId = (n.metadata as any)?.taskProcessId;
-    const processType = (n.metadata as any)?.processType;
-    if (!processId) return;
+    const processId = processIdOf(n);
+    const processType: unknown = n.metadata?.processType;
+    if (processId === null) return;
 
     if (processType === 'DECLARATION') {
       try {
         const bxmResponse = await apiClient.get('/bxm/current');
         setCurrentBxmUsd(Number(bxmResponse.data.amountUsd ?? bxmResponse.data.amount ?? 34.4));
         setCurrentBxmUzs(Number(bxmResponse.data.amountUzs ?? 412000));
-      } catch (err) {
+      } catch {
         // Fallback to default
         setCurrentBxmUsd(34.4);
         setCurrentBxmUzs(412000);
@@ -123,180 +160,132 @@ const Notifications = () => {
     try {
       await confirmProcess(processId, {});
       setNotifications(prev => prev.filter(notif => notif.id !== n.id));
-    } catch (err: any) {
-      console.error('Process confirm error:', err);
+    } catch (err) {
+      showError(err);
     }
   };
 
   const handleProcessReject = async (n: AppNotification) => {
-    const processId = (n.metadata as any)?.taskProcessId;
-    if (!processId) return;
+    const processId = processIdOf(n);
+    if (processId === null) return;
     try {
       await rejectProcess(processId);
       setNotifications(prev => prev.filter(notif => notif.id !== n.id));
-    } catch (err: any) {
-      console.error('Process reject error:', err);
+    } catch (err) {
+      showError(err);
     }
   };
 
-  const timeAgo = (dateStr: string): string => {
-    const now = new Date();
-    const date = new Date(dateStr);
-    const diffMin = Math.floor((now.getTime() - date.getTime()) / 60000);
-    if (diffMin < 1) return 'hozir';
-    if (diffMin < 60) return `${diffMin} daqiqa oldin`;
-    const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24) return `${diffHr} soat oldin`;
-    const diffDay = Math.floor(diffHr / 24);
-    return `${diffDay} kun oldin`;
+  const open = (n: AppNotification) => {
+    if (!n.read) void markRead(n.id);
+    if (n.actionUrl) navigate(n.actionUrl);
   };
 
   const unreadCount = notifications.filter(n => !n.read).length;
+  const waiting = notifications.filter(needsAnswer);
+  const groups = notifications.filter(n => !needsAnswer(n)).reduce<{ label: string; items: AppNotification[] }[]>((acc, n) => {
+    const label = dayLabel(n.createdAt);
+    const last = acc[acc.length - 1];
+    if (last?.label === label) last.items.push(n); else acc.push({ label, items: [n] });
+    return acc;
+  }, []);
 
   return (
-    <div className="max-w-3xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <Icon icon="solar:bell-bold-duotone" className="w-7 h-7 text-indigo-600" />
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Bildirishnomalar</h1>
-          {unreadCount > 0 && (
-            <span className="px-2 py-0.5 text-sm font-medium bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 rounded-full">
-              {unreadCount} ta yangi
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {unreadCount > 0 && (
-            <button
-              onClick={markAllRead}
-              className="px-3 py-1.5 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg transition-colors"
-            >
-              Barchasini o'qish
-            </button>
-          )}
-        </div>
+    <div className="max-w-2xl mx-auto flex flex-col gap-5 text-[#151A22] dark:text-gray-100">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h1 className="m-0 text-[26px] leading-8 font-bold tracking-tight">Bildirishnomalar</h1>
+        {unreadCount > 0 && (
+          <button type="button" onClick={() => void markAllRead()} className="h-11 text-sm font-semibold text-[#004E98] dark:text-[#A9CEF5] hover:underline">
+            Hammasini o'qildi qilish
+          </button>
+        )}
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-2 mb-4">
-        <button
-          onClick={() => setFilter('all')}
-          className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-            filter === 'all'
-              ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400'
-              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
-          }`}
-        >
-          Hammasi
-        </button>
-        <button
-          onClick={() => setFilter('unread')}
-          className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-            filter === 'unread'
-              ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400'
-              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
-          }`}
-        >
-          O'qilmaganlar
-        </button>
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#EDF0F4] dark:bg-gray-800">
+        {([['all', 'Hammasi'], ['unread', "O'qilmagan"]] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+            className={`h-11 sm:h-10 rounded-[10px] text-sm font-semibold transition-colors ${filter === key ? 'bg-white dark:bg-gray-600 shadow-sm' : MUTED}`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* List */}
       {loading ? (
-        <div className="text-center py-12 text-gray-400">
-          <Icon icon="solar:refresh-bold-duotone" className="w-8 h-8 mx-auto animate-spin mb-2" />
+        <div role="status" className={`text-center py-12 text-sm ${MUTED}`}>
+          <Icon icon="solar:refresh-bold-duotone" className="w-7 h-7 mx-auto animate-spin mb-2" />
           Yuklanmoqda...
         </div>
       ) : notifications.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
-          <Icon icon="solar:bell-off-bold-duotone" className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p className="text-lg font-medium">Bildirishnomalar yo'q</p>
-          <p className="text-sm mt-1">
-            {filter === 'unread' ? 'Barcha bildirishnomalar o\'qilgan' : 'Hali hech qanday bildirishnoma kelmagan'}
-          </p>
+        <div className={`${CARD} text-center px-6 py-12`}>
+          <Icon icon="solar:bell-off-bold-duotone" className={`w-10 h-10 mx-auto mb-3 ${MUTED}`} />
+          <p className="text-base font-semibold">{filter === 'unread' ? "Hamma xabar o'qilgan" : "Bildirishnomalar yo'q"}</p>
         </div>
       ) : (
-        <div className="space-y-2">
-          {notifications.map(n => {
-            const style = getNotifStyle(n.color);
-            return (
-              <div
-                key={n.id}
-                className={`p-4 rounded-xl border transition-all ${
-                  n.read
-                    ? 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 opacity-70'
-                    : `${style.bg} ${style.darkBg} ${style.border} ${style.darkBorder}`
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <span className="text-xl flex-shrink-0 mt-0.5">{n.icon}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
-                        n.read ? 'bg-gray-100 dark:bg-gray-700 text-gray-500' : `${style.bg} ${style.text}`
-                      }`}>
-                        {TYPE_LABELS[n.type] || n.type}
-                      </span>
-                      <span className="text-xs text-gray-400">{timeAgo(n.createdAt)}</span>
-                      {!n.read && <span className="w-2 h-2 bg-blue-500 rounded-full" />}
-                    </div>
-                    <button
-                      onClick={() => {
-                        if (n.actionUrl) navigate(n.actionUrl);
-                        if (!n.read) markRead(n.id);
-                      }}
-                      className={`text-sm font-semibold ${n.read ? 'text-gray-600 dark:text-gray-400' : `${style.text} ${style.darkText}`} hover:underline text-left`}
-                    >
-                      {n.title}
+        <>
+          {waiting.length > 0 && (
+            <section className="flex flex-col gap-2.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="m-0 text-[15px] font-bold">Sizdan javob kutilmoqda</h2>
+                <span className={`text-[13px] ${MUTED}`}>{waiting.length} ta</span>
+              </div>
+              {waiting.map(n => (
+                <div key={n.id} className="rounded-2xl border border-[#9DBDDD] dark:border-[#3A6EA5] bg-white dark:bg-gray-800 p-4 flex flex-col gap-3.5">
+                  <button type="button" onClick={() => { if (n.actionUrl) navigate(n.actionUrl); }} className="w-full text-left">
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="text-[17px] leading-[22px] font-bold [overflow-wrap:anywhere]">{n.title}</span>
+                      <span className={`shrink-0 text-[13px] leading-[22px] ${MUTED}`}>{timeLabel(n.createdAt)}</span>
+                    </span>
+                    <span className={`block mt-1 text-[15px] leading-5 [overflow-wrap:anywhere] ${MUTED}`}>{n.message}</span>
+                  </button>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button type="button" onClick={() => void handleProcessConfirm(n)} className="h-12 rounded-xl text-[15px] font-semibold text-[#FFFFFF] bg-[#004E98] hover:bg-[#004485] dark:bg-[#1D6DBB] dark:hover:bg-[#2A7BCB] transition-colors">
+                      Ha, tayyor
                     </button>
-                    <p className={`text-xs mt-0.5 ${n.read ? 'text-gray-500' : `${style.text} ${style.darkText} opacity-80`}`}>
-                      {n.message}
-                    </p>
-
-                    {/* Process Reminder action tugmalari */}
-                    {(n.type === 'PROCESS_REMINDER' || n.type === 'PROCESS_ESCALATED') && !n.read && (
-                      <div className="flex gap-2 mt-3">
-                        <button
-                          onClick={() => handleProcessConfirm(n)}
-                          className="px-4 py-1.5 text-xs font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5"
-                        >
-                          <Icon icon="solar:check-circle-bold-duotone" className="w-3.5 h-3.5" />
-                          Tayyor
-                        </button>
-                        <button
-                          onClick={() => handleProcessReject(n)}
-                          className="px-4 py-1.5 text-xs font-medium bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors flex items-center gap-1.5"
-                        >
-                          <Icon icon="solar:clock-circle-bold-duotone" className="w-3.5 h-3.5" />
-                          Hali yo'q
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    {!n.read && (
-                      <button
-                        onClick={() => markRead(n.id)}
-                        className="p-1.5 text-gray-400 hover:text-blue-500 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                        title="O'qilgan deb belgilash"
-                      >
-                        <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4" />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => deleteNotif(n.id)}
-                      className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                      title="O'chirish"
-                    >
-                      <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-4 h-4" />
+                    <button type="button" onClick={() => void handleProcessReject(n)} className="h-12 rounded-xl text-[15px] font-semibold border border-[#C9D0DA] dark:border-gray-600 hover:bg-[#F4F6F9] dark:hover:bg-gray-700 transition-colors">
+                      Hali yo'q
                     </button>
                   </div>
                 </div>
-              </div>
+              ))}
+            </section>
+          )}
+
+          {groups.map(group => {
+            const fresh = group.items.filter(n => !n.read).length;
+            return (
+              <section key={group.label} className="flex flex-col gap-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="m-0 text-[15px] font-bold">{group.label}</h2>
+                  {fresh > 0 && <span className={`text-[13px] ${MUTED}`}>{fresh} ta yangi</span>}
+                </div>
+                <ul className={`${CARD} divide-y divide-[#E3E6EB] dark:divide-gray-700 overflow-hidden`}>
+                  {group.items.map(n => (
+                    <li key={n.id} className="flex items-start">
+                      <button type="button" onClick={() => open(n)} className="flex-1 min-w-0 flex gap-3 py-3 pl-3.5 text-left hover:bg-[#F8F9FB] dark:hover:bg-gray-700/50 transition-colors">
+                        <span className={`w-2 h-2 mt-1.5 shrink-0 rounded-full ${n.read ? '' : 'bg-[#004E98] dark:bg-[#7DB5EC]'}`}>
+                          {!n.read && <span className="sr-only">Yangi: </span>}
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className={`block text-[15px] leading-5 [overflow-wrap:anywhere] ${n.read ? 'font-medium' : 'font-bold'}`}>{n.title}</span>
+                          <span className={`block mt-0.5 text-sm leading-[19px] [overflow-wrap:anywhere] ${MUTED}`}>{n.message}</span>
+                        </span>
+                        <span className={`shrink-0 text-[13px] leading-5 ${MUTED}`}>{timeLabel(n.createdAt)}</span>
+                      </button>
+                      <button type="button" onClick={() => void deleteNotif(n.id)} aria-label={`O'chirish: ${n.title}`} title="O'chirish" className={`w-11 h-11 shrink-0 inline-flex items-center justify-center hover:text-[#B42318] dark:hover:text-red-400 transition-colors ${MUTED}`}>
+                        <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-[18px] h-[18px]" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             );
           })}
-        </div>
+        </>
       )}
 
       <BXMModal

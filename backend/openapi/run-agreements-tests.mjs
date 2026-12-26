@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
-import newman from 'newman';
+import { spawnSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
 import { PrismaClient } from '@prisma/client';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -37,53 +39,56 @@ if (!token || !clientId) {
 // Ular koleksiya testlari tomonidan pm.collectionVariables.set() orqali o'rnatiladi.
 // Agar ularni muhit o'zgaruvchilari sifatida e'lon qilsak, Newman'da muhit qiymatlari
 // koleksiya qiymatlarini ko'lib chiqadi va bo'sh qiymatlar testni buzadi.
-newman.run({
-  collection: path.join(__dirname, 'service-agreements-postman-collection.json'),
-  environment: {
+// Newman loyihaga o'rnatilmaydi (zaif paketlari ko'p), npx orqali vaqtincha olinadi.
+// Token buyruq qatorida ko'rinmasin — vaqtinchalik muhit fayli orqali beriladi.
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'newman-'));
+let testsFailed = true;
+try {
+  fs.writeFileSync(path.join(tempDir, 'environment.json'), JSON.stringify({
+    name: 'service-agreements',
     values: [
-      { key: 'baseUrl', value: baseUrl, type: 'string' },
-      { key: 'token', value: token, type: 'string' },
-      { key: 'clientId', value: clientId, type: 'string' }
+      { key: 'baseUrl', value: baseUrl, type: 'string', enabled: true },
+      { key: 'token', value: token, type: 'string', enabled: true },
+      { key: 'clientId', value: clientId, type: 'string', enabled: true }
     ]
-  },
-  delayRequest: 50,
-  reporters: ['cli']
-}, async function(err, summary) {
-  let testsFailed = false;
+  }), { mode: 0o600 });
+  fs.copyFileSync(path.join(__dirname, 'service-agreements-postman-collection.json'), path.join(tempDir, 'collection.json'));
 
-  if (err) {
-    console.error('Newman xatosi:', err.message);
-    testsFailed = true;
-  } else {
-    testsFailed = summary.run.failures.length > 0;
-  }
+  const result = spawnSync(
+    'npx --yes newman@6.2.3 run collection.json -e environment.json --delay-request 50 --reporters cli',
+    { cwd: tempDir, stdio: 'inherit', shell: true }
+  );
+  if (result.error) console.error('Newman xatosi:', result.error.message);
+  testsFailed = result.status !== 0;
+} finally {
+  fs.rmSync(tempDir, { recursive: true, force: true });
+}
 
-  // Tozalash: bu test paketi jonli bazaga qarshi ishga tushgan uchun, test yozuvlarini
-  // o'chirib tashlash majburiy. Mos keladigan yozuvlarni customerName va customerInn orqali
-  // aniqlik bilan tanlash (boshqa hech qanday maydonni bermang, faqat ushbu ikkita).
-  // Tozalash muvaffaqiyat yoki muvaffaqiyatsizlikdan qat'i nazar bajarilishi kerak.
-  try {
-    const deleted = await prisma.serviceAgreement.deleteMany({
-      where: {
-        AND: [
-          { customerName: 'NEWMAN TEST MCHJ' },
-          { customerInn: '305999111' }
-        ]
-      }
-    });
-
-    if (deleted.count > 0) {
-      console.log(`\n✓ Tozalash: ${deleted.count} ta test yozuvi o'chirildi`);
-    } else {
-      console.log(`\n⚠ Tozalash: test yozuvlari topilmadi (ehtimol identifikatorlar o'zgargan)`);
+// Tozalash: bu test paketi jonli bazaga qarshi ishga tushgan uchun, test yozuvlarini
+// o'chirib tashlash majburiy. Mos keladigan yozuvlarni customerName va customerInn orqali
+// aniqlik bilan tanlash (boshqa hech qanday maydonni bermang, faqat ushbu ikkita).
+// Tozalash muvaffaqiyat yoki muvaffaqiyatsizlikdan qat'i nazar bajarilishi kerak.
+try {
+  const deleted = await prisma.serviceAgreement.deleteMany({
+    where: {
+      AND: [
+        { customerName: 'NEWMAN TEST MCHJ' },
+        { customerInn: '305999111' }
+      ]
     }
-  } catch (cleanupErr) {
-    console.error('\n❌ Tozalash xatosi:', cleanupErr.message);
-    testsFailed = true;
-  } finally {
-    await prisma.$disconnect();
-  }
+  });
 
-  // Newman-ning chiqish kodini tarqatish (CI uchun muhim)
-  process.exit(testsFailed ? 1 : 0);
-});
+  if (deleted.count > 0) {
+    console.log(`\n✓ Tozalash: ${deleted.count} ta test yozuvi o'chirildi`);
+  } else {
+    console.log(`\n⚠ Tozalash: test yozuvlari topilmadi (ehtimol identifikatorlar o'zgargan)`);
+  }
+} catch (cleanupErr) {
+  console.error('\n❌ Tozalash xatosi:', cleanupErr.message);
+  testsFailed = true;
+} finally {
+  await prisma.$disconnect();
+}
+
+// Newman-ning chiqish kodini tarqatish (CI uchun muhim)
+process.exit(testsFailed ? 1 : 0);

@@ -10,6 +10,7 @@ import {
   generateTransactionReport,
   ReportFilters,
 } from '../services/reporting';
+import { getMonthlyReport, getMonthlyRows, monthSchema } from '../services/monthly-report';
 
 const router = Router();
 
@@ -43,6 +44,28 @@ function parseReportFilters(query: any): ReportFilters {
     expenseCategory: parsed.expenseCategory,
   };
 }
+
+// GET /api/reports/monthly?month=YYYY-MM — oylik foyda, 6 oylik grafik va xarajat toifalari
+router.get('/monthly', requireAuth('ADMIN'), async (req: AuthRequest, res, next) => {
+  const query = monthSchema.safeParse(req.query);
+  if (!query.success) return res.status(400).json({ error: "Oy noto'g'ri ko'rsatilgan" });
+  try {
+    res.json(await getMonthlyReport(query.data.month));
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /api/reports/monthly/transactions?month=YYYY-MM — o'sha oyning amallari (Excel uchun)
+router.get('/monthly/transactions', requireAuth('ADMIN'), async (req: AuthRequest, res, next) => {
+  const query = monthSchema.safeParse(req.query);
+  if (!query.success) return res.status(400).json({ error: "Oy noto'g'ri ko'rsatilgan" });
+  try {
+    res.json(await getMonthlyRows(query.data.month));
+  } catch (error) {
+    next(error);
+  }
+});
 
 // GET /api/reports/profit - Profit report
 router.get('/profit', requireAuth('ADMIN'), async (req: AuthRequest, res) => {

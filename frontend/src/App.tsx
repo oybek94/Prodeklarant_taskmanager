@@ -32,6 +32,7 @@ const Invoice = lazy(() => import('./pages/Invoice'));
 const Invoices = lazy(() => import('./pages/Invoices'));
 const Reports = lazy(() => import('./pages/Reports'));
 const TgMiniApp = lazy(() => import('./pages/TgMiniApp'));
+const SharedDocuments = lazy(() => import('./pages/SharedDocuments'));
 const Leads = lazy(() => import('./pages/Leads'));
 const LeadDetail = lazy(() => import('./pages/LeadDetail'));
 const CrmDashboard = lazy(() => import('./pages/CrmDashboard'));
@@ -135,6 +136,7 @@ const AppRoutes = () => {
         }
       />
       <Route path="/tg/cargo" element={<TgMiniApp />} />
+      <Route path="/d/:token" element={<SharedDocuments />} />
       <Route
         element={
           <ProtectedRoute>

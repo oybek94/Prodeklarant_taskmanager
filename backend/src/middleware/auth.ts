@@ -124,6 +124,7 @@ const PUBLIC_API_EXACT = new Set([
   '/public/site-stats', // landing statistikasi — router o'zi SITE_STATS_KEY ni tekshiradi
 ]);
 const PUBLIC_API_PREFIXES = [
+  '/document-share/', // Vazifa hujjatlariga 24 soatlik link — router imzo va muddatni tekshiradi
   '/tg-cargo/', // Yuk ma'lumotlari Mini App — router har so'rovda Telegram initData imzosini tekshiradi
 ];
 

@@ -14,7 +14,7 @@ const mountedUnderTasks = (): string[] => {
   const server = read('server.ts');
   const importNames = [...server.matchAll(/app\.use\('\/api\/tasks',[^;]*?,\s*(\w+)\);/g)].map((m) => m[1]);
   return importNames.map((name) => {
-    const imp = server.match(new RegExp(String.raw`import\s+${name}\s+from\s+'\./routes/([\w-]+)'`));
+    const imp = server.match(new RegExp(String.raw`import\s+(?:\{[^}]*\b)?${name}\b[^;]*?from\s+'\./routes/([\w-]+)'`));
     if (!imp) throw new Error(`${name} import topilmadi`);
     return `routes/${imp[1]}.ts`;
   });
@@ -25,6 +25,7 @@ describe('/api/tasks ostidagi router\'lar — filial tekshiruvi', () => {
 
   it('ulangan router\'lar topildi (tasks, status, documents, driver-code, ai-checks)', () => {
     expect(files.sort()).toEqual([
+      'routes/document-share.ts',
       'routes/driver-code.ts',
       'routes/task-ai-checks.ts',
       'routes/task-documents.ts',

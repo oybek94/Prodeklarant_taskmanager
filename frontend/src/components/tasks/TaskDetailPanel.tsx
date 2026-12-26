@@ -13,6 +13,7 @@ import type { TaskDetail, TaskStage, TaskDocument, AiCheck, AiCheckDetails, AiCh
 import { DocumentVerificationReport } from './DocumentVerificationReport';
 import TaskCommentBlock from './TaskCommentBlock';
 import DriverCodeCard from './DriverCodeCard';
+import ShareLinkCard from './ShareLinkCard';
 import { getPsrAmount, getDealAmountDisplay, getDealAmountBaseDisplay, getBranchPaymentsDisplay } from './taskBusinessHelpers';
 
 /** Moliyaviy hisobotda USD summalar `$` belgisisiz ko'rsatiladi */
@@ -766,6 +767,7 @@ const TaskDetailPanel: React.FC<TaskDetailPanelProps> = ({
               )}
             </div>
           </div>
+          {taskDocuments.length > 0 && <ShareLinkCard taskId={selectedTask.id} documentCount={taskDocuments.length} />}
           <div className="flex flex-col sm:gap-2.5 border border-[#e6e8ef] dark:border-slate-700 sm:border-0 rounded-xl overflow-hidden sm:overflow-visible">
             {loadingDocuments ? (
               <div className="text-center py-4 text-sm text-[#5d6272] dark:text-gray-400">Yuklanmoqda...</div>

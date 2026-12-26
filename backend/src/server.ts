@@ -42,6 +42,7 @@ import contractsRouter from './routes/contracts';
 import taskStatusRouter from './routes/task-status';
 import taskDocumentsRouter from './routes/task-documents';
 import driverCodeRouter from './routes/driver-code';
+import { documentShareRouter, publicDocumentShareRouter } from './routes/document-share';
 import taskAiChecksRouter from './routes/task-ai-checks';
 import sendTaskEmailRouter from './routes/send-task-email';
 import aiRouter from './routes/ai';
@@ -188,6 +189,8 @@ app.use('/api/tasks', requireAuth(), tasksRouter);
 app.use('/api/tasks', requireAuth(), taskStatusRouter);
 app.use('/api/tasks', requireAuth(), taskDocumentsRouter);
 app.use('/api/tasks', requireAuth(), driverCodeRouter);
+app.use('/api/tasks', requireAuth(), documentShareRouter);
+app.use('/api/document-share', publicDocumentShareRouter); // Loginsiz: 24 soatlik imzolangan link
 app.use('/api/tasks', requireAuth(), taskAiChecksRouter);
 app.use('/api/send-task-email', requireAuth(), sendTaskEmailRouter);
 app.use('/api/transactions', requireAuth(), transactionsRouter);

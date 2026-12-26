@@ -12,12 +12,12 @@ import { authenticateApi, isPublicApiPath } from '../middleware/auth';
 import { signAccessToken } from '../utils/jwt';
 
 describe('isPublicApiPath', () => {
-  it.each(['/auth/login', '/portal/auth/login', '/portal/auth/refresh', '/auth/refresh', '/auth/login/', '/health/db', '/public/site-stats', '/tg-cargo/context', '/tg-cargo/submit'])(
+  it.each(['/auth/login', '/portal/auth/login', '/portal/auth/refresh', '/auth/refresh', '/auth/login/', '/health/db', '/public/site-stats', '/tg-cargo/context', '/tg-cargo/submit', '/document-share/abc', '/document-share/abc/zip'])(
     'ochiq: %s',
     (path) => expect(isPublicApiPath(path)).toBe(true),
   );
 
-  it.each(['/portal/auth/me', '/portal/shipments', '/auth/me', '/auth/register', '/auth/client/login', '/auth/client/me', '/auth/loginx', '/tasks', '/system/restore', '/q', '/q/abc123', '/v1/lessons/1/stream-token', '/v1/media/stream/5', '/v1/media/stream/5/segments/a.ts', '/leads', '/', '/tg-cargo'])(
+  it.each(['/portal/auth/me', '/portal/shipments', '/auth/me', '/auth/register', '/auth/client/login', '/auth/client/me', '/auth/loginx', '/tasks', '/system/restore', '/q', '/q/abc123', '/document-share', '/tasks/1/share-link', '/v1/lessons/1/stream-token', '/v1/media/stream/5', '/v1/media/stream/5/segments/a.ts', '/leads', '/', '/tg-cargo'])(
     'yopiq: %s',
     (path) => expect(isPublicApiPath(path)).toBe(false),
   );

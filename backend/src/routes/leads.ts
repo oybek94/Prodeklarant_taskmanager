@@ -3,6 +3,7 @@ import { notify, getAdminUserIds } from '../services/notificationService';
 import { prisma } from '../prisma';
 import { AuthRequest } from '../middleware/auth';
 import multer from 'multer';
+import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import { canDeleteAnyLead, canDeleteLead, LEAD_DELETE_FORBIDDEN } from './leads.guards';
 import { z } from 'zod';
 import { LeadImportFormatError, parseLeadImportFile } from '../services/lead-import-parser';
@@ -12,7 +13,7 @@ const router = Router();
 // Fayl xotiraga o'qiladi — hajm chegarasiz qolsa bitta katta fayl serverni to'ldirib qo'yadi
 const bulkDeleteSchema = z.object({ ids: z.array(z.number().int().positive()).min(1).max(5000) });
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { ...FORM_FIELD_LIMITS, fileSize: 10 * 1024 * 1024, files: 1 } });
 
 // GET /api/leads — Ro'yxat (filter: stage, assignedToId, search, reminder)
 router.get('/', async (req: AuthRequest, res: Response) => {

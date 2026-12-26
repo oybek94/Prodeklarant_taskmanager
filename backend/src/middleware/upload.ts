@@ -1,6 +1,7 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { FORM_FIELD_LIMITS } from './body-limits';
 import { isActiveContentFile, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
 
 // Uploads papkasini yaratish
@@ -93,6 +94,7 @@ export const upload = multer({
   storage: storage,
   fileFilter: fileFilter,
   limits: {
+    ...FORM_FIELD_LIMITS,
     fileSize: 500 * 1024 * 1024 // 500MB limit
   }
 });
@@ -123,6 +125,7 @@ const imageUpload = multer({
   storage: imageStorage,
   fileFilter: fileFilter,
   limits: {
+    ...FORM_FIELD_LIMITS,
     fileSize: 20 * 1024 * 1024 // 20MB - rasm uchun yetarli
   }
 });

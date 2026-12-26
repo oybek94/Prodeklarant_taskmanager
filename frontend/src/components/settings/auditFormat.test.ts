@@ -20,6 +20,10 @@ describe('jurnal matni', () => {
     expect(detailLines(row({ payload: { body: { title: 'Yangi', items: [1] } } }))).toEqual(['title: Yangi', 'items: [1]']);
   });
 
+  it('yuklangan fayl nomlari forma maydonlari bilan birga', () => {
+    expect(detailLines(row({ payload: { files: [{ name: 'ST-1.pdf', size: 5 }], body: { izoh: 'x' } } }))).toEqual(['Yuklangan fayllar: ST-1.pdf', 'izoh: x']);
+  });
+
   it('qurilma nomi', () => {
     expect(deviceName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36')).toBe('Chrome · Windows');
     expect(deviceName('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605 Version/18.0 Mobile/15E148 Safari/604.1')).toBe('Safari · iPhone/iPad');

@@ -3,6 +3,7 @@ import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { taskBranchParam } from '../middleware/branch-access';
 import multer from 'multer';
+import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import path from 'path';
 import fs from 'fs';
 import archiver from 'archiver';
@@ -74,6 +75,7 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage: storage,
   limits: {
+    ...FORM_FIELD_LIMITS,
     fileSize: 100 * 1024 * 1024 // 100MB limit
   },
   fileFilter: (req, file, cb) => {

@@ -4,11 +4,12 @@ import { confirmPassword } from '../utils/confirm-password';
 import { invalidateAllStaffSessions } from '../utils/staff-session';
 import { BackupService, RestoreValidationError } from '../services/backup.service';
 import multer from 'multer';
+import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import PizZip from 'pizzip';
 
 const router = Router();
 // Kunlik zaxira ~4MB (zip); 100MB — katta o'sish uchun zaxira, xotirani to'ldirmaslik uchun chegara
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024, files: 1 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { ...FORM_FIELD_LIMITS, fileSize: 100 * 1024 * 1024, files: 1 } });
 
 const alertText = (title: string, req: AuthRequest): string =>
   [

@@ -60,6 +60,25 @@ const ACTION_BY_METHOD: Record<string, string> = { POST: 'CREATE', PUT: 'UPDATE'
 
 const toEntityId = (value: unknown): number | null => (/^[1-9]\d{0,8}$/.test(String(value ?? '')) ? Number(value) : null);
 
+const MAX_FILES = 100;
+
+/** Brauzer yuborgan kirill nom multer'da latin1 bo'lib keladi (ayrim route'lar uni o'zi tuzatib qo'yadi) */
+const readableName = (name: string): string => {
+  if (/[^\u0000-\u00ff]/.test(name)) return name;
+  const decoded = Buffer.from(name, 'latin1').toString('utf8');
+  return decoded.includes('\ufffd') ? name : decoded;
+};
+
+/** Yuklangan fayllar: forma matniga emas, serverga haqiqatan kelgan faylga qarab yoziladi */
+const uploadedFiles = (req: AuthRequest): Record<string, unknown> => {
+  const files = [...(req.file ? [req.file] : []), ...(Array.isArray(req.files) ? req.files : Object.values(req.files ?? {}).flat())];
+  if (files.length === 0) return {};
+  return {
+    files: files.slice(0, MAX_FILES).map((file) => ({ name: compactField(readableName(file.originalname)), size: file.size })),
+    ...(files.length > MAX_FILES && { omittedFiles: files.length - MAX_FILES }),
+  };
+};
+
 /**
  * So'rov tanasi o'rniga jurnalga yoziladigan aniq tafsilot (o'chirilgan hujjat nomi, invoysdagi
  * o'zgarishlar, xat qabul qiluvchilari ...). Route javob qaytarishidan oldin chaqiradi.
@@ -108,6 +127,7 @@ export const auditApi = (req: AuthRequest, res: Response, next: NextFunction): v
         method: req.method,
         path: path.slice(0, MAX_PATH_LENGTH),
         ...requestOrigin(req),
+        ...uploadedFiles(req),
         ...(detail ? { detail: redactSensitive(detail) } : { body: compactPayload(req.body), query: compactPayload(req.query) }),
       },
     });

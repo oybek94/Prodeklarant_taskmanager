@@ -54,9 +54,11 @@ export const detailLines = (row: AuditRow): string[] => {
   if (Array.isArray(detail.changes)) {
     for (const change of detail.changes.map(record)) lines.push(`${str(change.fieldLabel)}: ${str(change.oldValue)} → ${str(change.newValue)}`);
   }
-  if (lines.length > 0) return lines;
+  const uploads = Array.isArray(payload.files) ? payload.files.map((file) => str(record(file).name)) : [];
+  if (uploads.length > 0) lines.push(`Yuklangan fayllar: ${uploads.join(', ')}${payload.omittedFiles ? ` va yana ${str(payload.omittedFiles)} ta` : ''}`);
+  if (Object.keys(detail).length > 0) return lines;
   const body = Object.entries(record(payload.body)).filter(([, value]) => value !== null && value !== '');
-  return body.map(([key, value]) => `${key}: ${(str(value) || JSON.stringify(value) || '').slice(0, 330)}`);
+  return [...lines, ...body.map(([key, value]) => `${key}: ${(str(value) || JSON.stringify(value) || '').slice(0, 330)}`)];
 };
 
 /** "Chrome · Windows" — to'liq User-Agent o'rniga */

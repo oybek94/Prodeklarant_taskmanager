@@ -49,6 +49,7 @@ import reportsRouter from './routes/reports';
 import qrRouter from './routes/qr';
 import stickerRouter from './routes/sticker';
 import { requireAuth, authenticateApi } from './middleware/auth';
+import { MulterError } from 'multer';
 import { auditApi } from './middleware/audit';
 import auditRouter from './routes/audit';
 import { requestTiming } from './middleware/request-timing';
@@ -245,7 +246,8 @@ app.use('/api/public/site-stats', publicSiteStatsRouter);
 // hech qachon mijozga ketmaydi; 4xx (masalan body-parser 400/413) xabari qoladi.
 app.use((err: Error & { status?: number; statusCode?: number }, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('Global error handler:', err);
-  const status = err.status ?? err.statusCode ?? 500;
+  const uploadStatus = err instanceof MulterError ? (err.code === 'LIMIT_FILE_SIZE' ? 413 : 400) : undefined;
+  const status = err.status ?? err.statusCode ?? uploadStatus ?? 500;
   const isProduction = process.env.NODE_ENV === 'production';
   res.status(status).json({
     error: status >= 500 && isProduction ? GENERIC_ERROR_MESSAGE : err.message || 'Internal server error',

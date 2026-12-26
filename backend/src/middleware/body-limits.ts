@@ -8,6 +8,12 @@ import type { AuthRequest } from './auth';
 // mumkin edi. Bazadagi eng katta JSON yozuvi ~32 KB; fayllar multipart (multer) orqali
 // ketadi va bu limitlarga bog'liq emas.
 
+/**
+ * Fayl yuklash (multipart) formalaridagi matn maydonlari. auditApi dagi maydon soni tekshiruvi
+ * JSON uchun: multipart tanani multer undan KEYIN o'qiydi, shuning uchun chegara har bir multer'da turadi.
+ */
+export const FORM_FIELD_LIMITS = { fields: 20, fieldSize: 1024 * 1024 } as const;
+
 /** Token'siz so'rovlar: login, portal login, Mini App formasi (eng kattasi ~60 KB) */
 export const PUBLIC_BODY_LIMIT_BYTES = 200 * 1024;
 /** Autentifikatsiyadan o'tgan xodim: invoys, shartnoma, o'quv matni kabi katta formalar */

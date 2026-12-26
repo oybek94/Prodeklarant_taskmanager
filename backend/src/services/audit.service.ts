@@ -41,6 +41,10 @@ export const requestOrigin = (req: Request): { ip: string | null; userAgent: str
   userAgent: req.get('user-agent')?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
 });
 
+/** Ko'p qatorli hisobot (Excel) olinishi: o'qish bo'lsa ham ma'lumot tizimdan chiqib ketadi */
+export const recordExport = (req: Request & { user?: { id: number } }, entity: string, rows: number): Promise<void> =>
+  recordAudit({ userId: req.user?.id ?? null, action: 'EXPORT', entity, payload: { ...requestOrigin(req), detail: { rows } } });
+
 export const AUTH_ENTITY = 'AUTH';
 export type AuthEvent = 'LOGIN' | 'LOGIN_DENIED' | 'LOGOUT';
 

@@ -11,6 +11,7 @@ import { isActiveContentFile, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE
 import { z } from 'zod';
 import { socketEmitter } from '../services/socketEmitter';
 import { setAuditDetail } from '../middleware/audit';
+import { allowDownload } from '../services/download-guard';
 import { deleteDocument, DocumentDeleteError } from '../services/document-delete.service';
 
 const deleteDocumentParamsSchema = z.object({
@@ -477,6 +478,7 @@ router.get('/archive', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
         },
       },
       orderBy: { archivedAt: 'desc' },
+      take: 500,
     });
 
     res.json(documents);
@@ -601,23 +603,6 @@ router.get('/task/:taskId/download-all', requireAuth(), async (req: AuthRequest,
 
     const zipFileName = `${cleanTaskTitle}.zip`;
 
-    // ZIP fayl yaratish
-    res.attachment(zipFileName);
-    res.contentType('application/zip');
-
-    const archive = archiver('zip', {
-      zlib: { level: 9 }, // Maksimal siqish
-    });
-
-    archive.on('error', (err) => {
-      console.error('Archive error:', err);
-      if (!res.headersSent) {
-        res.status(500).json({ error: 'ZIP yaratishda xatolik' });
-      }
-    });
-
-    archive.pipe(res);
-
     const resolveFilePaths = (fileUrl?: string | null, fallbackName?: string | null) => {
       const candidates: string[] = [];
       if (fileUrl) {
@@ -646,28 +631,43 @@ router.get('/task/:taskId/download-all', requireAuth(), async (req: AuthRequest,
       return candidates;
     };
 
-    // Har bir hujjatni ZIP'ga qo'shish
-    for (const doc of documents) {
-      const candidatePaths = resolveFilePaths(doc.fileUrl, doc.name);
-      const filePath = candidatePaths.find((candidate) => fs.existsSync(candidate));
-      if (!filePath) continue;
+    const entries = documents.flatMap((doc) => {
+      const filePath = resolveFilePaths(doc.fileUrl, doc.name).find((candidate) => fs.existsSync(candidate));
+      return filePath ? [{ doc, filePath }] : [];
+    });
+    // ZIP ichidagi har bir hujjat alohida yuklab olingan hisoblanadi
+    if (!allowDownload(req, res, uploadsDir, entries.map((entry) => entry.filePath))) return;
 
-      if (fs.existsSync(filePath)) {
-        // Fayl nomini tozalash — kengaytma alohida qo'shiladi, shuning uchun
-        // nomdan olib tashlanadi (aks holda "hujjat.PDF.PDF" bo'lib qoladi)
-        const nameExt = path.extname(doc.name);
-        const baseName = nameExt ? doc.name.slice(0, -nameExt.length) : doc.name;
-        const cleanFileName = baseName
-          .replace(/[^a-zA-Z0-9\u0400-\u04FF\s.-]/g, '_')
-          .replace(/\s+/g, '_')
-          .replace(/_+/g, '_')
-          .replace(/^_+|_+$/g, '') || 'file';
+    // ZIP fayl yaratish
+    res.attachment(zipFileName);
+    res.contentType('application/zip');
 
-        const ext = nameExt || path.extname(filePath);
-        const finalFileName = `${cleanFileName}${ext}`;
+    const archive = archiver('zip', {
+      zlib: { level: 9 }, // Maksimal siqish
+    });
 
-        archive.file(filePath, { name: finalFileName });
+    archive.on('error', (err) => {
+      console.error('Archive error:', err);
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'ZIP yaratishda xatolik' });
       }
+    });
+
+    archive.pipe(res);
+
+    // Har bir hujjatni ZIP'ga qo'shish
+    for (const { doc, filePath } of entries) {
+      // Fayl nomini tozalash — kengaytma alohida qo'shiladi, shuning uchun
+      // nomdan olib tashlanadi (aks holda "hujjat.PDF.PDF" bo'lib qoladi)
+      const nameExt = path.extname(doc.name);
+      const baseName = nameExt ? doc.name.slice(0, -nameExt.length) : doc.name;
+      const cleanFileName = baseName
+        .replace(/[^a-zA-Z0-9\u0400-\u04FF\s.-]/g, '_')
+        .replace(/\s+/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'file';
+
+      archive.file(filePath, { name: `${cleanFileName}${nameExt || path.extname(filePath)}` });
     }
 
     await archive.finalize();

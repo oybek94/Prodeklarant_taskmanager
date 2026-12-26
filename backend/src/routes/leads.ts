@@ -3,6 +3,7 @@ import { notify, getAdminUserIds } from '../services/notificationService';
 import { prisma } from '../prisma';
 import { AuthRequest } from '../middleware/auth';
 import multer from 'multer';
+import { listPagination } from '../utils/list-pagination';
 import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import { canDeleteAnyLead, canDeleteLead, LEAD_DELETE_FORBIDDEN } from './leads.guards';
 import { z } from 'zod';
@@ -56,9 +57,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
             where.nextCallAt = { gte: todayStart, lte: todayEnd };
         }
 
-        const page = Number(req.query.page) || 1;
-        const limit = Number(req.query.limit) || 25;
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = listPagination(req.query, 25);
 
         const processLeads = async (leadsList: any[]) => {
             const wonLeads = leadsList.filter((l: any) => l.stage === 'CLOSED_WON');

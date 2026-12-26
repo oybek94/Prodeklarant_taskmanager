@@ -55,9 +55,6 @@ export function rateLimitKey(req: RateLimitedRequest): string {
 
 const TOO_MANY_REQUESTS = { error: "Juda ko'p so'rov. Bir daqiqadan keyin qayta urinib ko'ring." };
 
-const isUploadPath = (req: Request): boolean =>
-  req.path.startsWith('/uploads') || req.path.startsWith('/api/uploads');
-
 export function createRateLimiters(limits: Limits = resolveLimits(process.env.NODE_ENV)) {
   const apiIpBackstop = rateLimit({
     windowMs: 60 * 1000,
@@ -65,7 +62,6 @@ export function createRateLimiters(limits: Limits = resolveLimits(process.env.NO
     message: TOO_MANY_REQUESTS,
     standardHeaders: true,
     legacyHeaders: false,
-    skip: isUploadPath,
   });
 
   const apiLimiter = rateLimit({
@@ -76,7 +72,6 @@ export function createRateLimiters(limits: Limits = resolveLimits(process.env.NO
     message: TOO_MANY_REQUESTS,
     standardHeaders: true,
     legacyHeaders: false,
-    skip: isUploadPath,
   });
 
   const loginLimiter = rateLimit({

@@ -1,6 +1,8 @@
 import { Router, Response } from 'express';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
+import { listPagination, MAX_LIST_ROWS } from '../utils/list-pagination';
+import { recordExport } from '../services/audit.service';
 import { setAuditDetail } from '../middleware/audit';
 import { taskBranchParam, invoiceBranchParam, branchScopeWhere, checkTaskAccess, FORBIDDEN_MESSAGE } from '../middleware/branch-access';
 import { z } from 'zod';
@@ -246,6 +248,7 @@ router.get('/report', requireAuth(), async (req: AuthRequest, res) => {
       };
     }));
 
+    void recordExport(req, 'INVOICE', rows.length);
     res.json({ rows, total, limit: INVOICE_REPORT_LIMIT });
   } catch (error: any) {
     console.error('Error generating invoice report:', error);
@@ -256,17 +259,13 @@ router.get('/report', requireAuth(), async (req: AuthRequest, res) => {
 // GET /invoices - Barcha invoice'lar (paginatsiya, filtrlash va qidiruv bilan)
 router.get('/', requireAuth(), async (req: AuthRequest, res) => {
   try {
-    const { page, limit } = req.query;
-    
-    // Pagination params
-    const pageNum = page ? parseInt(page as string, 10) : undefined;
-    const limitNum = limit ? parseInt(limit as string, 10) : undefined;
-    const skip = pageNum && limitNum ? (pageNum - 1) * limitNum : undefined;
-    const take = limitNum || undefined;
+    // Sahifa raqami berilmasa ham ro'yxat cheklangan: ilgari bitta so'rov butun arxivni qaytarardi
+    const { page: pageNum, limit: limitNum, skip } = listPagination(req.query, MAX_LIST_ROWS);
+    const paged = !!req.query.page && !!req.query.limit;
 
     const where = await buildInvoiceListWhere(req);
     // Ko'rsatkichlar holat tabiga bog'liq emas — faqat qolgan filtrlarga
-    const statsWhere = pageNum && limitNum ? await buildInvoiceListWhere(req, { ignoreStatus: true }) : null;
+    const statsWhere = paged ? await buildInvoiceListWhere(req, { ignoreStatus: true }) : null;
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -275,7 +274,7 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
       prisma.invoice.findMany({
         where,
         skip,
-        take,
+        take: limitNum,
         include: {
           items: {
             orderBy: { orderIndex: 'asc' }
@@ -315,7 +314,7 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
         },
         orderBy: { createdAt: 'desc' }
       }),
-      pageNum && limitNum ? prisma.invoice.count({ where }) : Promise.resolve(0)
+      paged ? prisma.invoice.count({ where }) : Promise.resolve(0)
     ]);
 
     const invoicesWithContract = await Promise.all(invoices.map(async (invoice) => {
@@ -346,7 +345,7 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
       };
     }));
     
-    if (pageNum && limitNum && statsWhere) {
+    if (statsWhere) {
       const [all, run, done, err, monthTotal, weekDone] = await Promise.all([
         prisma.invoice.count({ where: statsWhere }),
         prisma.invoice.count({ where: { AND: [statsWhere, invoiceStatusWhere('run')] } }),

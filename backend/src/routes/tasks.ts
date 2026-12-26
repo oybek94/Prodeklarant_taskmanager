@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { prisma } from '../prisma';
 import { AuthRequest, requireAuth } from '../middleware/auth';
+import { recordExport } from '../services/audit.service';
 import { taskBranchParam } from '../middleware/branch-access';
 import { TaskStatus } from '@prisma/client';
 import { z } from 'zod';
@@ -143,6 +144,7 @@ router.get('/archive-report', requireAuth(), async (req: AuthRequest, res) => {
         };
       });
 
+    void recordExport(req, 'TASK', reportData.length);
     res.json(reportData);
   } catch (error: any) {
     console.error('Error generating archive report:', error);

@@ -114,19 +114,20 @@ app.use(cors({ origin: corsOrigin, credentials: process.env.NODE_ENV !== 'produc
 // So'rov tanasi bu yerda EMAS, pastda — rate-limit va autentifikatsiyadan keyin
 // o'qiladi (middleware/body-limits.ts): token'siz so'rov katta tanani xotiraga o'qittira olmasin.
 
+// Rate limiting — brute force va DDoS dan himoya (chegaralar va kalitlar: middleware/rate-limits.ts)
+const { apiIpBackstop, apiLimiter, loginLimiter } = createRateLimiters();
+
 // Static file serving - himoyalangan
 // /uploads faqat autentifikatsiya bilan ochiladi; yo'l himoyasi (traversal, yopiq
 // papkalar — masalan eski DB zaxiralari) middleware/secure-uploads.ts da.
 const uploadsRootDir = path.resolve(path.join(__dirname, '../uploads'));
-app.use('/uploads', requireAuth(), blockPrivateUploads(uploadsRootDir), express.static(uploadsRootDir));
+app.use('/uploads', apiIpBackstop, requireAuth(), apiLimiter, blockPrivateUploads(uploadsRootDir), express.static(uploadsRootDir));
 // /api/uploads eski static endi o'chirildi - /api/secure-uploads ishlatiladi
 
-// Himoyalangan fayl yuklash endpoint - JWT token talab qiladi
-app.get('/api/secure-uploads/*path', requireAuth(), serveSecureUpload(uploadsRootDir));
+// Himoyalangan fayl yuklash endpoint - JWT token talab qiladi.
+// Hujjatlar soni xodim bo'yicha cheklanadi va jurnalga yoziladi: services/download-guard.ts
+app.get('/api/secure-uploads/*path', apiIpBackstop, requireAuth(), apiLimiter, serveSecureUpload(uploadsRootDir));
 
-
-// Rate limiting — brute force va DDoS dan himoya (chegaralar va kalitlar: middleware/rate-limits.ts)
-const { apiIpBackstop, apiLimiter, loginLimiter } = createRateLimiters();
 
 // QR orqali ochiq hujjat tekshiruvi (token'siz): bitta IP dan daqiqasiga 30 so'rov.
 // `/q` umumiy apiLimiter ostida emas edi — tokenlarni saralab ko'rishga cheklov yo'q edi.

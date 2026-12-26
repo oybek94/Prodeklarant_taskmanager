@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
 import { getFreshAccessToken } from '../../lib/session';
 
+const TOO_MANY_DOWNLOADS = "Juda ko'p hujjat ochildi. Birozdan keyin urinib ko'ring yoki adminga murojaat qiling.";
+
 /**
  * Faylni /api/secure-uploads orqali JWT token bilan yuklab olish
  * Foydalanuvchi login qilmagan bo'lsa fayl yuklanmaydi
@@ -40,6 +42,10 @@ export const useFileHelpers = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (response.status === 429) {
+        toast.error(TOO_MANY_DOWNLOADS);
+        return;
+      }
       if (!response.ok) throw new Error(`Fayl topilmadi (${response.status})`);
 
       const blob = await response.blob();
@@ -65,6 +71,7 @@ export const useFileHelpers = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (response.status === 429) toast.error(TOO_MANY_DOWNLOADS);
       if (!response.ok) throw new Error(`Fayl topilmadi (${response.status})`);
 
       const blob = await response.blob();

@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import fs from 'fs';
 import { resolveServableUploadPath } from '../utils/upload-path';
+import { allowDownload } from '../services/download-guard';
+import type { AuthRequest } from './auth';
 
 const INVALID_PATH = { error: 'Fayl yo\'li noto\'g\'ri' };
 const FORBIDDEN_PATH = { error: 'Ruxsat berilmagan yo\'l' };
@@ -20,7 +22,9 @@ const safeDecode = (value: string): string | null => {
 export const blockPrivateUploads = (uploadsRoot: string) => (req: Request, res: Response, next: NextFunction) => {
   const decoded = safeDecode(req.path);
   if (decoded === null) return res.status(400).json(INVALID_PATH);
-  if (!resolveServableUploadPath(uploadsRoot, decoded)) return res.status(403).json(FORBIDDEN_PATH);
+  const absolutePath = resolveServableUploadPath(uploadsRoot, decoded);
+  if (!absolutePath) return res.status(403).json(FORBIDDEN_PATH);
+  if (fs.existsSync(absolutePath) && !allowDownload(req as AuthRequest, res, uploadsRoot, [absolutePath])) return;
   next();
 };
 
@@ -40,5 +44,6 @@ export const serveSecureUpload = (uploadsRoot: string) => (req: Request, res: Re
 
   if (!fs.existsSync(absolutePath)) return res.status(404).json({ error: 'Fayl topilmadi' });
 
+  if (!allowDownload(req as AuthRequest, res, uploadsRoot, [absolutePath])) return;
   res.sendFile(absolutePath);
 };

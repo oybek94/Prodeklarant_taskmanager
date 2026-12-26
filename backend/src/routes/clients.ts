@@ -4,6 +4,7 @@ import { Prisma, Currency, ExchangeSource, ContractPaymentType } from '@prisma/c
 import { Decimal } from '@prisma/client/runtime/library';
 import { z } from 'zod';
 import { AuthRequest, requireAuth } from '../middleware/auth';
+import { listPagination } from '../utils/list-pagination';
 import { setAuditDetail } from '../middleware/audit';
 import { deepNormalizeStrings } from '../utils/text-normalize';
 import { getLatestExchangeRate } from '../services/exchange-rate';
@@ -68,10 +69,8 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
       return res.json(list);
     }
 
-    const { page = '1', limit = '15', search, dateFrom, dateTo, hasDebt, assignedUserId } = req.query;
-    const pageNum = Number(page);
-    const take = Number(limit);
-    const skip = (pageNum - 1) * take;
+    const { search, dateFrom, dateTo, hasDebt, assignedUserId } = req.query;
+    const { page: pageNum, limit: take, skip } = listPagination(req.query, 15);
 
     const filters = {
       search: search ? String(search) : undefined,

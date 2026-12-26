@@ -85,6 +85,8 @@ describe('kirish huquqini berish admin parolini talab qiladi', () => {
     ['xodim yaratish', 'POST', '/api/users', newUser],
     ['parol almashtirish', 'PUT', '/api/users/10', { password: longPassword }],
     ['ADMIN roli berish', 'PUT', '/api/users/10', { role: 'ADMIN' }],
+    ['menejer roli berish', 'PUT', '/api/users/10', { role: 'MANAGER' }],
+    ['filial cheklovini olib tashlash', 'PUT', '/api/users/10', { branchId: null }],
     ['kirish telefonini almashtirish', 'PUT', '/api/users/10', { phone: '907654321' }],
     ['emailni almashtirish', 'PUT', '/api/users/10', { email: 'boshqa@b.test' }],
   ] as const;

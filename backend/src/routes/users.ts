@@ -300,21 +300,22 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
     select: { role: true, branchId: true, active: true, phone: true, email: true },
   });
   if (!current) return res.status(404).json({ error: 'User not found' });
-  // Kirish huquqini beradigan har qanday o'zgarish (parol, ADMIN roli, qayta faollashtirish, kirish
+  // Kirish huquqini beradigan har qanday o'zgarish (parol, rol, filial, qayta faollashtirish, kirish
   // telefoni/emaili) admin o'z parolini qayta kiritishini talab qiladi: aks holda
   // o'g'irlangan token bilan yangi parol qo'yib, zaxira olishdagi parol tekshiruvini chetlab o'tish mumkin
-  const grantsAdmin = data.role === 'ADMIN' && current.role !== 'ADMIN';
+  const changesScope =
+    (data.role !== undefined && data.role !== current.role) ||
+    (data.branchId !== undefined && data.branchId !== current.branchId);
   const reactivates = data.active === true && !current.active;
   // Forma o'zgarmagan telefon/emailni ham yuboradi — faqat haqiqiy o'zgarish hisobga olinadi
   const changesLogin =
     (data.phone !== undefined && data.phone !== current.phone) ||
     (data.email !== undefined && data.email !== current.email);
-  const grantsAccess = !!data.passwordHash || grantsAdmin || reactivates || changesLogin;
+  const grantsAccess = !!data.passwordHash || changesScope || reactivates || changesLogin;
   if (grantsAccess && !(await confirmPassword(req, res, req.body?.currentPassword))) return;
   const accessChanged =
     !!data.passwordHash ||
-    (data.role !== undefined && data.role !== current.role) ||
-    (data.branchId !== undefined && data.branchId !== current.branchId) ||
+    changesScope ||
     (data.active === false && current.active);
   if (accessChanged) data.tokenVersion = { increment: 1 };
 

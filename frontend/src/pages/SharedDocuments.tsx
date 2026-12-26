@@ -97,7 +97,7 @@ export default function SharedDocuments() {
   // body aylanmaydi (index.css: overflow hidden) — sahifa o'zi aylanadi
   if (problem) {
     return (
-      <main className="relative h-screen h-[100dvh] overflow-y-auto overflow-x-hidden bg-[#004E98] dark:bg-[#0B3D70] text-[#FFFFFF]">
+      <main className="relative h-viewport overflow-y-auto overflow-x-hidden bg-[#004E98] dark:bg-[#0B3D70] text-[#FFFFFF]">
         <div className="relative min-h-full overflow-hidden px-5 pt-4 pb-10 flex flex-col">
           <Logo className={`${shape} w-[460px] h-[460px] -right-[170px] top-[110px] sm:right-[4%]`} />
           {topBar}
@@ -117,7 +117,7 @@ export default function SharedDocuments() {
   const tinted = 'bg-[#EAF1F9] hover:bg-[#DAE7F5] dark:bg-[#24303D] dark:hover:bg-[#2E3D4D]';
 
   return (
-    <main className="h-screen h-[100dvh] overflow-y-auto bg-[#F2F5F9] dark:bg-[#101418] text-[#0F1B2A] dark:text-[#EDF2F7]">
+    <main className="h-viewport overflow-y-auto bg-[#F2F5F9] dark:bg-[#101418] text-[#0F1B2A] dark:text-[#EDF2F7]">
       <div className="min-h-full flex flex-col">
         <header className="relative overflow-hidden bg-[#004E98] dark:bg-[#0B3D70] text-[#FFFFFF] px-5 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-9">
           <Logo className={`${shape} w-[230px] h-[230px] -right-[70px] top-[34px] sm:w-[380px] sm:h-[380px] sm:right-[4%] sm:-top-10`} />

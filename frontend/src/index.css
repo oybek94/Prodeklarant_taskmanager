@@ -65,6 +65,17 @@ body,
   height: 100%;
 }
 
+/* Ekran balandligidagi oyna. "h-screen h-[100dvh]" yozilmaydi: Tailwind h-screen'ni keyin chiqaradi va
+   100vh ustun keladi — telefonda sahifa pasti brauzer paneli ostida qolib, unga tushib bo'lmaydi. */
+.h-viewport {
+  height: 100vh;
+}
+@supports (height: 100dvh) {
+  .h-viewport {
+    height: 100dvh;
+  }
+}
+
 body {
   margin: 0;
   overflow: hidden;

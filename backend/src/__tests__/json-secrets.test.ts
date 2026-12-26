@@ -13,7 +13,7 @@ describe("json replacer: passwordHash javobga chiqmaydi", () => {
         id: 1,
         client: { id: 3, name: 'Mijoz', passwordHash: '$2a$10$abc' },
         stages: [{ assignedTo: { id: 7, passwordHash: '$2a$10$def', role: 'ADMIN' } }],
-        qrToken: 'ochiq',
+        title: 'ochiq',
       });
     });
     const server = http.createServer(app);
@@ -28,7 +28,7 @@ describe("json replacer: passwordHash javobga chiqmaydi", () => {
       id: 1,
       client: { id: 3, name: 'Mijoz' },
       stages: [{ assignedTo: { id: 7, role: 'ADMIN' } }],
-      qrToken: 'ochiq',
+      title: 'ochiq',
     });
   });
 });

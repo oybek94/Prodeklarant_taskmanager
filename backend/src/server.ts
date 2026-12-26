@@ -46,8 +46,6 @@ import taskAiChecksRouter from './routes/task-ai-checks';
 import sendTaskEmailRouter from './routes/send-task-email';
 import aiRouter from './routes/ai';
 import reportsRouter from './routes/reports';
-import qrRouter from './routes/qr';
-import stickerRouter from './routes/sticker';
 import { requireAuth, authenticateApi } from './middleware/auth';
 import { trackAiUser } from './services/ai-budget';
 import { MulterError } from 'multer';
@@ -131,17 +129,6 @@ app.use('/uploads', apiIpBackstop, requireAuth(), apiLimiter, blockPrivateUpload
 // Hujjatlar soni xodim bo'yicha cheklanadi va jurnalga yoziladi: services/download-guard.ts
 app.get('/api/secure-uploads/*path', apiIpBackstop, requireAuth(), apiLimiter, serveSecureUpload(uploadsRootDir));
 
-
-// QR orqali ochiq hujjat tekshiruvi (token'siz): bitta IP dan daqiqasiga 30 so'rov.
-// `/q` umumiy apiLimiter ostida emas edi — tokenlarni saralab ko'rishga cheklov yo'q edi.
-// NODE_ENV ga bog'liq emas.
-const qrLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: { error: "Juda ko'p so'rov. Bir daqiqadan keyin qayta urinib ko'ring." },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
 
 // Ochiq endpoint — API xaritasini (endpoint ro'yxatini) oshkor qilmaydi
 app.get('/', (_req, res) => {
@@ -232,11 +219,6 @@ app.use('/api/packaging-types', requireAuth(), packagingTypesRouter);
 app.use('/api/service-agreements', requireAuth(), serviceAgreementsRouter);
 app.use('/api/tnved-products', requireAuth(), tnvedProductsRouter);
 app.use('/api/contracts', requireAuth(), contractsRouter);
-// Public QR verification endpoint (no authentication required)
-app.use('/q', qrLimiter, qrRouter);
-app.use('/api/q', qrLimiter, qrRouter);
-// Sticker PDF generation endpoint (requires authentication)
-app.use('/api/sticker', stickerRouter);
 app.use('/api/process', requireAuth(), processRouter);
 app.use('/api/notifications', requireAuth(), notificationsRouter);
 app.use('/api/leads', requireAuth(), leadsRouter);

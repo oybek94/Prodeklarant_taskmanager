@@ -1481,6 +1481,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
               />
             </label>
 
+            {!isNonAdmin && (
             <div className="flex gap-1 p-1 rounded-xl bg-gray-200/70 dark:bg-slate-800">
               {([
                 { value: '', label: 'Barchasi' },
@@ -1498,6 +1499,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 </button>
               ))}
             </div>
+            )}
 
             <label className="h-11 px-3.5 flex items-center gap-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl text-[13px] font-semibold text-gray-500 dark:text-gray-400">
               Mas'ul

@@ -45,7 +45,6 @@ interface TaskDetailPanelProps {
   onDeleteTask: () => void;
   onSaveComment: (comments: string) => Promise<boolean>;
   onDownloadDocument: (fileUrl: string, originalName?: string) => void;
-  onDownloadSticker: (taskId: number) => void;
   onOpenSendEmail: () => void;
   onTelegramClick: () => void;
   onAfterHoursChange: (checked: boolean) => void;
@@ -93,7 +92,6 @@ const svgProps = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round',
 const IcAlert = () => <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="1.8" {...svgProps}><path d="M12 3 2.5 20h19L12 3Z" /><path d="M12 10v4.5M12 17.5v.01" /></svg>;
 const IcPen = () => <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="1.8" {...svgProps}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>;
 const IcTrash = () => <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="1.8" {...svgProps}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 19l1-12M9 7V4.5h6V7" /></svg>;
-const IcDownload = () => <svg width="16" height="16" viewBox="0 0 24 24" strokeWidth="2" {...svgProps}><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>;
 const IcClose = () => <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="2" {...svgProps}><path d="M6 6l12 12M18 6 6 18" /></svg>;
 const IcCheck = () => <svg width="14" height="14" viewBox="0 0 24 24" strokeWidth="3" {...svgProps}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
 const IcMail = () => <svg width="16" height="16" viewBox="0 0 24 24" strokeWidth="1.9" {...svgProps}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>;
@@ -125,7 +123,6 @@ const TaskDetailPanel: React.FC<TaskDetailPanelProps> = ({
   onDeleteTask,
   onSaveComment,
   onDownloadDocument: downloadDocument,
-  onDownloadSticker: downloadStickerPng,
   onOpenSendEmail: handleOpenSendEmailModal,
   onTelegramClick: handleTelegramClick,
   onAfterHoursChange: handleAfterHoursDeclarationChange,
@@ -331,11 +328,6 @@ const TaskDetailPanel: React.FC<TaskDetailPanelProps> = ({
                   <IcTrash />
                 </button>
               )}
-            <button type="button" onClick={() => downloadStickerPng(selectedTask.id)}
-              className="h-11 sm:h-10 flex-1 sm:flex-none px-4 rounded-xl sm:rounded-[10px] bg-[#4f46e5] hover:bg-[#4338ca] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
-              <IcDownload />
-              Stiker
-            </button>
             <button type="button" onClick={() => onClose()} title="Yopish" aria-label="Yopish" className={`hidden sm:flex h-10 w-10 rounded-[10px] ${closeBtn}`}>
               <IcClose />
             </button>

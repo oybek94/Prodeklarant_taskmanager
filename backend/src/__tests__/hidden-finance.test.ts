@@ -37,6 +37,13 @@ describe("xodimga moliya ma'lumoti chiqmaydi", () => {
     expect(JSON.stringify(await service.getClientById(1, true))).toContain(String(SECRET));
   });
 
+  it("'qarzi bor' filtri xodimga ta'sir qilmaydi (kim qarzdorligi bilinmasin)", async () => {
+    const service = new ClientService(new ClientRepository());
+    const ids = async (filter: 'yes' | 'no', admin: boolean) => (await service.getClientsWithBalances({}, { skip: 0, take: 10 }, filter, admin)).data.length;
+    expect(await ids('yes', false)).toBe(await ids('no', false));
+    expect(await ids('yes', true)).not.toBe(await ids('no', true));
+  });
+
   it('invoys javobida mijozning faqat id va nomi', () => {
     expect(Object.keys(invoiceClientSelect).sort()).toEqual(['id', 'name']);
   });

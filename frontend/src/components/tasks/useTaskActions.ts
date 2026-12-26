@@ -22,7 +22,7 @@ interface UseTaskActionsParams {
  * useTaskActions — Jarayonlar oynasidagi barcha amallarni (handler) boshqaradi.
  *
  * Stage update, BXM confirm, file upload, document upload,
- * email send, task edit/delete, sticker download, va boshqalar.
+ * email send, task edit/delete va boshqalar.
  */
 export function useTaskActions(params: UseTaskActionsParams) {
   const {
@@ -31,7 +31,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
     user,
   } = params;
 
-  const { downloadFile, downloadBlob, getPreviewBlobUrl } = useFileHelpers();
+  const { downloadFile, getPreviewBlobUrl } = useFileHelpers();
 
   // ==================================================================
   // Stage Handlerlari
@@ -349,41 +349,6 @@ export function useTaskActions(params: UseTaskActionsParams) {
   }, [downloadFile]);
 
   // ==================================================================
-  // Sticker Download
-  // ==================================================================
-
-  const downloadStickerPng = useCallback(async (taskId: number) => {
-    try {
-      const response = await apiClient.get(`/sticker/${taskId}/image`, { responseType: 'blob' });
-
-      if (response.data.type === 'application/json') {
-        const text = await response.data.text();
-        const errorData = JSON.parse(text);
-        throw new Error(errorData.error || errorData.message || 'Stiker yuklab olishda xatolik yuz berdi');
-      }
-
-      const blobType = response.data.type || 'image/png';
-      const blob = new Blob([response.data], { type: blobType.includes('image') ? blobType : 'image/png' });
-      downloadBlob(blob, `sticker-${taskId}.png`);
-    } catch (error: any) {
-      console.error('Error downloading sticker:', error);
-      let errorMessage = 'Stiker yuklab olishda xatolik yuz berdi';
-      if (error.response?.data instanceof Blob) {
-        try {
-          const text = await error.response.data.text();
-          const errorData = JSON.parse(text);
-          errorMessage = errorData.error || errorData.message || errorMessage;
-        } catch {
-          errorMessage = error.message || errorMessage;
-        }
-      } else {
-        errorMessage = error.response?.data?.error || error.response?.data?.message || error.message || errorMessage;
-      }
-      toast.error(errorMessage);
-    }
-  }, [downloadBlob]);
-
-  // ==================================================================
   // After Hours Declaration
   // ==================================================================
 
@@ -569,8 +534,6 @@ export function useTaskActions(params: UseTaskActionsParams) {
     openPreview,
     handleDeleteDocument,
     downloadDocument,
-    // Sticker
-    downloadStickerPng,
     // After hours
     handleAfterHoursDeclarationChange,
     // Task CRUD

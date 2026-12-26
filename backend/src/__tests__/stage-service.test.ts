@@ -7,7 +7,6 @@ const m = vi.hoisted(() => ({
   computeDurations: vi.fn(),
   logKpiForStage: vi.fn(),
   updateTaskStatus: vi.fn(),
-  generateQrTokenIfNeeded: vi.fn(),
   markProcessNotificationsRead: vi.fn(),
   createTaskVersion: vi.fn(),
   ensureCmrForInvoice: vi.fn(),
@@ -25,7 +24,6 @@ vi.mock('../services/kpi', async (orig) => ({
 }));
 vi.mock('../services/task-status', () => ({
   updateTaskStatus: m.updateTaskStatus,
-  generateQrTokenIfNeeded: m.generateQrTokenIfNeeded,
 }));
 vi.mock('../services/notificationService', () => ({ markProcessNotificationsRead: m.markProcessNotificationsRead }));
 vi.mock('../services/task-version', () => ({ createTaskVersion: m.createTaskVersion }));
@@ -89,14 +87,12 @@ const stage = (over: Partial<StageBefore> = {}): StageBefore => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.updateTaskStatus.mockResolvedValue(false);
-  m.generateQrTokenIfNeeded.mockResolvedValue(undefined);
+  m.updateTaskStatus.mockResolvedValue(undefined);
 });
 
 describe('applyStageStatusChange — TAYYOR qilish', () => {
   it('bosqich, versiya, davomiylik, KPI, bog\'liq bildirishnomalar va vazifa holati', async () => {
     const tx = fakeTx([31, 32]);
-    m.updateTaskStatus.mockResolvedValue(true);
 
     const res = await applyStageStatusChange(asTx(tx), { stage: stage(), newStatus: 'TAYYOR', actorId: 7, now: NOW });
 
@@ -112,7 +108,8 @@ describe('applyStageStatusChange — TAYYOR qilish', () => {
     expect(tx.tasksProcess.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { taskId: 5, processType: 'DECLARATION' } }));
     expect(m.markProcessNotificationsRead.mock.calls.map((c) => c[0])).toEqual([31, 32]);
     expect(tx.kpiLog.deleteMany).not.toHaveBeenCalled();
-    expect(res.needsQrToken).toBe(true);
+    expect(m.updateTaskStatus).toHaveBeenCalledWith(tx, 5);
+    expect(res.updated).toMatchObject({ id: 11 });
   });
 
   it('boshlangan vaqt saqlanadi', async () => {
@@ -158,14 +155,12 @@ describe('applyStageStatusChange — TAYYOR → BOSHLANMAGAN', () => {
 });
 
 describe('afterStageStatusCommitted', () => {
-  const result = (needsQrToken = false) => ({
+  const result = () => ({
     updated: { id: 11, name: 'Invoys', status: 'TAYYOR', assignedTo: { id: 7, name: 'Ali' } } as never,
-    needsQrToken,
   });
 
-  it('socket xabari yuboriladi, QR token faqat kerak bo\'lsa', async () => {
-    await afterStageStatusCommitted({ stage: stage(), newStatus: 'TAYYOR', result: result(true), actor: { id: 7, name: 'Ali' } });
-    expect(m.generateQrTokenIfNeeded).toHaveBeenCalledWith(5);
+  it('socket xabari yuboriladi', async () => {
+    await afterStageStatusCommitted({ stage: stage(), newStatus: 'TAYYOR', result: result(), actor: { id: 7, name: 'Ali' } });
     expect(m.broadcastExcept).toHaveBeenCalledWith(7, 'task:stageUpdated', expect.objectContaining({ taskId: 5, stageId: 11, updatedBy: 'Ali' }));
     expect(m.ensureCmrForInvoice).not.toHaveBeenCalled();
   });
@@ -175,7 +170,6 @@ describe('afterStageStatusCommitted', () => {
     await afterStageStatusCommitted({ stage: stage({ name: 'Invoys' }), newStatus: 'TAYYOR', result: result(), actor: { id: 7, name: 'Ali' } });
     expect(m.ensureCmrForInvoice).not.toHaveBeenCalled();
     expect(m.ensureTirForInvoice).not.toHaveBeenCalled();
-    expect(m.generateQrTokenIfNeeded).not.toHaveBeenCalled();
   });
 });
 

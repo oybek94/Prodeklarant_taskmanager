@@ -31,7 +31,6 @@ const ExamResult = lazy(() => import('./pages/ExamResult'));
 const Invoice = lazy(() => import('./pages/Invoice'));
 const Invoices = lazy(() => import('./pages/Invoices'));
 const Reports = lazy(() => import('./pages/Reports'));
-const QRVerification = lazy(() => import('./pages/QRVerification'));
 const TgMiniApp = lazy(() => import('./pages/TgMiniApp'));
 const Leads = lazy(() => import('./pages/Leads'));
 const LeadDetail = lazy(() => import('./pages/LeadDetail'));
@@ -134,10 +133,6 @@ const AppRoutes = () => {
             ? <Navigate to={user?.role === 'SELLER' ? '/crm' : '/invoices'} />
             : <Login />
         }
-      />
-      <Route
-        path="/q/:token"
-        element={<QRVerification />}
       />
       <Route path="/tg/cargo" element={<TgMiniApp />} />
       <Route

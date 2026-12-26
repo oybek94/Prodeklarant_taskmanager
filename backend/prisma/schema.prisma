@@ -290,7 +290,6 @@ model Task {
   snapshotCustomsPayment_exchange_source     ExchangeSource?
   snapshotContractPaymentType                ContractPaymentType?
   snapshotServiceFeeTransferUzs              Decimal?             @db.Decimal(18, 2)
-  qrToken                                    String?              @unique
   afterHoursDeclaration                      Boolean              @default(false)
   afterHoursPayer                            AfterHoursPayer      @default(CLIENT)
   aiChecks                                   AiCheck[]

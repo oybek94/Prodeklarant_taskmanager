@@ -1,4 +1,3 @@
-import apiClient from '../../lib/api';
 import { getClientCurrency, formatMoney } from './taskHelpers';
 import type { TaskDetail, Branch } from './types';
 
@@ -18,11 +17,6 @@ export const cleanPhoneNumber = (phone: string): string =>
 export const generateTelegramMessage = (task: TaskDetail, branches: Branch[]): string => {
   const taskName = task.title;
   const branchName = task.branch.name;
-  const baseUrl =
-    import.meta.env.VITE_PUBLIC_BASE_URL ||
-    import.meta.env.VITE_FRONTEND_URL ||
-    window.location.origin;
-  const documentsUrl = task.qrToken ? `${baseUrl}/q/${task.qrToken}` : null;
 
   // API dan kelgan branch metadata
   const branch = branches.find((b) => b.name === branchName);
@@ -30,37 +24,17 @@ export const generateTelegramMessage = (task: TaskDetail, branches: Branch[]): s
   const address = branch?.address || '';
   const phoneLines = phones.map((phone) => `📞 Tel: ${phone}`).join('\n');
 
-  return `📄 *HUJJATINGIZ TAYYOR* ✅\n━━━━━━━━━━━━━━━━━━\n🆔 *Hujjat raqami:*\n${taskName}\n\n${phoneLines}\n📌 Xarita: ${address}\n\n📎 *Elektron hujjatlar*\n👇 Yuklab olish / ko'rish:\n🔗 ${documentsUrl || ''}\n\n🤝 Savollaringiz bo'lsa — bemalol murojaat qiling!`;
+  return `📄 *HUJJATINGIZ TAYYOR* ✅\n━━━━━━━━━━━━━━━━━━\n🆔 *Hujjat raqami:*\n${taskName}\n\n${phoneLines}\n📌 Xarita: ${address}\n\n🤝 Savollaringiz bo'lsa — bemalol murojaat qiling!`;
 };
 
-/** Telegram linkni ochish (QR token kerak bo'lsa avval generatsiya) */
-export const handleTelegramClick = async (
-  selectedTask: TaskDetail,
-  setSelectedTask: (task: TaskDetail) => void,
-  branches: Branch[],
-) => {
-  if (!selectedTask.driverPhone) return;
+/** Haydovchining Telegram suhbatini tayyor xabar bilan ochish */
+export const handleTelegramClick = (task: TaskDetail, branches: Branch[]): void => {
+  if (!task.driverPhone) return;
 
-  const cleanedPhone = cleanPhoneNumber(selectedTask.driverPhone);
-  let taskForMessage = selectedTask;
-
-  if (!selectedTask.qrToken) {
-    try {
-      await apiClient.get(`/sticker/${selectedTask.id}/image`, { responseType: 'blob' });
-    } catch { /* ignore */ }
-    try {
-      const response = await apiClient.get(`/tasks/${selectedTask.id}`);
-      taskForMessage = response.data;
-      setSelectedTask(response.data);
-    } catch { /* fallback to existing data */ }
-  }
-
-  const message = generateTelegramMessage(taskForMessage, branches);
-  const encodedMessage = encodeURIComponent(message);
+  const cleanedPhone = cleanPhoneNumber(task.driverPhone);
   const phoneWithPlus = cleanedPhone.startsWith('+') ? cleanedPhone : `+${cleanedPhone}`;
-  const telegramUrl = `https://t.me/${phoneWithPlus}?text=${encodedMessage}`;
-
-  window.open(telegramUrl, '_blank');
+  const message = encodeURIComponent(generateTelegramMessage(task, branches));
+  window.open(`https://t.me/${phoneWithPlus}?text=${message}`, '_blank');
 };
 
 // ==================================================================

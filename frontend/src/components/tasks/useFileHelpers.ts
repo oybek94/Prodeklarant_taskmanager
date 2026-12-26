@@ -87,7 +87,7 @@ export const useFileHelpers = () => {
    * createElement('a') → click → cleanup logikasini bitta joyda saqlash.
    * 
    * @param blob - Yuklab olinadigan Blob
-   * @param filename - Fayl nomi (masalan: "sticker-123.png")
+   * @param filename - Fayl nomi (masalan: "hujjat-123.png")
    */
   const downloadBlob = (blob: Blob, filename: string): void => {
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);

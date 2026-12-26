@@ -11,7 +11,8 @@ export class ClientService {
     hasDebtFilter?: 'yes' | 'no',
     isAdmin = true
   ) {
-    const shouldFilterDebt = hasDebtFilter === 'yes' || hasDebtFilter === 'no';
+    // Qarz faqat ADMIN'ga: filtr ham qaysi mijoz qarzdorligini oshkor qiladi
+    const shouldFilterDebt = isAdmin && (hasDebtFilter === 'yes' || hasDebtFilter === 'no');
     
     let clients: any[] = [];
     let total = 0;

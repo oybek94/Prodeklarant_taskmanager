@@ -97,9 +97,8 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
     return () => window.removeEventListener('keydown', handleEscKey);
   }, [modals, onClose]);
 
-  const handleTelegramClick = async () => {
-    if (!selectedTask) return;
-    await handleTelegramClickHelper(selectedTask, setSelectedTask, branches);
+  const handleTelegramClick = () => {
+    if (selectedTask) handleTelegramClickHelper(selectedTask, branches);
   };
 
   const formatBxmAmountInSum = (multiplier: number) =>
@@ -167,7 +166,6 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
           onStageClick={taskActions.handleStageClick}
           onDeleteDocument={taskActions.handleDeleteDocument}
           onDownloadDocument={taskActions.downloadDocument}
-          onDownloadSticker={taskActions.downloadStickerPng}
           onOpenSendEmail={taskActions.handleOpenSendEmailModal}
           onTelegramClick={handleTelegramClick}
           onAfterHoursChange={taskActions.handleAfterHoursDeclarationChange}

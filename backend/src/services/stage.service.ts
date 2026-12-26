@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { computeDurations } from './stage-duration';
 import { logKpiForStage, normalizeKpiStageName } from './kpi';
-import { updateTaskStatus, generateQrTokenIfNeeded } from './task-status';
+import { updateTaskStatus } from './task-status';
 import { markProcessNotificationsRead } from './notificationService';
 import { createTaskVersion } from './task-version';
 import { processTypeForStage } from './process-stage-map';
@@ -41,7 +41,6 @@ export interface StageBefore {
 
 export interface StageChangeResult {
   updated: UpdatedStage;
-  needsQrToken: boolean;
 }
 
 /**
@@ -101,12 +100,12 @@ export async function applyStageStatusChange(
     });
   }
 
-  const needsQrToken = await updateTaskStatus(tx, stage.taskId);
-  return { updated, needsQrToken };
+  await updateTaskStatus(tx, stage.taskId);
+  return { updated };
 }
 
 /**
- * Tranzaksiya commit bo'lgandan keyingi qism: QR token, Invoys tayyor bo'lganda
+ * Tranzaksiya commit bo'lgandan keyingi qism: Invoys tayyor bo'lganda
  * CMR/TIR hujjatlari, va boshqa xodimlar ekranini yangilovchi socket xabari.
  */
 export async function afterStageStatusCommitted(params: {
@@ -116,11 +115,6 @@ export async function afterStageStatusCommitted(params: {
   actor: { id: number; name: string };
 }): Promise<void> {
   const { stage, newStatus, result, actor } = params;
-
-  if (result.needsQrToken) {
-    // Fire and forget — xato generateQrTokenIfNeeded ichida log qilinadi
-    generateQrTokenIfNeeded(stage.taskId).catch(() => {});
-  }
 
   socketEmitter.broadcastExcept(actor.id, 'task:stageUpdated', {
     taskId: stage.taskId,

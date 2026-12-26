@@ -12,12 +12,12 @@ import { authenticateApi, isPublicApiPath } from '../middleware/auth';
 import { signAccessToken } from '../utils/jwt';
 
 describe('isPublicApiPath', () => {
-  it.each(['/auth/login', '/portal/auth/login', '/portal/auth/refresh', '/auth/refresh', '/auth/login/', '/health/db', '/public/site-stats', '/q/abc123', '/tg-cargo/context', '/tg-cargo/submit'])(
+  it.each(['/auth/login', '/portal/auth/login', '/portal/auth/refresh', '/auth/refresh', '/auth/login/', '/health/db', '/public/site-stats', '/tg-cargo/context', '/tg-cargo/submit'])(
     'ochiq: %s',
     (path) => expect(isPublicApiPath(path)).toBe(true),
   );
 
-  it.each(['/portal/auth/me', '/portal/shipments', '/auth/me', '/auth/register', '/auth/client/login', '/auth/client/me', '/auth/loginx', '/tasks', '/system/restore', '/q', '/v1/lessons/1/stream-token', '/v1/media/stream/5', '/v1/media/stream/5/segments/a.ts', '/leads', '/', '/tg-cargo'])(
+  it.each(['/portal/auth/me', '/portal/shipments', '/auth/me', '/auth/register', '/auth/client/login', '/auth/client/me', '/auth/loginx', '/tasks', '/system/restore', '/q', '/q/abc123', '/v1/lessons/1/stream-token', '/v1/media/stream/5', '/v1/media/stream/5/segments/a.ts', '/leads', '/', '/tg-cargo'])(
     'yopiq: %s',
     (path) => expect(isPublicApiPath(path)).toBe(false),
   );
@@ -33,7 +33,6 @@ describe('authenticateApi — /api sukut bo\'yicha yopiq', () => {
     // Endpoint o'zi requireAuth QO'YMAGAN holat — ilgari bu ochiq qolardi
     app.get('/api/forgotten', (_req, res) => { res.json({ ok: true }); });
     app.post('/api/auth/login', (_req, res) => { res.json({ ok: 'login' }); });
-    app.get('/api/q/:token', (_req, res) => { res.json({ ok: 'qr' }); });
     server = app.listen(0);
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -60,8 +59,7 @@ describe('authenticateApi — /api sukut bo\'yicha yopiq', () => {
     expect((await get('/api/forgotten', signAccessToken({ sub: 1, role: 'CLIENT', branchId: null, name: 'M' }))).status).toBe(403);
   });
 
-  it('login va QR token\'siz ochiq', async () => {
+  it('login token\'siz ochiq', async () => {
     expect((await fetch(`${baseUrl}/api/auth/login`, { method: 'POST' })).status).toBe(200);
-    expect((await get('/api/q/abc')).status).toBe(200);
   });
 });

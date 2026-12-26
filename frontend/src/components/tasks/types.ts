@@ -43,7 +43,6 @@ export interface TaskDetail {
   afterHoursPayer?: 'CLIENT' | 'COMPANY';
   afterHoursDeclaration?: boolean;
   driverPhone?: string;
-  qrToken?: string | null;
   createdAt: string;
   updatedAt?: string;
   client: {

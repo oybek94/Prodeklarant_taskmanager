@@ -19,7 +19,7 @@
     "prisma:seed": "ts-node --transpile-only prisma/seed.ts",
     "newman:install": "npm ci --prefix openapi/newman --ignore-scripts --no-audit --no-fund",
     "test:integration": "npm run newman:install && node openapi/newman/node_modules/newman/bin/newman.js run ./openapi/lms-postman-collection.json -e ./openapi/lms-postman-environment.json --delay-request 50",
-    "test:integration:ci": "npm run test:integration",
+    "test:integration:ci": "npm run newman:install && node ./openapi/ci-integration.mjs",
     "test:integration:agreements": "npm run newman:install && node ./openapi/run-agreements-tests.mjs",
     "seed:lesson": "tsx src/scripts/seed-lesson-prodeklarant-intro.ts",
     "create:exam": "tsx src/scripts/create-exam-for-lesson.ts",

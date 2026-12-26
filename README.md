@@ -50,11 +50,15 @@ npm run dev
 
 ## Testlar
 
-Postman kolleksiyasi Newman orqali ishga tushiriladi (CI: `.github/workflows/lms-integration-tests.yml`):
+```bash
+cd backend && npm test     # yoki: cd frontend && npm test
+```
+
+Har push'da GitHub Actions (`.github/workflows/ci.yml`) tur tekshiruvi, testlar, frontend yig'ilishi va bo'sh bazada shartnomalar API testini (Newman) ishga tushiradi. API testini qo'lda ishlatish — ishlab turgan serverga:
 
 ```bash
 cd backend
-npm run test:integration
+TOKEN=<accessToken> CLIENT_ID=<mijozId> npm run test:integration:agreements
 ```
 
-Kolleksiya: `backend/openapi/`.
+Kolleksiyalar: `backend/openapi/`. LMS kolleksiyasi (`lms-*`) eski `/api/v1` manzillariga yozilgan va hozirgi API'ga mos emas.

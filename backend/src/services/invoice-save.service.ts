@@ -19,6 +19,10 @@ import { appendInvoiceChanges, diffInvoice, InvoiceChange } from './invoice-chan
 const optionalString = () => z.string().optional().nullable().transform((v) => v ?? undefined);
 /** PDF bo'limi shrifti (pt) — kalit yo'q yoki null bo'lsa "Avto" */
 const pdfFontSize = () => z.number().int().min(5).max(14).optional().nullable().transform((v) => v ?? undefined);
+/** Haqiqiy invoysdan ancha katta chegaralar — o'zgarishlar tarixi va jurnalni ataylab to'ldirishga qarshi */
+const MAX_INFO_KEYS = 100;
+const MAX_INFO_KEY_LENGTH = 60;
+const MAX_ITEMS = 500;
 export const invoiceSchema = z.object({
   taskId: z.number().optional(),
   clientId: z.number().optional(),
@@ -107,7 +111,9 @@ export const invoiceSchema = z.object({
       itemsTable: pdfFontSize(),
       notes: pdfFontSize(),
     }).optional(),
-  }).passthrough().optional(),
+  }).passthrough().refine((info) => Object.keys(info).length <= MAX_INFO_KEYS && Object.keys(info).every((key) => key.length <= MAX_INFO_KEY_LENGTH), {
+    message: "Qo'shimcha maydonlar soni yoki nomi ruxsat etilganidan katta",
+  }).optional(),
   items: z.array(z.object({
     tnvedCode: z.string().optional().nullable().transform(v => v ?? undefined),
     pluCode: z.string().optional().nullable().transform(v => v ?? undefined),
@@ -123,7 +129,7 @@ export const invoiceSchema = z.object({
     totalPrice: z.number(),
     orderIndex: z.number().optional(),
     customFields: z.unknown().optional().nullable().transform(v => v ?? undefined),
-  })).optional(),
+  })).max(MAX_ITEMS, `Invoysda ${MAX_ITEMS} tadan ortiq tovar bo'lishi mumkin emas`).optional(),
 }).refine((data) => data.taskId || data.clientId, {
   message: "taskId yoki clientId bo'lishi kerak",
 });

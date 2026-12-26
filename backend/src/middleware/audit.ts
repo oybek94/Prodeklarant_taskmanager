@@ -7,7 +7,7 @@ const REDACTED = '[REDACTED]';
 const SENSITIVE_KEY = /password|token|secret|api_?key|passport|pinfl|jshshir/i;
 // Katta so'rovlar (fayl, uzun matn) bazani va kunlik zaxirani shishirmasin. Qisqartirish har bir maydonda
 // alohida: bitta ulkan maydon qo'shib qolganlarini jurnaldan yashirib bo'lmasin.
-const MAX_FIELDS = 100;
+const MAX_FIELDS = 200;
 const MAX_KEY_LENGTH = 60;
 const MAX_FIELD_LENGTH = 300;
 const MAX_PATH_LENGTH = 500;
@@ -30,14 +30,17 @@ const compactField = (value: unknown): unknown => {
   return serialized.length <= MAX_FIELD_LENGTH ? value : `${serialized.slice(0, MAX_FIELD_LENGTH)}… (${serialized.length} belgi)`;
 };
 
+/** Qisqargan kalitlar bir-birining ustiga yozilmasin */
+const compactKey = (key: string, index: number): string => (key.length <= MAX_KEY_LENGTH ? key : `${key.slice(0, MAX_KEY_LENGTH)}…#${index}`);
+
 /** Natija hajmi chegaralangan: ko'pi bilan MAX_FIELDS ta maydon, har biri MAX_FIELD_LENGTH belgi */
 export const compactPayload = (payload: unknown): unknown => {
   const redacted = redactSensitive(payload);
   if (typeof redacted !== 'object' || redacted === null) return compactField(redacted);
   const fields = Object.entries(redacted);
   return {
-    ...Object.fromEntries(fields.slice(0, MAX_FIELDS).map(([key, value]) => [key.slice(0, MAX_KEY_LENGTH), compactField(value)])),
-    ...(fields.length > MAX_FIELDS && { omittedFields: fields.length - MAX_FIELDS }),
+    ...Object.fromEntries(fields.slice(0, MAX_FIELDS).map(([key, value], index) => [compactKey(key, index), compactField(value)])),
+    ...(fields.length > MAX_FIELDS && { omittedFields: fields.length - MAX_FIELDS, omittedNames: fields.slice(MAX_FIELDS, MAX_FIELDS * 2).map(([key], index) => compactKey(key, index)) }),
   };
 };
 
@@ -76,6 +79,13 @@ export const auditApi = (req: AuthRequest, res: Response, next: NextFunction): v
   const section = path.split('/')[2] ?? '';
   const isStaff = !!user && (STAFF_ROLES as readonly string[]).includes(user.role);
   if (!isStaff || !(req.method in ACTION_BY_METHOD) || SKIPPED_SECTIONS.has(section)) return next();
+
+  // Keraksiz maydonlar bilan to'ldirib, haqiqiysini jurnaldan siqib chiqarishga yo'l qo'yilmaydi
+  const body: unknown = req.body;
+  if (typeof body === 'object' && body !== null && !Array.isArray(body) && Object.keys(body).length > MAX_FIELDS) {
+    res.status(400).json({ error: "So'rovda maydonlar juda ko'p" });
+    return;
+  }
 
   let responseId: unknown;
   const originalJson = res.json;

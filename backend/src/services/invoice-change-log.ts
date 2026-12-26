@@ -17,6 +17,8 @@ export interface InvoiceChangeEntry extends InvoiceChange {
 const MERGE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_VALUE_LENGTH = 300;
 const MAX_LABEL_LENGTH = 60;
+/** Bitta saqlashdan tarixga tushadigan yozuvlar; ortig'i soni bilan belgilanadi (to'liq ro'yxat jurnalda) */
+const MAX_ENTRIES_PER_SAVE = 300;
 
 const HEADER_LABELS = {
   invoiceNumber: 'Invoice raqami',
@@ -152,10 +154,11 @@ export function diffInvoice(prev: InvoiceSnapshot, next: InvoiceSnapshot): Invoi
   }
   const prevInfo = asRecord(prev.additionalInfo);
   const nextInfo = asRecord(next.additionalInfo);
-  // Ro'yxatda yo'q kalit ham (schema passthrough) yoziladi — nomi yorliq o'rnida
+  // Ro'yxatda yo'q kalit ham (schema passthrough) yoziladi. Old qo'shimcha: brauzer kalitni
+  // "Jami summa" deb nomlab, haqiqiy maydon yozuviga aralashtira olmasin
   for (const key of Object.keys(nextInfo)) {
     if (key === 'changeLog' || nextInfo[key] === undefined) continue;
-    const label = Object.prototype.hasOwnProperty.call(INFO_LABELS, key) ? INFO_LABELS[key] : key.slice(0, MAX_LABEL_LENGTH);
+    const label = Object.prototype.hasOwnProperty.call(INFO_LABELS, key) ? INFO_LABELS[key] : `Boshqa maydon: ${key.slice(0, MAX_LABEL_LENGTH)}`;
     compare(label, text(prevInfo[key]), text(nextInfo[key]));
   }
 
@@ -190,11 +193,13 @@ export function appendInvoiceChanges(
   now: Date = new Date(),
 ): unknown[] {
   const log: unknown[] = Array.isArray(existing) ? [...existing] : [];
-  for (const change of changes) {
-    let index = -1;
-    for (let i = log.length - 1; i >= 0 && index < 0; i--) {
-      if (asRecord(log[i]).fieldLabel === change.fieldLabel) index = i;
-    }
+  const lastIndex = new Map<unknown, number>(log.map((entry, index) => [asRecord(entry).fieldLabel, index]));
+  const recorded = changes.slice(0, MAX_ENTRIES_PER_SAVE);
+  if (changes.length > recorded.length) {
+    recorded.push({ fieldLabel: "Boshqa o'zgarishlar", oldValue: '—', newValue: `yana ${changes.length - recorded.length} ta (to'liq ro'yxat: Sozlamalar → Jurnal)` });
+  }
+  for (const change of recorded) {
+    const index = lastIndex.get(change.fieldLabel) ?? -1;
     const last = asRecord(log[index]);
     const mergeable =
       // Qisqartirilgan qiymatlar birlashtirilmaydi: parchalar turli joydan olingan bo'lishi mumkin
@@ -210,7 +215,7 @@ export function appendInvoiceChanges(
       userId: actor.id,
     };
     if (mergeable) log[index] = entry;
-    else log.push(entry);
+    else lastIndex.set(change.fieldLabel, log.push(entry) - 1);
   }
   return log;
 }

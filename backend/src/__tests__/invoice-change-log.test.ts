@@ -32,7 +32,7 @@ describe('diffInvoice', () => {
     const prev = { contractId: 1, additionalInfo: { customFields: [{ id: '1', label: 'a', value: 'b' }] }, items: [{ ...ITEM, nameEn: 'Apple', customFields: { k: '1' } }] };
     expect(diffInvoice(prev, { contractId: 1, additionalInfo: { customFields: [{ value: 'b', label: 'a', id: '1' }], tax: 0, boshqa: {}, changeLog: [1] }, items: prev.items })).toEqual([]);
     expect(diffInvoice(prev, { contractId: 2, additionalInfo: { yashirin: 'q' }, items: [{ ...ITEM, nameEn: 'Pear', customFields: { k: '2' } }] }).map((c) => c.fieldLabel)).toEqual([
-      'Shartnoma (ID)', 'yashirin', 'Tovar 1 — Inglizcha nomi', "Tovar 1 — Qo'shimcha ustunlar",
+      'Shartnoma (ID)', 'Boshqa maydon: yashirin', 'Tovar 1 — Inglizcha nomi', "Tovar 1 — Qo'shimcha ustunlar",
     ]);
   });
 });
@@ -49,7 +49,14 @@ describe('appendInvoiceChanges', () => {
 
   it("ko'p yozuv eskisini siqib chiqarmaydi", () => {
     const many = Array.from({ length: 3000 }, (_, i) => ({ fieldLabel: `f${i}`, oldValue: '1', newValue: '2' }));
-    expect(appendInvoiceChanges([{ eski: 1 }], many, ALI, at)).toHaveLength(3001);
+    const log = appendInvoiceChanges([{ eski: 1 }], many, ALI, at);
+    expect(log[0]).toEqual({ eski: 1 });
+    expect(log).toHaveLength(302);
+    expect(log[301]).toMatchObject({ fieldLabel: "Boshqa o'zgarishlar", newValue: expect.stringContaining('yana 2700 ta') });
+  });
+
+  it("brauzer yuborgan kalit haqiqiy maydon nomini ololmaydi", () => {
+    expect(diffInvoice({}, { additionalInfo: { 'Jami summa': '5' } })[0].fieldLabel).toBe('Boshqa maydon: Jami summa');
   });
 
   it("boshqa xodim, uzoq vaqt yoki asliga qaytarish alohida yozuv bo'ladi", () => {

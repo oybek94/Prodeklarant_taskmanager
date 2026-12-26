@@ -107,6 +107,12 @@ describe('auditApi middleware', () => {
     expect(await send('POST', '/api/system/backup')).toMatchObject([{ action: 'BACKUP_DOWNLOAD', entity: 'SYSTEM' }]);
   });
 
+  it("200 tadan ortiq maydonli so'rov rad etiladi", async () => {
+    const body = JSON.stringify(Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`k${i}`, i])));
+    const res = await fetch(`${baseUrl}/api/users`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    expect(res.status).toBe(400);
+  });
+
   it("yangi bo'lim alohida ulanmasa ham yoziladi", async () => {
     expect(await send('POST', '/api/yangi-bolim/12/amal')).toMatchObject([{ action: 'CREATE', entity: 'YANGI_BOLIM', entityId: 12 }]);
   });
@@ -127,9 +133,10 @@ describe('compactPayload', () => {
   });
 
   it("ortiqcha maydonlar soni yoziladi, uzun kalit qisqaradi", () => {
-    const body = Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`${i}${'k'.repeat(500)}`, i]));
+    const body = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`${i}${'k'.repeat(500)}`, i]));
     const result = compactPayload(body) as Record<string, unknown>;
     expect(result.omittedFields).toBe(50);
-    expect(JSON.stringify(result).length).toBeLessThan(10_000);
+    expect(JSON.stringify(result).length).toBeLessThan(30_000);
+    expect(Object.keys(result)).toHaveLength(202);
   });
 });

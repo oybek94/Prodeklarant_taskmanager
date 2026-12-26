@@ -6,6 +6,7 @@ import { requireAuth, AuthRequest, resolveStaffRole, STAFF_ROLES } from '../midd
 import { z } from 'zod';
 import { normalizeStaffPhone } from '../utils/phone';
 import { createLoginAttemptLimiter } from '../utils/login-attempts';
+import { config } from '../config';
 import { confirmPassword } from '../utils/confirm-password';
 import { createGoogleLoginRouter } from './google-login';
 import { clearRefreshCookie, isTrustedOrigin, readRefreshCookie, setRefreshCookie } from '../utils/refresh-cookie';
@@ -49,6 +50,9 @@ const attemptsPerPhone = createLoginAttemptLimiter({ maxFailures: 20, windowMs: 
  * parolni topgan kishi o'sha xodim (admin ham) bo'lib kirardi.
  */
 router.post('/login', async (req, res) => {
+  if (!config.passwordLoginEnabled) {
+    return res.status(403).json({ error: 'Telefon va parol bilan kirish yopilgan. Google orqali kiring.' });
+  }
   // Begona sahifa xodim brauzerini hujumchi hisobiga kiritib qo'ymasin (login CSRF)
   if (!isTrustedOrigin(req)) return res.status(403).json({ error: 'Forbidden' });
   try {

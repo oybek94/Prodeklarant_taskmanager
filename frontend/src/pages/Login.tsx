@@ -23,7 +23,8 @@ const Login = () => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(googleReturnError);
-  const [googleEnabled, setGoogleEnabled] = useState(false);
+  // null — hali yuklanmoqda. passwordLogin odatda yopiq (faqat favqulodda holatda serverda yoqiladi)
+  const [methods, setMethods] = useState<{ enabled: boolean; passwordLogin: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { login } = useAuth();
@@ -43,9 +44,9 @@ const Login = () => {
 
   useEffect(() => {
     apiClient
-      .get<{ enabled: boolean }>('/auth/google/enabled')
-      .then((response) => setGoogleEnabled(response.data.enabled))
-      .catch(() => setGoogleEnabled(false));
+      .get<{ enabled: boolean; passwordLogin: boolean }>('/auth/google/enabled')
+      .then((response) => setMethods(response.data))
+      .catch(() => setMethods({ enabled: true, passwordLogin: false }));
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -141,26 +142,34 @@ const Login = () => {
             <h1 className="text-2xl font-semibold text-gray-900 tracking-tight mb-1">
               Tizimga kirish
             </h1>
-            <p className="text-sm text-gray-500">Telefon raqamingiz va parolingizni kiriting</p>
+            <p className="text-sm text-gray-500">Admin ruxsat bergan Google akkauntingiz bilan kiring</p>
           </div>
 
-          {googleEnabled && (
-            <>
-              <a
-                href={`${API_BASE_URL}/auth/google`}
-                className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-              >
-                <Icon icon="logos:google-icon" className="w-4 h-4" />
-                <span>Google orqali kirish</span>
-              </a>
-              <div className="my-5 flex items-center gap-3 text-xs text-gray-400">
-                <span className="h-px flex-1 bg-gray-200" />
-                yoki telefon va parol bilan
-                <span className="h-px flex-1 bg-gray-200" />
-              </div>
-            </>
+          {error && (
+            <div role="alert" className="mb-5 flex items-start gap-2.5 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+              <span className="text-sm text-red-600">{error}</span>
+            </div>
           )}
 
+          {methods?.enabled && (
+            <a
+              href={`${API_BASE_URL}/auth/google`}
+              className="w-full flex items-center justify-center gap-2.5 py-3 px-4 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+            >
+              <Icon icon="logos:google-icon" className="w-4 h-4" />
+              <span>Google orqali kirish</span>
+            </a>
+          )}
+          {methods?.enabled && methods.passwordLogin && (
+            <div className="my-5 flex items-center gap-3 text-xs text-gray-400">
+              <span className="h-px flex-1 bg-gray-200" />
+              yoki telefon va parol bilan
+              <span className="h-px flex-1 bg-gray-200" />
+            </div>
+          )}
+
+          {methods?.passwordLogin && (
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Telefon maydoni */}
             <div className="space-y-1.5">
@@ -222,14 +231,6 @@ const Login = () => {
               </div>
             </div>
 
-            {/* Xato xabari */}
-            {error && (
-              <div className="flex items-start gap-2.5 p-3 bg-red-50 border border-red-200 rounded-lg">
-                <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-                <span className="text-sm text-red-600">{error}</span>
-              </div>
-            )}
-
             {/* Kirish tugmasi */}
             <button
               type="submit"
@@ -249,6 +250,7 @@ const Login = () => {
               )}
             </button>
           </form>
+          )}
 
           <p className="mt-10 text-center text-xs text-gray-400">
             © {new Date().getFullYear()} ProDeklarant

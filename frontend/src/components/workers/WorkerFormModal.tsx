@@ -103,17 +103,18 @@ const WorkerFormModal = React.memo(({
                             placeholder="90 123 45 67"
                         />
                         <p className="mt-1 text-xs text-gray-500">
-                            Xodim tizimga shu raqam va parol bilan kiradi. Har bir xodimda alohida raqam bo'lishi kerak.
+                            Har bir xodimda alohida raqam bo'lishi kerak.
                         </p>
                     </div>
 
                     <div>
                         <label htmlFor="worker-google-email" className="block text-sm font-medium text-gray-700 mb-1">
-                            Google akkaunt pochtasi
+                            Google akkaunt pochtasi {!editingWorker && <span className="text-red-500">*</span>}
                         </label>
                         <input
                             id="worker-google-email"
                             type="email"
+                            required={!editingWorker}
                             autoComplete="off"
                             value={form.googleEmail}
                             onChange={(e) => setForm({ ...form, googleEmail: e.target.value })}
@@ -121,7 +122,7 @@ const WorkerFormModal = React.memo(({
                             placeholder="xodim@gmail.com"
                         />
                         <p className="mt-1 text-xs text-gray-500">
-                            Shu akkaunt egasi "Google orqali kirish" bilan tizimga kira oladi. Gmail yoki boshqa pochta bo'lishi mumkin, aynan to'g'ri yozing.
+                            Xodim tizimga faqat shu Google akkaunti bilan kiradi. Bo'sh bo'lsa, kira olmaydi. Gmail yoki boshqa pochta bo'lishi mumkin, aynan to'g'ri yozing.
                         </p>
                     </div>
 

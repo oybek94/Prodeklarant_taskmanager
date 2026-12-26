@@ -25,6 +25,9 @@ export const config = {
     clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
     redirectUri: process.env.GOOGLE_REDIRECT_URI || 'https://app.prodeklarant.uz/api/auth/google/callback',
   },
+  // Telefon + parol bilan kirish production'da YOPIQ (faqat Google). Google ishlamay qolsa: serverda
+  // .env ga PASSWORD_LOGIN_ENABLED=true yozib, backend qayta ishga tushiriladi. Lokal dev'da ochiq.
+  passwordLoginEnabled: process.env.PASSWORD_LOGIN_ENABLED === 'true' || process.env.NODE_ENV !== 'production',
   tokenTtl: '1h',    // access token qisqa; 401 da frontend refresh orqali yangilaydi
   refreshTtl: '30d', // faqat mijoz portali; xodim sessiyasi — staffSessionIdleMs
   // Xodim shu muddat tizimdan foydalanmasa qayta kirishi kerak (har yangilanishda uzayadi)

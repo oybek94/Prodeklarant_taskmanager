@@ -19,6 +19,7 @@ vi.mock('../prisma', () => ({
 import authRouter from '../routes/auth';
 import { verifyAccessToken } from '../utils/jwt';
 import { hashPassword } from '../utils/hash';
+import { config } from '../config';
 import { createLoginAttemptLimiter } from '../utils/login-attempts';
 
 const correctPassword = randomBytes(9).toString('base64url');
@@ -61,6 +62,18 @@ const login = (body: unknown, ip = '10.0.0.1') =>
   });
 
 describe('POST /auth/login — telefon + parol', () => {
+  it("yopiq bo'lsa to'g'ri parol ham o'tmaydi va bazaga murojaat qilinmaydi", async () => {
+    config.passwordLoginEnabled = false;
+    try {
+      const res = await login({ phone: '90 111 00 01', password: correctPassword });
+      expect(res.status).toBe(403);
+      expect(res.headers.getSetCookie()).toEqual([]);
+      expect(mocks.userFindFirst).not.toHaveBeenCalled();
+    } finally {
+      config.passwordLoginEnabled = true;
+    }
+  });
+
   it('to\'g\'ri telefon va parol bilan kiradi', async () => {
     const res = await login({ phone: '90 111 00 01', password: correctPassword });
     expect(res.status).toBe(200);

@@ -1,6 +1,7 @@
 import { Router, type CookieOptions, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../prisma';
+import { config } from '../config';
 import { openStaffSession } from '../services/staff-session.service';
 import {
   googleAuthUrl,
@@ -43,7 +44,7 @@ export const createGoogleLoginRouter = (): Router => {
   const router = Router();
 
   router.get('/enabled', (_req, res) => {
-    res.json({ enabled: isGoogleLoginEnabled() });
+    res.json({ enabled: isGoogleLoginEnabled(), passwordLogin: config.passwordLoginEnabled });
   });
 
   router.get('/', (_req, res) => {

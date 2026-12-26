@@ -26,6 +26,7 @@ export default function EditWorkerModal({ workerDetail, workerId, branches, onCl
   const [editForm, setEditForm] = useState({
     name: '',
     email: '',
+    googleEmail: '',
     password: '',
     role: 'DEKLARANT' as 'ADMIN' | 'MANAGER' | 'DEKLARANT',
     branchId: '',
@@ -37,6 +38,7 @@ export default function EditWorkerModal({ workerDetail, workerId, branches, onCl
       setEditForm({
         name: workerDetail.name || '',
         email: workerDetail.email || '',
+        googleEmail: workerDetail.googleEmail || '',
         password: '',
         role: (workerDetail.role || 'DEKLARANT') as 'ADMIN' | 'MANAGER' | 'DEKLARANT',
         branchId: workerDetail.branch?.id ? workerDetail.branch.id.toString() : '',
@@ -51,6 +53,7 @@ export default function EditWorkerModal({ workerDetail, workerId, branches, onCl
       const updateData: any = {
         name: editForm.name,
         email: editForm.email,
+        googleEmail: editForm.googleEmail.trim(),
         role: editForm.role,
         salary: editForm.salary ? parseFloat(editForm.salary) : undefined,
       };
@@ -83,7 +86,11 @@ export default function EditWorkerModal({ workerDetail, workerId, branches, onCl
         <FieldGroup label="Ism" required>
           <input type="text" required value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white" placeholder="Ishchi ismi" />
         </FieldGroup>
-        <FieldGroup label="Email" required>
+        <FieldGroup label="Google akkaunt pochtasi">
+          <input type="email" aria-label="Google akkaunt pochtasi" autoComplete="off" value={editForm.googleEmail} onChange={(e) => setEditForm({ ...editForm, googleEmail: e.target.value })} className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white" placeholder="xodim@gmail.com" />
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Xodim tizimga faqat shu Google akkaunti bilan kiradi. Bo'sh bo'lsa, kira olmaydi.</p>
+        </FieldGroup>
+        <FieldGroup label="Aloqa uchun email (kirishga ta'sir qilmaydi)" required>
           <input type="email" required value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white" placeholder="email@example.com" />
         </FieldGroup>
         <FieldGroup label="Yangi parol">

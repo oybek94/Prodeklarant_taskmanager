@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
+import { setAuditDetail } from '../middleware/audit';
 import { ValidationService } from '../services/validation.service';
 import { sendMail, requireSmtpConfig } from '../services/mail.service';
 
@@ -210,6 +211,7 @@ router.post('/', requireAuth(), async (req: AuthRequest, res: Response) => {
       attachments: attachments.length ? attachments : undefined,
     });
 
+    setAuditDetail(res, { taskId: task_id, subject, to: mergedTo, cc: ccList, bcc: bccList, files: attachments.map((a) => a.filename) });
     return res.json({
       success: true,
       message: 'Email sent successfully',

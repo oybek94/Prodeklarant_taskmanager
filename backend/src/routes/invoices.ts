@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
+import { setAuditDetail } from '../middleware/audit';
 import { taskBranchParam, invoiceBranchParam, branchScopeWhere, checkTaskAccess, FORBIDDEN_MESSAGE } from '../middleware/branch-access';
 import { z } from 'zod';
 import { generateInvoicePDF } from '../services/invoice-pdf';
@@ -1272,6 +1273,7 @@ router.delete('/:id', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: 
       await tx.task.delete({ where: { id: taskId } });
     });
 
+    setAuditDetail(res, { invoiceNumber: invoice.invoiceNumber, taskId });
     res.json({ message: 'Invoice va task muvaffaqiyatli o\'chirildi' });
     if (req.user) {
       socketEmitter.broadcastExcept(req.user.id, 'invoice:deleted', { invoiceId: id, taskId, deletedBy: req.user.name });
@@ -1419,7 +1421,8 @@ router.post('/', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: AuthR
     }
 
     // CMR/TIR bu yerda yaratilmaydi — GET /:id/cmr va /:id/tir ularni har safar yangidan yaratadi
-    const { invoice, isNew, warnings } = await saveInvoice(parsed.data);
+    const { invoice, isNew, warnings, changes } = await saveInvoice(parsed.data, req.user!);
+    setAuditDetail(res, { invoiceNumber: invoice.invoiceNumber, taskId: invoice.taskId, isNew, changes: changes.slice(0, 50) });
     res.json(serializeSavedInvoice(invoice, warnings));
     if (req.user) {
       broadcastInvoiceSaved(invoice, isNew, req.user);

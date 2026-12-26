@@ -165,7 +165,6 @@ const Invoice = () => {
 
   const invoiceRef = useRef<HTMLDivElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
-  const initialForChangeLogRef = useRef<{ form: Record<string, unknown>; items: InvoiceItem[] } | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -412,7 +411,6 @@ const Invoice = () => {
     setPdfFontSizes,
     setContractDeliveryTerms,
     setDeliveryTermsOptions,
-    initialForChangeLogRef,
     handleContractSelect,
     mergeDeliveryTerms,
     loadDeliveryTerms,
@@ -458,7 +456,6 @@ const Invoice = () => {
     saving,
     setSaving,
     setMarkSnapshotAfterSave,
-    initialForChangeLogRef,
     navigate,
     newInvoiceTaskForm,
   });

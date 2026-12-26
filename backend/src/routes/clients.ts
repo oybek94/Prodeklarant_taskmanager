@@ -4,6 +4,7 @@ import { Prisma, Currency, ExchangeSource, ContractPaymentType } from '@prisma/c
 import { Decimal } from '@prisma/client/runtime/library';
 import { z } from 'zod';
 import { AuthRequest, requireAuth } from '../middleware/auth';
+import { setAuditDetail } from '../middleware/audit';
 import { deepNormalizeStrings } from '../utils/text-normalize';
 import { getLatestExchangeRate } from '../services/exchange-rate';
 import { validateMonetaryFields, calculateAmountUzs, validateDealAmountPlausibility } from '../services/monetary-validation';
@@ -825,6 +826,7 @@ router.delete('/:id', requireAuth('ADMIN'), async (req, res) => {
       where: { id }
     });
 
+    setAuditDetail(res, { name: client.name });
     res.json({ success: true, message: "Mijoz muvaffaqiyatli o'chirildi" });
   } catch (error: any) {
     console.error('Error deleting client:', error);

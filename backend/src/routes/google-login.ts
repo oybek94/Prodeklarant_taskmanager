@@ -2,6 +2,7 @@ import { Router, type CookieOptions, type Request, type Response } from 'express
 import { z } from 'zod';
 import { prisma } from '../prisma';
 import { config } from '../config';
+import { recordAuthEvent } from '../services/audit.service';
 import { openStaffSession } from '../services/staff-session.service';
 import {
   googleAuthUrl,
@@ -75,6 +76,7 @@ export const createGoogleLoginRouter = (): Router => {
       });
       if (!user || !user.active) {
         console.warn(`[GOOGLE] Ruxsatsiz kirish urinishi rad etildi (IP: ${req.ip ?? '-'})`);
+        void recordAuthEvent(req, 'LOGIN_DENIED', user?.id ?? null, { via: 'google', googleEmail });
         return backToLogin(res, 'not_allowed');
       }
       const session = await openStaffSession({
@@ -84,6 +86,7 @@ export const createGoogleLoginRouter = (): Router => {
         userAgent: req.get('user-agent'),
       });
       setRefreshCookie(res, session.refreshToken);
+      void recordAuthEvent(req, 'LOGIN', user.id, { via: 'google' });
       return backToLogin(res, 'ok');
     } catch (error) {
       if (error instanceof EmailNotVerifiedError) return backToLogin(res, 'not_verified');

@@ -10,7 +10,7 @@ vi.mock('../prisma', () => ({
   prisma: { auditLog: { create: mocks.auditCreate } },
 }));
 
-import { auditLog, redactSensitive } from '../middleware/audit';
+import { auditApi, redactSensitive, setAuditDetail } from '../middleware/audit';
 import type { AuthRequest } from '../middleware/auth';
 
 describe('redactSensitive', () => {
@@ -42,7 +42,7 @@ describe('redactSensitive', () => {
   });
 });
 
-describe('auditLog middleware', () => {
+describe('auditApi middleware', () => {
   let server: Server;
   let baseUrl: string;
 
@@ -50,12 +50,17 @@ describe('auditLog middleware', () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {
-      (req as AuthRequest).user = { id: 1, role: 'ADMIN', branchId: null, name: 'Admin' };
+      (req as AuthRequest).user = { id: 1, role: String(req.headers['x-role'] ?? 'ADMIN'), branchId: null, name: 'Admin' };
       next();
     });
-    app.post('/users', auditLog('ACCESS', 'USER'), (_req, res) => {
-      res.status(201).json({ id: 9 });
-    });
+    app.use('/api', auditApi);
+    app.post('/api/users', (_req, res) => { res.status(201).json({ id: 9 }); });
+    app.delete('/api/documents/:id', (_req, res) => { setAuditDetail(res, { name: 'CMR.pdf', taskId: 5 }); res.json({ success: true }); });
+    app.post('/api/system/backup', (_req, res) => { res.end('zip'); });
+    app.post('/api/yangi-bolim/12/amal', (_req, res) => { res.json({ ok: true }); });
+    app.post('/api/leads', (_req, res) => { res.status(403).json({ error: 'yoq' }); });
+    app.get('/api/users', (_req, res) => { res.json([]); });
+    app.post('/api/notifications/read', (_req, res) => { res.json({}); });
     server = app.listen(0);
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -72,17 +77,44 @@ describe('auditLog middleware', () => {
 
   it('so\'rov tanasidagi parolni bazaga ochiq yozmaydi', async () => {
     const plainPassword = randomBytes(9).toString('base64url');
-    const res = await fetch(`${baseUrl}/users`, {
+    const res = await fetch(`${baseUrl}/api/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: 'Yangi xodim', password: plainPassword }),
     });
     expect(res.status).toBe(201);
 
-    expect(mocks.auditCreate).toHaveBeenCalledTimes(1);
-    const payload = String(mocks.auditCreate.mock.calls[0][0].data.payload);
+    await vi.waitFor(() => expect(mocks.auditCreate).toHaveBeenCalledTimes(1));
+    const payload = JSON.stringify(mocks.auditCreate.mock.calls[0][0].data.payload);
     expect(payload).not.toContain(plainPassword);
     expect(payload).toContain('[REDACTED]');
     expect(payload).toContain('Yangi xodim');
+  });
+
+  const send = async (method: string, path: string, headers: Record<string, string> = {}) => {
+    await (await fetch(`${baseUrl}${path}`, { method, headers })).text();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return mocks.auditCreate.mock.calls.map(([arg]) => arg.data);
+  };
+
+  it("hujjat o'chirish: nomi va IP bilan", async () => {
+    const [row] = await send('DELETE', '/api/documents/33');
+    expect(row).toMatchObject({ userId: 1, action: 'DELETE', entity: 'DOCUMENT', entityId: 33, payload: { detail: { name: 'CMR.pdf', taskId: 5 } } });
+    expect(row.payload.ip).toBeTruthy();
+  });
+
+  it('JSON qaytarmaydigan amal (baza nusxasi) ham yoziladi', async () => {
+    expect(await send('POST', '/api/system/backup')).toMatchObject([{ action: 'BACKUP_DOWNLOAD', entity: 'SYSTEM' }]);
+  });
+
+  it("yangi bo'lim alohida ulanmasa ham yoziladi", async () => {
+    expect(await send('POST', '/api/yangi-bolim/12/amal')).toMatchObject([{ action: 'CREATE', entity: 'YANGI_BOLIM', entityId: 12 }]);
+  });
+
+  it("o'qish, rad etilgan so'rov, bildirishnoma va mijoz portali yozilmaydi", async () => {
+    await send('GET', '/api/users');
+    await send('POST', '/api/leads');
+    await send('POST', '/api/notifications/read');
+    expect(await send('POST', '/api/users', { 'x-role': 'PORTAL' })).toEqual([]);
   });
 });

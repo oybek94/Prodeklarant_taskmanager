@@ -9,6 +9,7 @@ import archiver from 'archiver';
 import { isActiveContentFile, uploadRejectedError, ACTIVE_CONTENT_REJECT_MESSAGE } from '../utils/upload-guard';
 import { z } from 'zod';
 import { socketEmitter } from '../services/socketEmitter';
+import { setAuditDetail } from '../middleware/audit';
 import { deleteDocument, DocumentDeleteError } from '../services/document-delete.service';
 
 const deleteDocumentParamsSchema = z.object({
@@ -399,7 +400,8 @@ router.delete('/:id', requireAuth(), async (req: AuthRequest, res) => {
   }
 
   try {
-    const { taskId } = await deleteDocument(parsed.data.id, parsed.data.source);
+    const { taskId, name } = await deleteDocument(parsed.data.id, parsed.data.source);
+    setAuditDetail(res, { taskId, name, source: parsed.data.source ?? 'task' });
     socketEmitter.broadcast('taskDocument:deleted', { taskId });
     res.json({ success: true });
   } catch (error) {

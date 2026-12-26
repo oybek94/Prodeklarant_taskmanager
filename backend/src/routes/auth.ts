@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { normalizeStaffPhone } from '../utils/phone';
 import { createLoginAttemptLimiter } from '../utils/login-attempts';
 import { config } from '../config';
+import { recordAuthEvent } from '../services/audit.service';
 import { confirmPassword } from '../utils/confirm-password';
 import { createGoogleLoginRouter } from './google-login';
 import { clearRefreshCookie, isTrustedOrigin, readRefreshCookie, setRefreshCookie } from '../utils/refresh-cookie';
@@ -97,6 +98,7 @@ router.post('/login', async (req, res) => {
     // telefon tizimda bor-yo'qligi oshkor bo'lmaydi
     const isValidPassword = await comparePassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !user.active || !isValidPassword) {
+      void recordAuthEvent(req, 'LOGIN_DENIED', user?.id ?? null, { via: 'password' });
       return res.status(401).json({ error: LOGIN_FAILED_MESSAGE });
     }
     attemptsPerPhoneAndIp.reset(phoneAndIp);
@@ -109,6 +111,7 @@ router.post('/login', async (req, res) => {
       userAgent: req.get('user-agent'),
     });
     setRefreshCookie(res, session.refreshToken);
+    void recordAuthEvent(req, 'LOGIN', user.id, { via: 'password' });
     const payload = staffTokenPayload(user, session.sid);
     return res.json({
       accessToken: signAccessToken(payload),
@@ -150,7 +153,8 @@ router.post('/logout', async (req, res) => {
   if (!isTrustedOrigin(req)) return res.status(403).json({ error: 'Forbidden' });
   try {
     const token = readRefreshCookie(req);
-    if (token) await closeStaffSession(token);
+    const userId = token ? await closeStaffSession(token) : null;
+    if (userId) void recordAuthEvent(req, 'LOGOUT', userId);
     clearRefreshCookie(res);
     return res.status(204).send();
   } catch (error) {

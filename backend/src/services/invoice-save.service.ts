@@ -5,6 +5,7 @@ import { getNextInvoiceNumber } from '../utils/invoice-number';
 import { checkItemsTare, TareWarning } from './packaging-tare';
 import { socketEmitter } from './socketEmitter';
 import { tashkentDateKey } from '../utils/tashkent-time';
+import { appendInvoiceChanges, diffInvoice, InvoiceChange } from './invoice-change-log';
 
 /**
  * Invoysni saqlash (yaratish yoki vazifaga bog'langan mavjudini yangilash) — POST /invoices.
@@ -106,13 +107,6 @@ export const invoiceSchema = z.object({
       itemsTable: pdfFontSize(),
       notes: pdfFontSize(),
     }).optional(),
-    // O'zgarishlar jurnali
-    changeLog: z.array(z.object({
-      timestamp: z.string().max(50).optional(),
-      field: z.string().max(200).optional(),
-      oldValue: z.unknown().optional(),
-      newValue: z.unknown().optional(),
-    }).passthrough()).max(500).optional(),
   }).passthrough().optional(),
   items: z.array(z.object({
     tnvedCode: z.string().optional().nullable().transform(v => v ?? undefined),
@@ -314,14 +308,18 @@ export interface SaveInvoiceResult {
   invoice: SavedInvoice;
   isNew: boolean;
   warnings: TareWarning[];
+  /** Mavjud invoysda nima o'zgardi (yangi invoysda bo'sh) */
+  changes: InvoiceChange[];
 }
 
 /**
  * Invoysni saqlaydi. Tekshiruv xatolarida InvoiceSaveError tashlaydi (hech narsa yozilmagan bo'ladi).
  * Saqlangandan keyingi yon ta'sirlar (CMR/TIR, socket) — afterInvoiceSaved.
  */
-export async function saveInvoice(input: InvoiceInput): Promise<SaveInvoiceResult> {
-  const { taskId, clientId, invoiceNumber, contractNumber, contractId, date, currency, totalAmount, notes, additionalInfo, items } = input;
+export async function saveInvoice(input: InvoiceInput, actor: { id: number; name: string }): Promise<SaveInvoiceResult> {
+  const { taskId, clientId, invoiceNumber, contractNumber, contractId, date, currency, totalAmount, notes, items } = input;
+  // O'zgarishlar tarixini faqat server yozadi: brauzerdan kelgani tarixni soxtalashtirishi yoki o'chirishi mumkin edi
+  const { changeLog: _ignored, ...additionalInfo } = input.additionalInfo ?? {};
 
   if (items && items.length > 0) {
     const weightError = validateItemWeights(items);
@@ -358,7 +356,7 @@ export async function saveInvoice(input: InvoiceInput): Promise<SaveInvoiceResul
     if (contractByNumber) resolvedContractId = contractByNumber.id;
   }
 
-  const existingInvoice = taskId ? await prisma.invoice.findUnique({ where: { taskId } }) : null;
+  const existingInvoice = taskId ? await prisma.invoice.findUnique({ where: { taskId }, include: { items: { orderBy: { orderIndex: 'asc' } } } }) : null;
 
   // Invoice.taskId va branchId sxemada majburiy — vazifasiz invoys bazaga yozilmaydi
   // (oldin bu yo'l Prisma xatosi bilan 500 berardi). Frontend avval vazifa yaratadi.
@@ -406,6 +404,8 @@ export async function saveInvoice(input: InvoiceInput): Promise<SaveInvoiceResul
     notes: notes || undefined,
   };
 
+  const changes = existingInvoice ? diffInvoice(existingInvoice, { ...common, date, additionalInfo, items }) : [];
+
   const invoiceId = await prisma.$transaction(async (tx) => {
     let id: number;
     if (existingInvoice) {
@@ -415,14 +415,14 @@ export async function saveInvoice(input: InvoiceInput): Promise<SaveInvoiceResul
       const existingAi = (existingInvoice.additionalInfo && typeof existingInvoice.additionalInfo === 'object')
         ? (existingInvoice.additionalInfo as Record<string, unknown>)
         : {};
-      const incomingAi = (additionalInfo && typeof additionalInfo === 'object') ? (additionalInfo as Record<string, unknown>) : {};
+      const changeLog = appendInvoiceChanges(existingAi.changeLog, changes, actor);
 
       const updated = await tx.invoice.update({
         where: { id: existingInvoice.id },
         data: {
           ...common,
           date: date ? new Date(date) : undefined,
-          additionalInfo: { ...existingAi, ...incomingAi } as Prisma.InputJsonValue,
+          additionalInfo: { ...existingAi, ...additionalInfo, ...(changeLog.length > 0 && { changeLog }) } as Prisma.InputJsonValue,
         },
         select: { id: true },
       });
@@ -435,7 +435,7 @@ export async function saveInvoice(input: InvoiceInput): Promise<SaveInvoiceResul
           clientId: task!.clientId,
           branchId: task!.branchId,
           date: date ? new Date(date) : new Date(),
-          additionalInfo: additionalInfo ? (additionalInfo as Prisma.InputJsonValue) : undefined,
+          additionalInfo: input.additionalInfo ? (additionalInfo as Prisma.InputJsonValue) : undefined,
         },
         select: { id: true },
       });
@@ -451,7 +451,7 @@ export async function saveInvoice(input: InvoiceInput): Promise<SaveInvoiceResul
   const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId }, include: savedInvoiceInclude });
   if (!invoice) throw new InvoiceSaveError(404, 'Invoice topilmadi');
 
-  return { invoice, isNew: !existingInvoice, warnings };
+  return { invoice, isNew: !existingInvoice, warnings, changes };
 }
 
 /** Real-time: boshqa foydalanuvchilarga invoys saqlangani haqida xabar */

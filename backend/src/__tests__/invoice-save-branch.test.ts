@@ -37,7 +37,7 @@ afterAll(() => { server.close(); });
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
   mocks.stage.mockResolvedValue(null);
-  mocks.saveInvoice.mockResolvedValue({ invoice: { id: 3, taskId: 5, totalAmount: 0, items: [] }, isNew: false, warnings: [] });
+  mocks.saveInvoice.mockResolvedValue({ invoice: { id: 3, taskId: 5, totalAmount: 0, items: [] }, isNew: false, warnings: [], changes: [] });
   user = { id: 7, role: 'DEKLARANT', branchId: 1, name: 'X' };
 });
 

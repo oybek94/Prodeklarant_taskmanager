@@ -49,6 +49,7 @@ const TASK = {
   client: { id: 3, contractNumber: 'K-1', dealAmountCurrency: 'USD' },
 };
 
+const ACTOR = { id: 7, name: 'Ali' };
 const ITEM = { name: 'Olma', unit: 'kg', quantity: 100, grossWeight: 110, netWeight: 100, unitPrice: 1, totalPrice: 100 };
 
 function input(overrides: Record<string, unknown> = {}): InvoiceInput {
@@ -118,7 +119,7 @@ describe('validateInvoiceDate', () => {
 describe('saveInvoice', () => {
   it('yangi invoysda kelajakdagi sana rad etiladi, hech narsa yozilmaydi', async () => {
     const tomorrow = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    await expectSaveError(saveInvoice(input({ date: tomorrow })), 400, /bugungi sanadan/);
+    await expectSaveError(saveInvoice(input({ date: tomorrow }), ACTOR), 400, /bugungi sanadan/);
     expect(m.transaction).not.toHaveBeenCalled();
   });
 
@@ -131,13 +132,13 @@ describe('saveInvoice', () => {
         : { id: 77, taskId: 10, totalAmount: 100, items: [] }
     );
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
-    await expect(saveInvoice(input({ date: today }))).resolves.toBeTruthy();
+    await expect(saveInvoice(input({ date: today }), ACTOR)).resolves.toBeTruthy();
     const future = new Date(Date.now() + 2 * dayMs).toISOString().slice(0, 10);
-    await expectSaveError(saveInvoice(input({ date: future })), 400, /bugungi sanadan/);
+    await expectSaveError(saveInvoice(input({ date: future }), ACTOR), 400, /bugungi sanadan/);
   });
 
   it('og\'irlik xatosida hech narsa yozilmaydi', async () => {
-    await expectSaveError(saveInvoice(input({ items: [{ ...ITEM, netWeight: 200 }] })), 400, /1-qatordagi tovar/);
+    await expectSaveError(saveInvoice(input({ items: [{ ...ITEM, netWeight: 200 }] }), ACTOR), 400, /1-qatordagi tovar/);
     expect(m.transaction).not.toHaveBeenCalled();
   });
 
@@ -147,7 +148,7 @@ describe('saveInvoice', () => {
     );
     m.contractFindUnique.mockResolvedValue({ id: 5, clientId: 999 });
 
-    await expectSaveError(saveInvoice(input({ contractId: 5 })), 400, /Shartnoma topilmadi/);
+    await expectSaveError(saveInvoice(input({ contractId: 5 }), ACTOR), 400, /Shartnoma topilmadi/);
     expect(m.txDeleteMany).not.toHaveBeenCalled();
     expect(m.transaction).not.toHaveBeenCalled();
   });
@@ -155,25 +156,29 @@ describe('saveInvoice', () => {
   it('yangilash: bitta tranzaksiyada itemlar almashadi, additionalInfo birlashadi', async () => {
     m.invoiceFindUnique.mockImplementation(async ({ where }: { where: { taskId?: number; id?: number } }) =>
       where.taskId
-        ? { id: 77, invoiceNumber: '5', additionalInfo: { changeLog: [{ field: 'x' }], carrier: 'Eski' } }
+        ? { id: 77, invoiceNumber: '5', additionalInfo: { changeLog: [{ field: 'x' }], carrier: 'Eski' }, currency: 'USD', totalAmount: 500, contractNumber: 'K-1', items: [ITEM] }
         : { id: 77, taskId: 10, totalAmount: 100, items: [] }
     );
 
-    const res = await saveInvoice(input({ additionalInfo: { carrier: 'Yangi' } }));
+    const res = await saveInvoice(input({ additionalInfo: { carrier: 'Yangi', changeLog: [] } }), ACTOR);
 
     expect(res.isNew).toBe(false);
     expect(m.transaction).toHaveBeenCalledTimes(1);
     expect(m.txDeleteMany).toHaveBeenCalledWith({ where: { invoiceId: 77 } });
     const data = m.txUpdate.mock.calls[0][0].data;
     expect(data.invoiceNumber).toBe('5');
-    expect(data.additionalInfo).toEqual({ changeLog: [{ field: 'x' }], carrier: 'Yangi' });
+    expect(data.additionalInfo).toEqual({
+      // brauzer yuborgan bo'sh changeLog eski yozuvni o'chira olmaydi, yangisini server qo'shadi
+      changeLog: [{ field: 'x' }, expect.objectContaining({ fieldLabel: 'Tashuvchi', oldValue: 'Eski', newValue: 'Yangi', by: 'Ali', userId: 7 })],
+      carrier: 'Yangi',
+    });
     expect(m.txCreateMany.mock.calls[0][0].data[0]).toMatchObject({ invoiceId: 77, name: 'Olma', orderIndex: 0 });
   });
 
   it('yaratish: shartnoma bo\'yicha keyingi raqam, task/branch/mijoz vazifadan', async () => {
     m.invoiceFindFirst.mockResolvedValue({ invoiceNumber: '12' });
 
-    const res = await saveInvoice(input({ contractId: 5 }));
+    const res = await saveInvoice(input({ contractId: 5 }), ACTOR);
 
     expect(res.isNew).toBe(true);
     expect(m.txCreate.mock.calls[0][0].data).toMatchObject({
@@ -190,18 +195,18 @@ describe('saveInvoice', () => {
 
   it('band raqam rad etiladi', async () => {
     m.invoiceFindFirst.mockResolvedValue({ id: 1 });
-    await expectSaveError(saveInvoice(input({ invoiceNumber: '7' })), 400, /allaqachon mavjud/);
+    await expectSaveError(saveInvoice(input({ invoiceNumber: '7' }), ACTOR), 400, /allaqachon mavjud/);
     expect(m.transaction).not.toHaveBeenCalled();
   });
 
   it('vazifasiz (faqat clientId) invoys 500 emas, tushunarli 400', async () => {
     m.clientFindUnique.mockResolvedValue({ id: 3 });
-    await expectSaveError(saveInvoice(input({ taskId: undefined, clientId: 3 })), 400, /vazifaga bog'lab/);
+    await expectSaveError(saveInvoice(input({ taskId: undefined, clientId: 3 }), ACTOR), 400, /vazifaga bog'lab/);
     expect(m.transaction).not.toHaveBeenCalled();
   });
 
   it('topilmagan vazifa → 404', async () => {
     m.taskFindUnique.mockResolvedValue(null);
-    await expectSaveError(saveInvoice(input()), 404, /Task topilmadi/);
+    await expectSaveError(saveInvoice(input(), ACTOR), 404, /Task topilmadi/);
   });
 });

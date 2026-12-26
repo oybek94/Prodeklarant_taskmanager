@@ -6,11 +6,15 @@ import { StructureTab } from '../components/settings/StructureTab';
 import { SpecsTab } from '../components/settings/SpecsTab';
 import { ProcessesTab } from '../components/settings/ProcessesTab';
 import { SystemTab } from '../components/settings/SystemTab';
+import { AuditTab } from '../components/settings/AuditTab';
+import { useAuth } from '../contexts/AuthContext';
 
-type TabType = 'general' | 'financial' | 'structure' | 'specs' | 'processes' | 'system';
+type TabType = 'general' | 'financial' | 'structure' | 'specs' | 'processes' | 'system' | 'audit';
 
 const Settings = () => {
   const [activeTab, setActiveTab] = useState<TabType>('general');
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   const tabs = [
     { id: 'general', label: 'Umumiy', icon: 'solar:settings-bold-duotone' },
@@ -19,6 +23,7 @@ const Settings = () => {
     { id: 'specs', label: 'Spetsifikatsiyalar', icon: 'solar:document-text-bold-duotone' },
     { id: 'processes', label: 'Jarayonlar', icon: 'solar:record-circle-bold-duotone' },
     { id: 'system', label: 'Tizim', icon: 'solar:monitor-bold-duotone' },
+    ...(isAdmin ? [{ id: 'audit', label: 'Jurnal', icon: 'solar:shield-check-bold-duotone' }] : []),
   ];
 
   return (
@@ -59,6 +64,7 @@ const Settings = () => {
             {activeTab === 'specs' && <SpecsTab />}
             {activeTab === 'processes' && <ProcessesTab />}
             {activeTab === 'system' && <SystemTab />}
+            {activeTab === 'audit' && isAdmin && <AuditTab />}
           </div>
         </div>
       </div>

@@ -2,61 +2,12 @@ import { useCallback, useState } from 'react';
 import axios from 'axios';
 import apiClient from '../../../lib/api';
 import toast from 'react-hot-toast';
-import type { InvoiceItem, Task, ChangeLogEntry } from '../types';
+import type { InvoiceItem, Task } from '../types';
 import { normalizeItem, toSaveItem, buildTaskTitle, sumItemTotals, checkItemsTare, getInvoiceDateError } from '../invoiceUtils';
 import type { TareWarning } from '../invoiceUtils';
 import { normalizeText, deepNormalizeStrings } from '../../../utils/textNormalize';
 import type { PdfFontSizes } from '../pdf/pdfFontSizes';
 import type { PackagingTypeItem } from '../../../types/settings';
-
-/* ─── constants ──────────────────────────────────────────────────── */
-
-const FIELD_LABELS: Record<string, string> = {
-  invoiceNumber: 'Invoice raqami',
-  date: 'Sana',
-  currency: 'Valyuta',
-  contractNumber: 'Shartnoma raqami',
-  paymentTerms: 'To\'lov shartlari',
-  dueDate: 'Muddat',
-  poNumber: 'Buyurtma raqami',
-  notes: 'Izohlar',
-  deliveryTerms: 'Yetkazib berish shartlari',
-  vehicleNumber: 'Avtomobil raqami',
-  loaderWeight: 'Yuk tortuvchi og\'irligi',
-  trailerWeight: 'Pritsep og\'irligi',
-  palletWeight: 'Poddon og\'irligi',
-  trailerNumber: 'Pritsep raqami',
-  smrNumber: 'SMR №',
-  shipmentPlace: 'Yuk tushirish joyi',
-  destination: 'Yetkazib berish manzili',
-  origin: 'Kelib chiqishi',
-  manufacturer: 'Ishlab chiqaruvchi',
-  orderNumber: 'Buyurtma raqami',
-  gln: 'GLN',
-  customsAddress: 'Bo\'jxona manzili',
-  items: 'Tovarlar ro\'yxati',
-};
-
-const ITEM_FIELD_LABELS: Record<string, string> = {
-  name: 'Наименование товара',
-  quantity: 'Паллеты',
-  packagesCount: 'Кол-во упаковки',
-  unit: 'Ед. изм.',
-  packageType: 'Вид упаковки',
-  grossWeight: 'Брутто (кг)',
-  netWeight: 'Нетто (кг)',
-  unitPrice: 'Цена за ед.изм.',
-  totalPrice: 'Сумма с НДС',
-};
-
-function formatChangeLogDateTime(d: Date) {
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  const h = String(d.getHours()).padStart(2, '0');
-  const min = String(d.getMinutes()).padStart(2, '0');
-  return `${day}.${month}.${year} ${h}:${min}`;
-}
 
 /* ─── hook ───────────────────────────────────────────────────────── */
 
@@ -94,7 +45,6 @@ interface UseInvoiceSaveParams {
   saving: boolean;
   setSaving: (s: boolean) => void;
   setMarkSnapshotAfterSave: (m: boolean) => void;
-  initialForChangeLogRef: React.MutableRefObject<{ form: Record<string, unknown>; items: InvoiceItem[] } | null>;
   navigate: (to: any, options?: any) => void;
   newInvoiceTaskForm?: { branchId: string; hasPsr: boolean; driverPhone?: string; comments?: string; contractNumber?: string } | null;
 }
@@ -132,7 +82,6 @@ export function useInvoiceSave({
   saving: _saving,
   setSaving,
   setMarkSnapshotAfterSave,
-  initialForChangeLogRef,
   navigate,
   newInvoiceTaskForm,
 }: UseInvoiceSaveParams) {
@@ -140,69 +89,6 @@ export function useInvoiceSave({
   const [showItemErrors, setShowItemErrors] = useState(false);
   /** Qadoq turi shubhali qatorlar — bo'sh bo'lmasa tasdiqlash modali ochiladi */
   const [tareWarnings, setTareWarnings] = useState<TareWarning[]>([]);
-
-  const buildChangeLog = useCallback((): ChangeLogEntry[] => {
-    const initial = initialForChangeLogRef.current;
-    if (!initial) return [];
-    const changedAt = formatChangeLogDateTime(new Date());
-    const entries: ChangeLogEntry[] = [];
-    const curForm: Record<string, unknown> = {
-      invoiceNumber: form.invoiceNumber ?? '',
-      date: form.date ?? '',
-      currency: form.currency ?? 'USD',
-      contractNumber: form.contractNumber ?? '',
-      paymentTerms: form.paymentTerms ?? '',
-      dueDate: form.dueDate ?? '',
-      poNumber: form.poNumber ?? '',
-      notes: form.notes ?? '',
-      deliveryTerms: form.deliveryTerms ?? '',
-      vehicleNumber: form.vehicleNumber ?? '',
-      vehicleWeight: form.vehicleWeight ?? '',
-      loaderWeight: form.loaderWeight ?? '',
-      trailerWeight: form.trailerWeight ?? '',
-      palletWeight: form.palletWeight ?? '',
-      trailerNumber: form.trailerNumber ?? '',
-      smrNumber: form.smrNumber ?? '',
-      shipmentPlace: form.shipmentPlace ?? '',
-      destination: form.destination ?? '',
-      origin: form.origin || 'Республика Узбекистан',
-      manufacturer: form.manufacturer ?? '',
-      orderNumber: form.orderNumber ?? '',
-      gln: form.gln ?? '',
-      customsAddress: form.customsAddress ?? '',
-    };
-    for (const key of Object.keys(FIELD_LABELS)) {
-      if (key === 'items') continue;
-      const oldV = String(initial.form[key] ?? '');
-      const newV = String(curForm[key] ?? '');
-      if (oldV !== newV) entries.push({ fieldLabel: FIELD_LABELS[key] || key, oldValue: oldV || '—', newValue: newV || '—', changedAt });
-    }
-    const maxRows = Math.max(initial.items.length, items.length);
-    for (let rowIdx = 0; rowIdx < maxRows; rowIdx++) {
-      const oldRow = initial.items[rowIdx];
-      const newRow = items[rowIdx];
-      const rowNum = rowIdx + 1;
-      if (!oldRow && newRow) {
-        entries.push({ fieldLabel: `Tovar ${rowNum}`, oldValue: '—', newValue: 'Qo\'shilgan', changedAt });
-        continue;
-      }
-      if (oldRow && !newRow) {
-        entries.push({ fieldLabel: `Tovar ${rowNum}`, oldValue: 'O\'chirilgan', newValue: '—', changedAt });
-        continue;
-      }
-      if (!oldRow || !newRow) continue;
-      for (const [key, label] of Object.entries(ITEM_FIELD_LABELS)) {
-        const oldV = oldRow[key as keyof InvoiceItem];
-        const newV = newRow[key as keyof InvoiceItem];
-        const oldStr = oldV != null ? String(oldV) : '';
-        const newStr = newV != null ? String(newV) : '';
-        if (oldStr !== newStr) {
-          entries.push({ fieldLabel: `Tovar ${rowNum} — ${label}`, oldValue: oldStr || '—', newValue: newStr || '—', changedAt });
-        }
-      }
-    }
-    return entries;
-  }, [form, items, initialForChangeLogRef]);
 
   const handleSubmit = useCallback(async (e?: React.FormEvent, overrideForm?: typeof form, silent: boolean = false, skipTareConfirm: boolean = false) => {
     if (e) e.preventDefault();
@@ -399,18 +285,6 @@ export function useInvoiceSave({
             pdfFontSizes,
             tareRules: currentForm.additionalInfo?.tareRules,
           };
-          if (invoice) {
-            const taskErrorsCount = ((invoice as unknown as Record<string, unknown>).task as { _count?: { errors?: number } } | undefined)?._count?.errors ?? 0;
-            const onlyLogAfterError = taskErrorsCount > 0;
-            const newEntries = onlyLogAfterError ? buildChangeLog() : [];
-            const ai = invoice.additionalInfo && typeof invoice.additionalInfo === 'object' ? invoice.additionalInfo as Record<string, unknown> : null;
-            const existingLog = (ai && Array.isArray(ai.changeLog)) ? ai.changeLog : [];
-            if (newEntries.length > 0) {
-              base.changeLog = [...existingLog, ...newEntries];
-            } else if (existingLog.length > 0) {
-              base.changeLog = existingLog;
-            }
-          }
           return base;
         })(),
       };
@@ -455,12 +329,6 @@ export function useInvoiceSave({
       }
 
       setMarkSnapshotAfterSave(true);
-      if (initialForChangeLogRef) {
-        initialForChangeLogRef.current = {
-          form: { ...currentForm },
-          items: normalizedItems,
-        };
-      }
       if (!silent) {
         toast.success(invoice ? 'Invoice muvaffaqiyatli yangilandi' : 'Invoice muvaffaqiyatli yaratildi');
       }
@@ -479,7 +347,7 @@ export function useInvoiceSave({
     } finally {
       setSaving(false);
     }
-  }, [form, items, invoice, task, taskId, clientId, selectedContractId, canEditEffective, invoiceNumberWarning, additionalInfoError, customFields, specCustomFields, packingCustomFields, additionalInfoVisible, visibleColumns, columnLabels, columnOrder, customColumns, packagingTypes, newInvoiceTaskForm, buildChangeLog, setForm, setItems, setInvoice, setTask, setSelectedContractId, setAdditionalInfoError, setShowAdditionalInfoModal, setSaving, setMarkSnapshotAfterSave, setInvoiceNumberWarning, navigate]);
+  }, [form, items, invoice, task, taskId, clientId, selectedContractId, canEditEffective, invoiceNumberWarning, additionalInfoError, customFields, specCustomFields, packingCustomFields, additionalInfoVisible, visibleColumns, columnLabels, columnOrder, customColumns, packagingTypes, newInvoiceTaskForm, setForm, setItems, setInvoice, setTask, setSelectedContractId, setAdditionalInfoError, setShowAdditionalInfoModal, setSaving, setMarkSnapshotAfterSave, setInvoiceNumberWarning, navigate]);
 
   /** "Tuzatish" — modalni yopadi va xato qatorlarni ajratib ko'rsatadi */
   const dismissTareWarnings = useCallback(() => {
@@ -493,5 +361,5 @@ export function useInvoiceSave({
     void handleSubmit(undefined, undefined, false, true);
   }, [handleSubmit]);
 
-  return { handleSubmit, buildChangeLog, showItemErrors, tareWarnings, dismissTareWarnings, confirmTareAndSave };
+  return { handleSubmit, showItemErrors, tareWarnings, dismissTareWarnings, confirmTareAndSave };
 }

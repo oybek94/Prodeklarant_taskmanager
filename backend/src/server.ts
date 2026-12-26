@@ -49,7 +49,8 @@ import reportsRouter from './routes/reports';
 import qrRouter from './routes/qr';
 import stickerRouter from './routes/sticker';
 import { requireAuth, authenticateApi } from './middleware/auth';
-import { auditLog } from './middleware/audit';
+import { auditApi } from './middleware/audit';
+import auditRouter from './routes/audit';
 import { requestTiming } from './middleware/request-timing';
 import { sanitizeErrorResponses, GENERIC_ERROR_MESSAGE } from './middleware/sanitize-errors';
 import { blockPrivateUploads, serveSecureUpload } from './middleware/secure-uploads';
@@ -178,6 +179,8 @@ app.use('/api', authenticateApi);
 app.use('/api', apiLimiter);                      // Xodim/mijoz o'z hisobi bo'yicha; token'siz — IP bo'yicha
 // Tana hajmi chegarasi: token'siz so'rovga kichik, xodimga kattaroq (req.user ga qarab)
 app.use(parseRequestBody());
+// Jurnal: xodimning har bir o'zgartiruvchi amali (kim, qachon, IP, nima)
+app.use('/api', auditApi);
 
 app.use('/api/auth', authRouter);
 app.use('/api/portal', portalRouter);
@@ -185,17 +188,17 @@ app.use('/api/tg-cargo', tgCargoRouter); // Telegram Mini App: o'zi initData imz
 // AI endpoints (protected, requires authentication)
 app.use('/api/ai', requireAuth(), aiRouter);
 app.use('/api/clients', clientsRouter);
-app.use('/api/tasks', requireAuth(), auditLog('ACCESS', 'TASK'), tasksRouter);
+app.use('/api/tasks', requireAuth(), tasksRouter);
 app.use('/api/tasks', requireAuth(), taskStatusRouter);
 app.use('/api/tasks', requireAuth(), taskDocumentsRouter);
 app.use('/api/tasks', requireAuth(), driverCodeRouter);
 app.use('/api/tasks', requireAuth(), taskAiChecksRouter);
 app.use('/api/send-task-email', requireAuth(), sendTaskEmailRouter);
-app.use('/api/transactions', requireAuth(), auditLog('ACCESS', 'TRANSACTION'), transactionsRouter);
+app.use('/api/transactions', requireAuth(), transactionsRouter);
 app.use('/api/kpi', requireAuth(), kpiRouter);
 // Butun router ADMIN ostida; yagona istisno — `GET /?selectList=true` (tanlov ro'yxati: id, ism, rol),
 // u har qanday xodimga ochiq. Yangi yo'l qo'shilsa sukut bo'yicha ADMIN talab qilinadi.
-app.use('/api/users', usersAccessGuard, auditLog('ACCESS', 'USER'), usersRouter);
+app.use('/api/users', usersAccessGuard, usersRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/dashboard-notes', dashboardNotesRouter);
 app.use('/api/fumigation-reminders', fumigationRemindersRouter);
@@ -229,6 +232,7 @@ app.use('/api/process', requireAuth(), processRouter);
 app.use('/api/notifications', requireAuth(), notificationsRouter);
 app.use('/api/leads', requireAuth(), leadsRouter);
 app.use('/api/system', requireAuth('ADMIN'), systemRouter);
+app.use('/api/audit', requireAuth('ADMIN'), auditRouter);
 app.use('/api/recommended-prices', recommendedPricesRouter);
 app.use('/api/exchange-rate', exchangeRateRouter);
 app.use('/api/faq', faqRouter);

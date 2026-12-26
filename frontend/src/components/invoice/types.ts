@@ -167,6 +167,8 @@ export type ChangeLogEntry = {
   oldValue: string;
   newValue: string;
   changedAt?: string;
+  /** Kim o'zgartirgan (2026-12-26 dan; server yozadi) */
+  by?: string;
 };
 
 export type ViewTab = 'invoice' | 'spec' | 'packing' | 'pricelist';

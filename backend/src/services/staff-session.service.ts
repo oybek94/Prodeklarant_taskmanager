@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { prisma } from '../prisma';
 import { config } from '../config';
+import { AUTH_ENTITY, recordAudit } from './audit.service';
 import { invalidateDeviceSession, invalidateStaffSession } from '../utils/staff-session';
 
 /**
@@ -115,19 +116,22 @@ export async function rotateStaffSession(
 
   console.warn(`[SESSION] Eski refresh token qayta ishlatildi — sessiya yopildi (xodim id: ${session.user.id})`);
   await closeSession(sid);
+  void recordAudit({ userId: session.user.id, action: 'SESSION_REUSED', entity: AUTH_ENTITY, entityId: session.user.id, payload: { sessionIp: session.ip, sessionUserAgent: session.userAgent } });
   return null;
 }
 
-/** "Chiqish": faqat maxfiy qismi mos kelgan (amaldagi yoki bir qadam oldingi) token sessiyani yopadi. */
-export async function closeStaffSession(token: string): Promise<void> {
+/** "Chiqish": faqat maxfiy qismi mos kelgan (amaldagi yoki bir qadam oldingi) token sessiyani yopadi. Yopilsa xodim ID si qaytadi. */
+export async function closeStaffSession(token: string): Promise<number | null> {
   const parsed = parseToken(token);
-  if (!parsed) return;
-  const session = await prisma.staffSession.findUnique({ where: { id: parsed.sid }, select: { tokenHash: true } });
-  if (!session) return;
+  if (!parsed) return null;
+  const session = await prisma.staffSession.findUnique({ where: { id: parsed.sid }, select: { tokenHash: true, userId: true } });
+  if (!session) return null;
   const owns =
     sameHash(hashSecret(parsed.secret), session.tokenHash) ||
     sameHash(hashSecret(nextSecret(parsed.sid, parsed.secret)), session.tokenHash);
-  if (owns) await closeSession(parsed.sid);
+  if (!owns) return null;
+  await closeSession(parsed.sid);
+  return session.userId;
 }
 
 /** "Hamma qurilmadan chiqish": versiya oshadi — barcha access va refresh tokenlar darhol yaroqsiz. */

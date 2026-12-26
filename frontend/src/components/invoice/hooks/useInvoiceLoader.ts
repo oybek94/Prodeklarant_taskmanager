@@ -34,7 +34,6 @@ interface UseInvoiceLoaderParams {
   setPdfFontSizes?: (sizes: PdfFontSizes) => void;
   setContractDeliveryTerms: (terms: string[]) => void;
   setDeliveryTermsOptions: (terms: string[]) => void;
-  initialForChangeLogRef: React.MutableRefObject<{ form: Record<string, unknown>; items: InvoiceItem[] } | null>;
   handleContractSelect: (contractId: string) => Promise<void>;
   mergeDeliveryTerms: (contractTerms: string[], stored: string[]) => string[];
   loadDeliveryTerms: (key: string) => string[];
@@ -68,7 +67,6 @@ export function createLoadData({
   setPdfFontSizes,
   setContractDeliveryTerms,
   setDeliveryTermsOptions,
-  initialForChangeLogRef,
   handleContractSelect,
   mergeDeliveryTerms,
   loadDeliveryTerms,
@@ -318,34 +316,6 @@ export function createLoadData({
               setPdfFontSizes(sanitizePdfFontSizes(ai?.pdfFontSizes));
             }
 
-            initialForChangeLogRef.current = {
-              form: {
-                invoiceNumber: inv.invoiceNumber ?? '',
-                date: inv.date ? inv.date.split('T')[0] : '',
-                currency: inv.currency ?? 'USD',
-                contractNumber: inv.contractNumber ?? '',
-                paymentTerms: inv.additionalInfo?.paymentTerms ?? '',
-                dueDate: inv.additionalInfo?.dueDate ?? '',
-                poNumber: inv.additionalInfo?.poNumber ?? '',
-                notes: inv.notes ?? '',
-                deliveryTerms: inv.additionalInfo?.deliveryTerms ?? '',
-                vehicleNumber: inv.additionalInfo?.vehicleNumber ?? '',
-                loaderWeight: inv.additionalInfo?.loaderWeight ?? '',
-                trailerWeight: inv.additionalInfo?.trailerWeight ?? '',
-                palletWeight: inv.additionalInfo?.palletWeight ?? '',
-                trailerNumber: inv.additionalInfo?.trailerNumber ?? '',
-                smrNumber: inv.additionalInfo?.smrNumber ?? '',
-                shipmentPlace: inv.additionalInfo?.shipmentPlace ?? '',
-                destination: inv.additionalInfo?.destination ?? '',
-                origin: inv.additionalInfo?.origin ?? 'Республика Узбекистан',
-                manufacturer: inv.additionalInfo?.manufacturer ?? '',
-                orderNumber: inv.additionalInfo?.orderNumber ?? '',
-                gln: inv.additionalInfo?.gln ?? '',
-                customsAddress: inv.additionalInfo?.customsAddress ?? '',
-                temperature: inv.additionalInfo?.temperature ?? '',
-              },
-              items: loadedItems,
-            };
 
             if (inv.contractId) {
               setSelectedContractId(inv.contractId.toString());

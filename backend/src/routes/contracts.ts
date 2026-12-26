@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import { requireAuth, AuthRequest } from '../middleware/auth';
+import { setAuditDetail } from '../middleware/audit';
 import { z } from 'zod';
 import { deepNormalizeStrings } from '../utils/text-normalize';
 import { syncContractCustomsToInvoices } from '../services/contract-invoice-sync.service';
@@ -727,6 +728,7 @@ router.delete('/:id', requireAuth(), async (req: AuthRequest, res: Response) => 
       where: { id }
     });
 
+    setAuditDetail(res, { contractNumber: contract.contractNumber, clientId: contract.clientId });
     res.json({ message: 'Shartnoma muvaffaqiyatli o\'chirildi' });
   } catch (error: any) {
     console.error('Error deleting contract:', error);

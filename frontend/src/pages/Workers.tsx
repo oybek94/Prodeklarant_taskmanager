@@ -18,6 +18,7 @@ interface Worker {
   branch?: { id: number; name: string };
   createdAt?: string;
   phone?: string;
+  googleEmail?: string | null;
   currentDebt?: number;
   salaryCurrency?: 'USD' | 'UZS';
   active?: boolean;
@@ -43,6 +44,7 @@ const Workers = () => {
   const [form, setForm] = useState({
     name: '',
     phone: '',
+    googleEmail: '',
     password: '',
     role: 'DEKLARANT' as 'ADMIN' | 'MANAGER' | 'DEKLARANT' | 'SELLER',
     branchId: '',
@@ -94,6 +96,7 @@ const Workers = () => {
     setForm({
       name: '',
       phone: '',
+      googleEmail: '',
       password: '',
       role: 'DEKLARANT',
       branchId: '',
@@ -122,6 +125,7 @@ const Workers = () => {
         const updateData: any = {
           name: form.name,
           ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
+          googleEmail: form.googleEmail.trim(),
           // Bo'sh qoldirilsa parol o'zgarmaydi
           ...(form.password ? { password: form.password } : {}),
           role: form.role,
@@ -138,6 +142,7 @@ const Workers = () => {
         await apiClient.post('/users', {
           name: form.name,
           phone: form.phone.trim(),
+          googleEmail: form.googleEmail.trim(),
           password: form.password,
           role: form.role,
           branchId: form.branchId ? parseInt(form.branchId) : undefined,
@@ -159,6 +164,7 @@ const Workers = () => {
     setForm({
       name: worker.name,
       phone: worker.phone ?? '',
+      googleEmail: worker.googleEmail ?? '',
       password: '',
       role: worker.role as 'ADMIN' | 'MANAGER' | 'DEKLARANT' | 'SELLER',
       branchId: worker.branch?.id ? worker.branch.id.toString() : '',

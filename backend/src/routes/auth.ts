@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { normalizeStaffPhone } from '../utils/phone';
 import { createLoginAttemptLimiter } from '../utils/login-attempts';
 import { confirmPassword } from '../utils/confirm-password';
+import { createGoogleLoginRouter } from './google-login';
 import { clearRefreshCookie, isTrustedOrigin, readRefreshCookie, setRefreshCookie } from '../utils/refresh-cookie';
 import { closeAllStaffSessions, closeStaffSession, openStaffSession, rotateStaffSession } from '../services/staff-session.service';
 
@@ -119,6 +120,8 @@ router.post('/login', async (req, res) => {
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
+
+router.use('/google', createGoogleLoginRouter());
 
 /** Refresh token faqat httpOnly cookie'dan olinadi (so'rov tanasidagi eski uslubdagi token qabul qilinmaydi). */
 router.post('/refresh', async (req, res) => {

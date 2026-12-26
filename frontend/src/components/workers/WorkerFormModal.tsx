@@ -108,6 +108,24 @@ const WorkerFormModal = React.memo(({
                     </div>
 
                     <div>
+                        <label htmlFor="worker-google-email" className="block text-sm font-medium text-gray-700 mb-1">
+                            Google (Gmail) manzili
+                        </label>
+                        <input
+                            id="worker-google-email"
+                            type="email"
+                            autoComplete="off"
+                            value={form.googleEmail}
+                            onChange={(e) => setForm({ ...form, googleEmail: e.target.value })}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="xodim@gmail.com"
+                        />
+                        <p className="mt-1 text-xs text-gray-500">
+                            Shu akkaunt egasi "Google orqali kirish" bilan tizimga kira oladi. Manzilni aynan to'g'ri yozing.
+                        </p>
+                    </div>
+
+                    <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Parol {!editingWorker && <span className="text-red-500">*</span>}
                         </label>

@@ -88,6 +88,7 @@ describe('kirish huquqini berish admin parolini talab qiladi', () => {
     ['menejer roli berish', 'PUT', '/api/users/10', { role: 'MANAGER' }],
     ['filial cheklovini olib tashlash', 'PUT', '/api/users/10', { branchId: null }],
     ['kirish telefonini almashtirish', 'PUT', '/api/users/10', { phone: '907654321' }],
+    ['Google manzilini berish', 'PUT', '/api/users/10', { googleEmail: 'yangi@gmail.com' }],
     ['emailni almashtirish', 'PUT', '/api/users/10', { email: 'boshqa@b.test' }],
   ] as const;
 
@@ -149,6 +150,22 @@ describe('xodim paroli — minimal uzunlik (8 belgi)', () => {
 
   describe('tokenlarni bekor qilish (tokenVersion)', () => {
     const sentData = () => mocks.userUpdate.mock.calls[0][0].data;
+
+    it('Google manzili normallashtiriladi; birinchi marta berilsa sessiya yopilmaydi, almashsa yoki olib tashlansa yopiladi', async () => {
+      await send('PUT', '/api/users/10', { googleEmail: ' Yangi@Gmail.com ' });
+      expect(sentData()).toMatchObject({ googleEmail: 'yangi@gmail.com' });
+      expect(sentData().tokenVersion).toBeUndefined();
+      mocks.userUpdate.mockClear();
+      mocks.userFindUnique.mockResolvedValue({ id: 10, role: 'DEKLARANT', branchId: 1, active: true, googleEmail: 'eski@gmail.com', passwordHash: adminHash });
+      await send('PUT', '/api/users/10', { googleEmail: '' });
+      expect(sentData()).toMatchObject({ googleEmail: null, tokenVersion: { increment: 1 } });
+    });
+
+    it('boshqa xodimdagi Google manzili — 400', async () => {
+      mocks.userFindFirst.mockResolvedValue({ id: 11 });
+      expect((await send('PUT', '/api/users/10', { googleEmail: 'band@gmail.com' })).status).toBe(400);
+      expect(mocks.userUpdate).not.toHaveBeenCalled();
+    });
 
     it('parol almashsa versiya oshadi', async () => {
       await send('PUT', '/api/users/10', { password: 'yetarlicha-uzun-1' });

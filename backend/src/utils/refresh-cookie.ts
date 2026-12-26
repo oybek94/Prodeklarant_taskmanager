@@ -24,13 +24,15 @@ export const clearRefreshCookie = (res: Response): void => {
   res.clearCookie(REFRESH_COOKIE_NAME, baseOptions);
 };
 
-export const readRefreshCookie = (req: Request): string | null => {
+export const readCookie = (req: Request, name: string): string | null => {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const index = part.indexOf('=');
-    if (index > 0 && part.slice(0, index).trim() === REFRESH_COOKIE_NAME) return part.slice(index + 1).trim() || null;
+    if (index > 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim() || null;
   }
   return null;
 };
+
+export const readRefreshCookie = (req: Request): string | null => readCookie(req, REFRESH_COOKIE_NAME);
 
 /** SameSite qo'shni subdomenlarni (masalan my.prodeklarant.uz) to'smaydi — Origin alohida tekshiriladi. */
 export const isTrustedOrigin = (req: Request): boolean =>

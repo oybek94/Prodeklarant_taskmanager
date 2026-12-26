@@ -19,6 +19,12 @@ export const config = {
   port: Number(process.env.PORT || 3001),
   jwtSecret,
   jwtRefreshSecret,
+  // Google orqali kirish (OAuth 2.0 / OpenID Connect). Kalitlar yo'q bo'lsa o'chiq turadi
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID ?? '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
+    redirectUri: process.env.GOOGLE_REDIRECT_URI || 'https://app.prodeklarant.uz/api/auth/google/callback',
+  },
   tokenTtl: '1h',    // access token qisqa; 401 da frontend refresh orqali yangilaydi
   refreshTtl: '30d', // faqat mijoz portali; xodim sessiyasi — staffSessionIdleMs
   // Xodim shu muddat tizimdan foydalanmasa qayta kirishi kerak (har yangilanishda uzayadi)

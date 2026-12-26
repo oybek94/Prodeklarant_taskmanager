@@ -5,6 +5,7 @@ import { requireAuth, AuthRequest } from '../middleware/auth';
 import { hashPassword, MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE } from '../utils/hash';
 import { z } from 'zod';
 import { confirmPassword } from '../utils/confirm-password';
+import { googleEmailField, GOOGLE_EMAIL_TAKEN_MESSAGE } from '../utils/google-email';
 import { normalizeStaffPhone, INVALID_PHONE_MESSAGE, PHONE_TAKEN_MESSAGE } from '../utils/phone';
 
 const router = Router();
@@ -38,6 +39,7 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
         name: true,
         email: true,
         phone: true,
+        googleEmail: true,
         role: true,
         branchId: true,
         position: true,
@@ -103,6 +105,7 @@ router.get('/:id', requireAuth('ADMIN'), async (req, res) => {
         name: true,
         email: true,
         phone: true,
+        googleEmail: true,
         role: true,
         branchId: true,
         position: true,
@@ -126,6 +129,7 @@ const createUserSchema = z.object({
   email: z.string().email().optional(),
   password: z.string().min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE),
   role: z.enum(['ADMIN', 'MANAGER', 'DEKLARANT', 'SELLER']),
+  googleEmail: googleEmailField,
   // Telefon — tizimga kirish logini; har bir xodimda bo'lishi va takrorlanmasligi shart
   phone: z.string(),
   branchId: z.number().optional(),
@@ -145,6 +149,11 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
     if (!phone) return res.status(400).json({ error: INVALID_PHONE_MESSAGE });
     const phoneOwner = await prisma.user.findFirst({ where: { phone }, select: { id: true } });
     if (phoneOwner) return res.status(400).json({ error: PHONE_TAKEN_MESSAGE });
+
+    const { googleEmail } = parsed.data;
+    if (googleEmail && (await prisma.user.findFirst({ where: { googleEmail }, select: { id: true } }))) {
+      return res.status(400).json({ error: GOOGLE_EMAIL_TAKEN_MESSAGE });
+    }
 
     // Yangi hisob ochish = kirish huquqi berish: admin o'z parolini tasdiqlaydi (PUT dagi izohga qarang)
     if (!(await confirmPassword(req, res, req.body?.currentPassword))) return;
@@ -198,6 +207,7 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
       name: parsed.data.name,
       email: email,
       phone,
+      googleEmail: googleEmail ?? null,
       passwordHash: await hashPassword(parsed.data.password),
       role: parsed.data.role,
       branchId: branchId || null,
@@ -235,6 +245,7 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
 const updateUserSchema = z.object({
   name: z.string().min(2).optional(),
   email: z.string().email().optional(),
+  googleEmail: googleEmailField,
   // Bo'sh satr — "parolni o'zgartirma" (forma maydoni bo'sh qoldirilgan)
   password: z.string().min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE).optional().or(z.literal('')),
   role: z.enum(['ADMIN', 'MANAGER', 'DEKLARANT', 'SELLER', 'CERTIFICATE_WORKER']).optional(),
@@ -262,6 +273,14 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
     });
     if (phoneOwner) return res.status(400).json({ error: PHONE_TAKEN_MESSAGE });
     data.phone = phone;
+  }
+
+  if (data.googleEmail) {
+    const owner = await prisma.user.findFirst({
+      where: { googleEmail: data.googleEmail, id: { not: parseInt(req.params.id) } },
+      select: { id: true },
+    });
+    if (owner) return res.status(400).json({ error: GOOGLE_EMAIL_TAKEN_MESSAGE });
   }
 
   if (data.password) {
@@ -297,7 +316,7 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   // shuning uchun faqat HAQIQATAN o'zgargani hisobga olinadi.
   const current = await prisma.user.findUnique({
     where: { id: targetId },
-    select: { role: true, branchId: true, active: true, phone: true, email: true },
+    select: { role: true, branchId: true, active: true, phone: true, email: true, googleEmail: true },
   });
   if (!current) return res.status(404).json({ error: 'User not found' });
   // Kirish huquqini beradigan har qanday o'zgarish (parol, rol, filial, qayta faollashtirish, kirish
@@ -308,14 +327,18 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
     (data.branchId !== undefined && data.branchId !== current.branchId);
   const reactivates = data.active === true && !current.active;
   // Forma o'zgarmagan telefon/emailni ham yuboradi — faqat haqiqiy o'zgarish hisobga olinadi
+  const changesGoogle = data.googleEmail !== undefined && data.googleEmail !== current.googleEmail;
   const changesLogin =
     (data.phone !== undefined && data.phone !== current.phone) ||
-    (data.email !== undefined && data.email !== current.email);
+    (data.email !== undefined && data.email !== current.email) ||
+    changesGoogle;
   const grantsAccess = !!data.passwordHash || changesScope || reactivates || changesLogin;
   if (grantsAccess && !(await confirmPassword(req, res, req.body?.currentPassword))) return;
   const accessChanged =
     !!data.passwordHash ||
     changesScope ||
+    // Avvalgi Google akkaunti bilan ochilgan sessiyalar yopiladi
+    (changesGoogle && !!current.googleEmail) ||
     (data.active === false && current.active);
   if (accessChanged) data.tokenVersion = { increment: 1 };
 

@@ -115,6 +115,9 @@ const PUBLIC_API_EXACT = new Set([
   '/auth/login',
   '/auth/refresh',
   '/auth/logout', // cookie'dagi refresh token bilan ishlaydi (access token eskirgan bo'lsa ham chiqish mumkin)
+  '/auth/google', // Google'ga yo'naltirish; ruxsat callback'da xodim ro'yxati bo'yicha tekshiriladi
+  '/auth/google/enabled',
+  '/auth/google/callback',
   '/portal/auth/login',
   '/portal/auth/refresh',
   '/health/db',

@@ -32,6 +32,8 @@ model User {
   name               String
   email              String                   @unique
   phone              String?                  @unique
+  /// Google orqali kirishga ruxsat berilgan manzil (kichik harfda). Bo'sh = Google bilan kira olmaydi
+  googleEmail        String?                  @unique
   role               Role
   position           String?
   salary             Decimal?                 @db.Decimal(18, 2)

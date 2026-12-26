@@ -44,6 +44,7 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
         email: true,
         // Telefon — login; ochiladigan ro'yxat (dropdown) javobida qaytarilmaydi
         phone: !isDropdown,
+        googleEmail: !isDropdown && req.user?.role === 'ADMIN',
         role: true,
         branchId: true,
         position: true,

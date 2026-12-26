@@ -21,6 +21,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const isGoogleReturn = (): boolean =>
+  window.location.pathname === '/login' && new URLSearchParams(window.location.search).get('google') === 'ok';
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,7 +33,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     purgeLegacyTokens();
     const checkAuth = async () => {
       try {
-        if (!mayHaveSession()) return;
+        // Google'dan qaytganda sessiya cookie'si bor, lekin bu brauzerda belgi hali qo'yilmagan
+        if (!mayHaveSession() && !isGoogleReturn()) return;
         await refreshSession();
         const response = await apiClient.get<User>('/auth/me');
         setUser(response.data);

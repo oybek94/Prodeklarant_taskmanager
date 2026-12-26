@@ -13,15 +13,16 @@ export interface InvoiceChangeEntry extends InvoiceChange {
   userId: number;
 }
 
-const MAX_ENTRIES = 1000;
 /** Avto-saqlash har necha soniyada ishlaydi: ketma-ket tahrir bitta yozuvga yig'iladi (jurnalda esa har biri qoladi) */
 const MERGE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_VALUE_LENGTH = 300;
+const MAX_LABEL_LENGTH = 60;
 
 const HEADER_LABELS = {
   invoiceNumber: 'Invoice raqami',
   currency: 'Valyuta',
   contractNumber: 'Shartnoma raqami',
+  contractId: 'Shartnoma (ID)',
   totalAmount: 'Jami summa',
   notes: 'Izohlar',
 } as const;
@@ -50,14 +51,35 @@ const INFO_LABELS: Record<string, string> = {
   temperature: 'Harorat',
   documents: 'Hujjatlar',
   customsAddress: "Bo'jxona manzili",
+  terms: 'Shartlar',
+  tax: 'Soliq',
+  discount: 'Chegirma',
+  shipping: 'Yetkazish narxi',
+  amountPaid: "To'langan summa",
+  paymentMethod: "To'lov usuli",
+  freightCost: 'Fraxt narxi',
+  usdToRubRate: 'USD/RUB kursi',
+  customFields: "Qo'shimcha maydonlar",
+  specCustomFields: "Spetsifikatsiya qo'shimcha maydonlari",
+  packingCustomFields: "Upakovka qo'shimcha maydonlari",
+  packagingTypeCodes: 'Qadoq kodlari',
+  columnLabels: 'Ustun nomlari',
+  visibleColumns: "Ko'rinadigan ustunlar",
+  columnOrder: 'Ustunlar tartibi',
+  customColumns: "Qo'shimcha ustunlar",
+  visibleAdditionalInfoFields: "Ko'rinadigan maydonlar",
+  additionalFieldsOrder: 'Maydonlar tartibi',
+  pdfFontSizes: "PDF shrift o'lchamlari",
 };
 
 const ITEM_TEXT_LABELS = {
   tnvedCode: 'Код ТН ВЭД',
   pluCode: 'PLU',
   name: 'Наименование товара',
+  nameEn: 'Inglizcha nomi',
   packageType: 'Вид упаковки',
   unit: 'Ед. изм.',
+  customFields: "Qo'shimcha ustunlar",
 } as const;
 /** Yorliq va bazadagi kasr aniqligi (schema.prisma) — yaxlitlash farqi o'zgarish deb yozilmasin */
 const ITEM_NUMBER_LABELS = {
@@ -76,7 +98,29 @@ export interface InvoiceSnapshot extends Partial<Record<keyof typeof HEADER_LABE
   items?: Row[];
 }
 
-const text = (value: unknown): string => (value == null ? '' : String(value).trim().slice(0, MAX_VALUE_LENGTH));
+/** Kalitlar tartiblanadi (jsonb tartibni saqlamaydi), ichki bo'sh qiymatlar tashlanadi */
+const canonical = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).filter(([, inner]) => inner != null).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, inner]) => [key, canonical(inner)]),
+  );
+};
+/** To'liq matn: qisqartirish faqat ko'rsatishda, aks holda uzun matn oxiridagi o'zgarish sezilmay qolardi */
+const text = (value: unknown): string => {
+  if (value == null || value === 0) return '';
+  if (typeof value !== 'object') return String(value).trim();
+  const json = JSON.stringify(canonical(value));
+  return json === '[]' || json === '{}' ? '' : json;
+};
+/** Uzun qiymatdan aynan farq boshlangan joyni ko'rsatadi */
+const excerpt = (value: string, other: string): string => {
+  if (value.length <= MAX_VALUE_LENGTH) return value || '—';
+  let start = 0;
+  while (start < value.length && value[start] === other[start]) start++;
+  start = Math.max(0, Math.min(start - 40, value.length - MAX_VALUE_LENGTH));
+  return `${start > 0 ? '…' : ''}${value.slice(start, start + MAX_VALUE_LENGTH)}${start + MAX_VALUE_LENGTH < value.length ? '…' : ''}`;
+};
 /** Bo'sh va 0 bir xil: og'irlik kiritilmasa bazada null, formada 0 */
 const amount = (value: unknown, scale: number): string => {
   const parsed = Number(value ?? 0);
@@ -89,11 +133,15 @@ const dateKey = (value: unknown): string => {
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
+/** Qo'shilgan yoki o'chirilgan tovar: narx va og'irligi ham izda qolsin */
+const describe = (row: Row): string =>
+  [excerpt(text(row.name), ''), `нетто ${amount(row.netWeight, 2) || 0}`, `цена ${amount(row.unitPrice, 3) || 0}`, `сумма ${amount(row.totalPrice, 2) || 0}`].join(', ');
+
 /** `next` da undefined bo'lgan maydon saqlashda ham o'zgarmaydi — solishtirilmaydi. */
 export function diffInvoice(prev: InvoiceSnapshot, next: InvoiceSnapshot): InvoiceChange[] {
   const changes: InvoiceChange[] = [];
   const compare = (fieldLabel: string, before: string, after: string): void => {
-    if (before !== after) changes.push({ fieldLabel, oldValue: before || '—', newValue: after || '—' });
+    if (before !== after) changes.push({ fieldLabel, oldValue: excerpt(before, after), newValue: excerpt(after, before) });
   };
 
   if (next.date != null) compare('Sana', dateKey(prev.date), dateKey(next.date));
@@ -104,8 +152,11 @@ export function diffInvoice(prev: InvoiceSnapshot, next: InvoiceSnapshot): Invoi
   }
   const prevInfo = asRecord(prev.additionalInfo);
   const nextInfo = asRecord(next.additionalInfo);
-  for (const [key, label] of Object.entries(INFO_LABELS)) {
-    if (nextInfo[key] !== undefined) compare(label, text(prevInfo[key]), text(nextInfo[key]));
+  // Ro'yxatda yo'q kalit ham (schema passthrough) yoziladi — nomi yorliq o'rnida
+  for (const key of Object.keys(nextInfo)) {
+    if (key === 'changeLog' || nextInfo[key] === undefined) continue;
+    const label = Object.prototype.hasOwnProperty.call(INFO_LABELS, key) ? INFO_LABELS[key] : key.slice(0, MAX_LABEL_LENGTH);
+    compare(label, text(prevInfo[key]), text(nextInfo[key]));
   }
 
   const before = prev.items ?? [];
@@ -113,8 +164,8 @@ export function diffInvoice(prev: InvoiceSnapshot, next: InvoiceSnapshot): Invoi
   for (let i = 0; i < Math.max(before.length, after.length); i++) {
     const title = `Tovar ${i + 1}`;
     const [was, now] = [before[i], after[i]];
-    if (!was) { changes.push({ fieldLabel: title, oldValue: '—', newValue: `Qo'shildi: ${text(now.name)}` }); continue; }
-    if (!now) { changes.push({ fieldLabel: title, oldValue: text(was.name) || '—', newValue: "O'chirildi" }); continue; }
+    if (!was) { changes.push({ fieldLabel: title, oldValue: '—', newValue: `Qo'shildi: ${describe(now)}` }); continue; }
+    if (!now) { changes.push({ fieldLabel: title, oldValue: describe(was), newValue: "O'chirildi" }); continue; }
     for (const [key, label] of Object.entries(ITEM_TEXT_LABELS) as [keyof typeof ITEM_TEXT_LABELS, string][]) {
       compare(`${title} — ${label}`, text(was[key]), text(now[key]));
     }
@@ -146,6 +197,8 @@ export function appendInvoiceChanges(
     }
     const last = asRecord(log[index]);
     const mergeable =
+      // Qisqartirilgan qiymatlar birlashtirilmaydi: parchalar turli joydan olingan bo'lishi mumkin
+      change.oldValue.length < MAX_VALUE_LENGTH && change.newValue.length < MAX_VALUE_LENGTH &&
       last.userId === actor.id && last.newValue === change.oldValue && last.oldValue !== change.newValue &&
       typeof last.at === 'string' && now.getTime() - new Date(last.at).getTime() <= MERGE_WINDOW_MS;
     const entry: InvoiceChangeEntry = {
@@ -159,5 +212,5 @@ export function appendInvoiceChanges(
     if (mergeable) log[index] = entry;
     else log.push(entry);
   }
-  return log.slice(-MAX_ENTRIES);
+  return log;
 }

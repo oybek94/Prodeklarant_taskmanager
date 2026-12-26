@@ -5,8 +5,12 @@ import { AuthRequest, STAFF_ROLES } from './auth';
 const REDACTED = '[REDACTED]';
 // password, passwordHash, token, refreshToken, clientSecret, apiKey, haydovchi pasporti va JSHSHIR i, ...
 const SENSITIVE_KEY = /password|token|secret|api_?key|passport|pinfl|jshshir/i;
-// Katta so'rovlar (fayl, uzun matn) bazani va kunlik zaxirani shishirmasin
-const MAX_BODY_LENGTH = 4000;
+// Katta so'rovlar (fayl, uzun matn) bazani va kunlik zaxirani shishirmasin. Qisqartirish har bir maydonda
+// alohida: bitta ulkan maydon qo'shib qolganlarini jurnaldan yashirib bo'lmasin.
+const MAX_FIELDS = 100;
+const MAX_KEY_LENGTH = 60;
+const MAX_FIELD_LENGTH = 300;
+const MAX_PATH_LENGTH = 500;
 
 /**
  * Audit yozuviga tushadigan so'rov tanasidan maxfiy maydonlarni olib tashlaydi.
@@ -21,11 +25,20 @@ export function redactSensitive(value: unknown): unknown {
   );
 }
 
-const compactBody = (body: unknown): unknown => {
-  const redacted = redactSensitive(body);
-  const length = JSON.stringify(redacted ?? null).length;
-  if (length <= MAX_BODY_LENGTH) return redacted;
-  return { truncated: true, length, fields: typeof body === 'object' && body !== null ? Object.keys(body).slice(0, 100) : [] };
+const compactField = (value: unknown): unknown => {
+  const serialized = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
+  return serialized.length <= MAX_FIELD_LENGTH ? value : `${serialized.slice(0, MAX_FIELD_LENGTH)}… (${serialized.length} belgi)`;
+};
+
+/** Natija hajmi chegaralangan: ko'pi bilan MAX_FIELDS ta maydon, har biri MAX_FIELD_LENGTH belgi */
+export const compactPayload = (payload: unknown): unknown => {
+  const redacted = redactSensitive(payload);
+  if (typeof redacted !== 'object' || redacted === null) return compactField(redacted);
+  const fields = Object.entries(redacted);
+  return {
+    ...Object.fromEntries(fields.slice(0, MAX_FIELDS).map(([key, value]) => [key.slice(0, MAX_KEY_LENGTH), compactField(value)])),
+    ...(fields.length > MAX_FIELDS && { omittedFields: fields.length - MAX_FIELDS }),
+  };
 };
 
 // Jurnal uchun ahamiyatsiz yoki o'zi alohida yoziladigan yo'llar
@@ -83,9 +96,9 @@ export const auditApi = (req: AuthRequest, res: Response, next: NextFunction): v
       entityId: pathId ?? toEntityId(responseId),
       payload: {
         method: req.method,
-        path,
+        path: path.slice(0, MAX_PATH_LENGTH),
         ...requestOrigin(req),
-        ...(detail ? { detail: redactSensitive(detail) } : { body: compactBody(req.body), query: redactSensitive(req.query) }),
+        ...(detail ? { detail: redactSensitive(detail) } : { body: compactPayload(req.body), query: compactPayload(req.query) }),
       },
     });
   });

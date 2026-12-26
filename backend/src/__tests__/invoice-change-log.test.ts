@@ -15,9 +15,25 @@ describe('diffInvoice', () => {
     expect(diffInvoice(BASE, { ...BASE, additionalInfo: { vehicleNumber: '02B' }, items: [{ ...ITEM, unitPrice: 2 }, { ...ITEM, name: 'Nok' }] })).toEqual([
       { fieldLabel: 'Avtomobil raqami', oldValue: '01A', newValue: '02B' },
       { fieldLabel: 'Tovar 1 — Цена за ед.изм.', oldValue: '1.235', newValue: '2' },
-      { fieldLabel: 'Tovar 2', oldValue: '—', newValue: "Qo'shildi: Nok" },
+      { fieldLabel: 'Tovar 2', oldValue: '—', newValue: "Qo'shildi: Nok, нетто 100, цена 1.235, сумма 123.5" },
     ]);
-    expect(diffInvoice(BASE, { ...BASE, items: [] })).toEqual([{ fieldLabel: 'Tovar 1', oldValue: 'Olma', newValue: "O'chirildi" }]);
+    expect(diffInvoice(BASE, { ...BASE, items: [] })).toEqual([{ fieldLabel: 'Tovar 1', oldValue: 'Olma, нетто 100, цена 1.235, сумма 123.5', newValue: "O'chirildi" }]);
+  });
+
+  it("uzun matn oxiridagi o'zgarish ham ko'rinadi", () => {
+    const long = 'x'.repeat(1500);
+    const [change, ...rest] = diffInvoice({ notes: `${long} 100 USD` }, { notes: `${long} 900 USD` });
+    expect(rest).toEqual([]);
+    expect(change.oldValue).toMatch(/^….*100 USD$/);
+    expect(change.newValue).toMatch(/^….*900 USD$/);
+  });
+
+  it("ro'yxatda yo'q maydon, shartnoma ID, inglizcha nom va qo'shimcha ustunlar yoziladi; kalit tartibi va bo'sh qiymat o'zgarish emas", () => {
+    const prev = { contractId: 1, additionalInfo: { customFields: [{ id: '1', label: 'a', value: 'b' }] }, items: [{ ...ITEM, nameEn: 'Apple', customFields: { k: '1' } }] };
+    expect(diffInvoice(prev, { contractId: 1, additionalInfo: { customFields: [{ value: 'b', label: 'a', id: '1' }], tax: 0, boshqa: {}, changeLog: [1] }, items: prev.items })).toEqual([]);
+    expect(diffInvoice(prev, { contractId: 2, additionalInfo: { yashirin: 'q' }, items: [{ ...ITEM, nameEn: 'Pear', customFields: { k: '2' } }] }).map((c) => c.fieldLabel)).toEqual([
+      'Shartnoma (ID)', 'yashirin', 'Tovar 1 — Inglizcha nomi', "Tovar 1 — Qo'shimcha ustunlar",
+    ]);
   });
 });
 
@@ -29,6 +45,11 @@ describe('appendInvoiceChanges', () => {
     const first = appendInvoiceChanges([{ eski: 1 }], change('1', '2'), ALI, at);
     expect(first).toEqual([{ eski: 1 }, { fieldLabel: 'Narx', oldValue: '1', newValue: '2', changedAt: '26.12.2026 14:05', at: at.toISOString(), by: 'Ali', userId: 7 }]);
     expect(appendInvoiceChanges(first, change('2', '25'), ALI, new Date(at.getTime() + 60_000))).toMatchObject([{ eski: 1 }, { oldValue: '1', newValue: '25' }]);
+  });
+
+  it("ko'p yozuv eskisini siqib chiqarmaydi", () => {
+    const many = Array.from({ length: 3000 }, (_, i) => ({ fieldLabel: `f${i}`, oldValue: '1', newValue: '2' }));
+    expect(appendInvoiceChanges([{ eski: 1 }], many, ALI, at)).toHaveLength(3001);
   });
 
   it("boshqa xodim, uzoq vaqt yoki asliga qaytarish alohida yozuv bo'ladi", () => {

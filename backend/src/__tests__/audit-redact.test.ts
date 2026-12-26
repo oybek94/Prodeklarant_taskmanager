@@ -10,7 +10,7 @@ vi.mock('../prisma', () => ({
   prisma: { auditLog: { create: mocks.auditCreate } },
 }));
 
-import { auditApi, redactSensitive, setAuditDetail } from '../middleware/audit';
+import { auditApi, compactPayload, redactSensitive, setAuditDetail } from '../middleware/audit';
 import type { AuthRequest } from '../middleware/auth';
 
 describe('redactSensitive', () => {
@@ -116,5 +116,20 @@ describe('auditApi middleware', () => {
     await send('POST', '/api/leads');
     await send('POST', '/api/notifications/read');
     expect(await send('POST', '/api/users', { 'x-role': 'PORTAL' })).toEqual([]);
+  });
+});
+
+describe('compactPayload', () => {
+  it("ulkan maydon qolganlarini yashira olmaydi, hajm chegaralangan", () => {
+    const result = compactPayload({ amount: 500, password: 'x', izoh: 'a'.repeat(50_000), ichki: { b: 'c'.repeat(5000) } }) as Record<string, unknown>;
+    expect(result).toMatchObject({ amount: 500, password: '[REDACTED]' });
+    expect(JSON.stringify(result).length).toBeLessThan(1000);
+  });
+
+  it("ortiqcha maydonlar soni yoziladi, uzun kalit qisqaradi", () => {
+    const body = Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`${i}${'k'.repeat(500)}`, i]));
+    const result = compactPayload(body) as Record<string, unknown>;
+    expect(result.omittedFields).toBe(50);
+    expect(JSON.stringify(result).length).toBeLessThan(10_000);
   });
 });

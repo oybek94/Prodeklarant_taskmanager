@@ -1422,7 +1422,7 @@ router.post('/', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: AuthR
 
     // CMR/TIR bu yerda yaratilmaydi — GET /:id/cmr va /:id/tir ularni har safar yangidan yaratadi
     const { invoice, isNew, warnings, changes } = await saveInvoice(parsed.data, req.user!);
-    setAuditDetail(res, { invoiceNumber: invoice.invoiceNumber, taskId: invoice.taskId, isNew, changes: changes.slice(0, 50) });
+    setAuditDetail(res, { invoiceNumber: invoice.invoiceNumber, taskId: invoice.taskId, isNew, changes });
     res.json(serializeSavedInvoice(invoice, warnings));
     if (req.user) {
       broadcastInvoiceSaved(invoice, isNew, req.user);

@@ -56,7 +56,7 @@ export const detailLines = (row: AuditRow): string[] => {
   }
   if (lines.length > 0) return lines;
   const body = Object.entries(record(payload.body)).filter(([, value]) => value !== null && value !== '');
-  return body.slice(0, 12).map(([key, value]) => `${key}: ${(str(value) || JSON.stringify(value) || '').slice(0, 120)}`);
+  return body.map(([key, value]) => `${key}: ${(str(value) || JSON.stringify(value) || '').slice(0, 330)}`);
 };
 
 /** "Chrome · Windows" — to'liq User-Agent o'rniga */

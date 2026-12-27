@@ -1,4 +1,4 @@
-import type { Update } from 'node-telegram-bot-api';
+import type { Context, Message, Middleware, Update } from 'node-telegram-bot-api';
 
 // Telegram botlari uchun "sukut bo'yicha yopiq" himoya.
 //
@@ -51,17 +51,13 @@ export function createChatAllowlist(
 
 /** Update qaysi chatdan kelganini aniqlaydi; chat bo'lmasa (inline query va h.k.) null */
 export function updateChatId(update: Update): number | null {
-  const message =
-    update.message ??
-    update.edited_message ??
-    update.callback_query?.message ??
-    update.channel_post ??
-    update.edited_channel_post;
+  let message: Pick<Message, 'chat'> | undefined;
+  if ('message' in update) message = update.message;
+  else if ('edited_message' in update) message = update.edited_message;
+  else if ('callback_query' in update) message = update.callback_query.message;
+  else if ('channel_post' in update) message = update.channel_post;
+  else if ('edited_channel_post' in update) message = update.edited_channel_post;
   return message?.chat.id ?? null;
-}
-
-interface UpdateDispatcher {
-  processUpdate(update: Update): unknown;
 }
 
 interface GuardOptions {
@@ -70,30 +66,22 @@ interface GuardOptions {
 }
 
 /**
- * Botning `processUpdate` kirish nuqtasini o'raydi: ruxsat etilmagan chatdan kelgan
- * update hech bir handlerga (onText, message, callback_query) uzatilmaydi.
+ * Birinchi middleware sifatida ulanadi (`bot.use(chatGuard(...))`): ruxsat etilmagan chatdan kelgan
+ * update hech bir handlerga (hears, message, callback_query) uzatilmaydi.
  */
-export function guardBotUpdates(
-  bot: UpdateDispatcher,
+export function chatGuard(
   isAllowedChat: (chatId: number) => Promise<boolean>,
   { publicCommand }: GuardOptions = {}
-): void {
-  const dispatch = bot.processUpdate.bind(bot);
-
-  bot.processUpdate = async (update: Update): Promise<void> => {
-    const chatId = updateChatId(update);
+): Middleware<Context> {
+  return async (ctx, next) => {
+    const chatId = updateChatId(ctx.update);
     if (chatId === null) return;
 
-    const isPublicCommand = !!publicCommand && publicCommand.test(update.message?.text?.trim() ?? '');
+    const isPublicCommand = !!publicCommand && publicCommand.test(ctx.message?.text?.trim() ?? '');
     if (!isPublicCommand && !(await isAllowedChat(chatId))) {
       console.warn(`[TelegramBotGuard] Ruxsatsiz chat rad etildi: ${chatId}`);
       return;
     }
-
-    try {
-      dispatch(update);
-    } catch (error) {
-      console.error('[TelegramBotGuard] Update ishlov berishda xato:', error instanceof Error ? error.message : error);
-    }
+    await next();
   };
 }

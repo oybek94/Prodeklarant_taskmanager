@@ -74,6 +74,7 @@ import medalsRouter from './routes/medals';
 import publicSiteStatsRouter from './routes/public-site-stats';
 import { initLeadReminderBot } from './services/lead-reminder-bot.service';
 import { initClientCargoBot } from './services/client-cargo-bot.service';
+import { stopAllBotPolling } from './services/telegram-bot-runtime';
 import { stripSecretsReplacer } from './utils/json-secrets';
 
 const app = express();
@@ -384,12 +385,14 @@ process.on('uncaughtException', (error) => {
 // Graceful shutdown
 process.on('SIGTERM', async () => {
   console.log('SIGTERM signal received: closing HTTP server');
+  await stopAllBotPolling();
   await prisma.$disconnect();
   process.exit(0);
 });
 
 process.on('SIGINT', async () => {
   console.log('SIGINT signal received: closing HTTP server');
+  await stopAllBotPolling();
   await prisma.$disconnect();
   process.exit(0);
 });

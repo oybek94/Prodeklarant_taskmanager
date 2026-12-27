@@ -1,8 +1,7 @@
-import TelegramBot from 'node-telegram-bot-api';
+import { Api, Bot } from 'node-telegram-bot-api';
 import { prisma } from '../prisma';
-import { createChatAllowlist, guardBotUpdates } from './telegram-bot-guard';
-
-let bot: TelegramBot | null = null;
+import { chatGuard, createChatAllowlist } from './telegram-bot-guard';
+import { sendText, startBotPolling } from './telegram-bot-runtime';
 
 const BOT_ERROR_MESSAGE = 'Xatolik yuz berdi. Keyinroq qayta urinib ko\'ring.';
 
@@ -63,24 +62,21 @@ export const initLeadReminderBot = () => {
   // Lokal dev instansiyalar serverdagi jonli botga polling orqali halaqit bermasligi uchun.
   if (process.env.LEAD_BOT_POLLING === 'false') {
     console.warn('[LeadReminderBot] LEAD_BOT_POLLING=false — polling o\'chirilgan (lokal), faqat sendMessage ishlaydi.');
-    bot = new TelegramBot(token, { polling: false });
     return;
   }
 
   try {
-    bot = new TelegramBot(token, { polling: true });
+    const bot = new Bot(token);
+    const { api } = bot;
 
     // Bot lidlar ro'yxatini (kompaniya, telefon) beradi — faqat ruxsat etilgan chatlar.
     // Handlerlar ro'yxatdan o'tkazilishidan OLDIN ulanadi.
-    guardBotUpdates(bot, isLeadChatAllowed, { publicCommand: LEAD_BOT_PUBLIC_COMMAND });
-
-    bot.on('polling_error', (error) => {
-      console.error('[LeadReminderBot] Polling error:', error.message);
-    });
+    bot.use(chatGuard(isLeadChatAllowed, { publicCommand: LEAD_BOT_PUBLIC_COMMAND }));
 
     // /start & /help
-    bot.onText(/\/(start|help)/, async (msg) => {
-      const chatId = msg.chat.id;
+    bot.hears(/\/(start|help)/, async (ctx) => {
+      const chatId = ctx.message?.chat.id;
+      if (chatId === undefined) return;
       const text = 
         `<b>Assalomu alaykum! Lidlar eslatmasi botiga xush kelibsiz.</b>\n\n` +
         `Ushbu bot rejalashtirilgan keyingi qo'ng'iroqlar vaqti kelganida eslatib turadi.\n\n` +
@@ -92,17 +88,20 @@ export const initLeadReminderBot = () => {
         `/myid — Sizning Telegram Chat ID'ingiz\n\n` +
         `Sizning Chat ID: <code>${chatId}</code>`;
       
-      bot!.sendMessage(chatId, text, { parse_mode: 'HTML' });
+      await sendText(api, chatId, text, { parse_mode: 'HTML' });
     });
 
     // /myid
-    bot.onText(/\/myid/, (msg) => {
-      bot!.sendMessage(msg.chat.id, `Sizning Telegram Chat ID: <code>${msg.chat.id}</code>`, { parse_mode: 'HTML' });
+    bot.hears(/\/myid/, async (ctx) => {
+      const chatId = ctx.message?.chat.id;
+      if (chatId === undefined) return;
+      await sendText(api, chatId, `Sizning Telegram Chat ID: <code>${chatId}</code>`, { parse_mode: 'HTML' });
     });
 
     // /bugun
-    bot.onText(/\/(bugun|bugungi_qongiroqlar)/, async (msg) => {
-      const chatId = msg.chat.id;
+    bot.hears(/\/(bugun|bugungi_qongiroqlar)/, async (ctx) => {
+      const chatId = ctx.message?.chat.id;
+      if (chatId === undefined) return;
       try {
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
@@ -119,7 +118,7 @@ export const initLeadReminderBot = () => {
         });
 
         if (leads.length === 0) {
-          bot!.sendMessage(chatId, "✅ Bugun uchun rejalashtirilgan qo'ng'iroqlar yo'q.");
+          await sendText(api, chatId, "✅ Bugun uchun rejalashtirilgan qo'ng'iroqlar yo'q.");
           return;
         }
 
@@ -132,16 +131,17 @@ export const initLeadReminderBot = () => {
           text += `   ⏰ Vaqt: <b>${time}</b> | Bosqich: ${STAGE_LABELS[l.stage] || l.stage}\n\n`;
         });
 
-        bot!.sendMessage(chatId, text, { parse_mode: 'HTML' });
+        await sendText(api, chatId, text, { parse_mode: 'HTML' });
       } catch (err: any) {
         console.error('[LeadReminderBot /bugun error]', err);
-        bot!.sendMessage(chatId, BOT_ERROR_MESSAGE);
+        await sendText(api, chatId, BOT_ERROR_MESSAGE);
       }
     });
 
     // /ertaga
-    bot.onText(/\/ertaga/, async (msg) => {
-      const chatId = msg.chat.id;
+    bot.hears(/\/ertaga/, async (ctx) => {
+      const chatId = ctx.message?.chat.id;
+      if (chatId === undefined) return;
       try {
         const tomorrowStart = new Date();
         tomorrowStart.setDate(tomorrowStart.getDate() + 1);
@@ -159,7 +159,7 @@ export const initLeadReminderBot = () => {
         });
 
         if (leads.length === 0) {
-          bot!.sendMessage(chatId, "✅ Ertaga uchun rejalashtirilgan qo'ng'iroqlar yo'q.");
+          await sendText(api, chatId, "✅ Ertaga uchun rejalashtirilgan qo'ng'iroqlar yo'q.");
           return;
         }
 
@@ -172,16 +172,17 @@ export const initLeadReminderBot = () => {
           text += `   ⏰ Vaqt: <b>${time}</b> | Bosqich: ${STAGE_LABELS[l.stage] || l.stage}\n\n`;
         });
 
-        bot!.sendMessage(chatId, text, { parse_mode: 'HTML' });
+        await sendText(api, chatId, text, { parse_mode: 'HTML' });
       } catch (err: any) {
         console.error('[LeadReminderBot /ertaga error]', err);
-        bot!.sendMessage(chatId, BOT_ERROR_MESSAGE);
+        await sendText(api, chatId, BOT_ERROR_MESSAGE);
       }
     });
 
     // /otib_ketgan
-    bot.onText(/\/otib_ketgan/, async (msg) => {
-      const chatId = msg.chat.id;
+    bot.hears(/\/otib_ketgan/, async (ctx) => {
+      const chatId = ctx.message?.chat.id;
+      if (chatId === undefined) return;
       try {
         const now = new Date();
         const leads = await prisma.lead.findMany({
@@ -195,7 +196,7 @@ export const initLeadReminderBot = () => {
         });
 
         if (leads.length === 0) {
-          bot!.sendMessage(chatId, "🎉 Barcha qo'ng'iroqlar o'z vaqtida bajarilgan! Qolib ketganlar yo'q.");
+          await sendText(api, chatId, "🎉 Barcha qo'ng'iroqlar o'z vaqtida bajarilgan! Qolib ketganlar yo'q.");
           return;
         }
 
@@ -208,16 +209,17 @@ export const initLeadReminderBot = () => {
           text += `   ⏰ Belgilangan vaqt: <b>${time}</b>\n\n`;
         });
 
-        bot!.sendMessage(chatId, text, { parse_mode: 'HTML' });
+        await sendText(api, chatId, text, { parse_mode: 'HTML' });
       } catch (err: any) {
         console.error('[LeadReminderBot /otib_ketgan error]', err);
-        bot!.sendMessage(chatId, BOT_ERROR_MESSAGE);
+        await sendText(api, chatId, BOT_ERROR_MESSAGE);
       }
     });
 
     // Callback queries (Inline buttons)
-    bot.on('callback_query', async (query) => {
-      if (!query.data || !query.message) return;
+    bot.on('callback_query', async (ctx) => {
+      const query = ctx.callbackQuery;
+      if (!query?.data || !query.message) return;
       const chatId = query.message.chat.id;
       // Eskirgan (Telegram matnini bermaydigan) xabarda 'text' bo'lmaydi
       const originalText = ('text' in query.message && query.message.text) || '';
@@ -228,7 +230,7 @@ export const initLeadReminderBot = () => {
           const leadId = Number(data.split(':')[1]);
           const lead = await prisma.lead.findUnique({ where: { id: leadId } });
           if (!lead) {
-            await bot!.answerCallbackQuery(query.id, { text: 'Lid topilmadi!' });
+            await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Lid topilmadi!' });
             return;
           }
 
@@ -244,13 +246,14 @@ export const initLeadReminderBot = () => {
 
           const updatedText = `${originalText}\n\n✅ <b>Qo'ng'iroq qilindi va tasdiqlandi!</b>`;
 
-          await bot!.editMessageText(updatedText, {
+          await api.editMessageText({
+            text: updatedText,
             chat_id: chatId,
             message_id: query.message.message_id,
             parse_mode: 'HTML',
           });
 
-          await bot!.answerCallbackQuery(query.id, { text: "Qo'ng'iroq qilindi deb belgilandi!" });
+          await api.answerCallbackQuery({ callback_query_id: query.id, text: "Qo'ng'iroq qilindi deb belgilandi!" });
         } else if (data.startsWith('lead_postpone_')) {
           const parts = data.split(':');
           const postponeType = parts[0].replace('lead_postpone_', ''); // 1h, 1d, 3d
@@ -258,7 +261,7 @@ export const initLeadReminderBot = () => {
 
           const lead = await prisma.lead.findUnique({ where: { id: leadId } });
           if (!lead) {
-            await bot!.answerCallbackQuery(query.id, { text: 'Lid topilmadi!' });
+            await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Lid topilmadi!' });
             return;
           }
 
@@ -299,19 +302,22 @@ export const initLeadReminderBot = () => {
 
           const updatedText = `${originalText}\n\n⏰ <b>Keyingi qo'ng'iroq vaqti ${noteStr} surildi:</b> ${formatDateTimeUz(newNextCall)}`;
 
-          await bot!.editMessageText(updatedText, {
+          await api.editMessageText({
+            text: updatedText,
             chat_id: chatId,
             message_id: query.message.message_id,
             parse_mode: 'HTML',
           });
 
-          await bot!.answerCallbackQuery(query.id, { text: `Vaqt ${noteStr} surildi!` });
+          await api.answerCallbackQuery({ callback_query_id: query.id, text: `Vaqt ${noteStr} surildi!` });
         }
       } catch (err: any) {
         console.error('[LeadReminderBot Callback Error]', err);
-        await bot!.answerCallbackQuery(query.id, { text: 'Xatolik yuz berdi' });
+        await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Xatolik yuz berdi' });
       }
     });
+
+    startBotPolling(bot, { name: 'LeadReminderBot', allowedUpdates: ['message', 'callback_query'] });
 
     console.log('[LeadReminderBot] Telegram bot muvaffaqiyatli ishga tushdi.');
   } catch (err: any) {
@@ -387,11 +393,11 @@ export const sendLeadCallReminder = async (leadId: number): Promise<boolean> => 
       console.warn('[LeadReminderBot] Hech qanday TELEGRAM_GROUP_CHAT_ID yoki telegramChatId topilmadi.');
     }
 
-    const sendBot = bot || new TelegramBot(token);
+    const api = new Api(token);
 
     for (const chatId of chatIds) {
       try {
-        await sendBot.sendMessage(chatId, message, {
+        await sendText(api, chatId, message, {
           parse_mode: 'HTML',
           reply_markup: inlineKeyboard,
         });

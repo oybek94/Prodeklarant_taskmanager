@@ -7,11 +7,11 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('node-telegram-bot-api', () => {
-  class FakeBot {
+  class FakeApi {
     sendMessage = state.sendMessage;
     sendDocument = state.sendDocument;
   }
-  return { default: FakeBot };
+  return { Api: FakeApi };
 });
 
 // Faqat Branch o'qiladi — qolgan modellar delegatsiz, eksport ularni o'tkazib yuboradi
@@ -56,7 +56,7 @@ describe('BackupService.runScheduledBackup', () => {
     await BackupService.runScheduledBackup();
 
     expect(state.sendMessage).toHaveBeenCalledTimes(1);
-    const [chatId, text] = state.sendMessage.mock.calls[0];
+    const [{ chat_id: chatId, text }] = state.sendMessage.mock.calls[0];
     expect(chatId).toBe(CHAT_ID);
     expect(text).toContain('disk to\'la');
   });

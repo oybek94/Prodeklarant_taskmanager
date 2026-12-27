@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Update } from 'node-telegram-bot-api';
+import { Bot, type Update } from 'node-telegram-bot-api';
 import {
+  chatGuard,
   collectChatIds,
   createChatAllowlist,
-  guardBotUpdates,
   updateChatId,
 } from '../services/telegram-bot-guard';
 
@@ -75,52 +75,53 @@ describe('updateChatId', () => {
   });
 
   it('chat bo\'lmagan update uchun null qaytaradi', () => {
-    expect(updateChatId({ update_id: 1 })).toBeNull();
+    expect(updateChatId({ update_id: 1, poll_answer: { poll_id: 'p', option_ids: [], option_persistent_ids: [] } })).toBeNull();
   });
 });
 
-describe('guardBotUpdates', () => {
+describe('chatGuard (haqiqiy kutubxona dispetcheri bilan)', () => {
   const setup = (publicCommand?: RegExp) => {
     const dispatched: Update[] = [];
-    const bot = {
-      processUpdate: (update: Update): unknown => {
-        dispatched.push(update);
-        return undefined;
-      },
-    };
-    guardBotUpdates(bot, async (chatId) => chatId === GROUP_ID, { publicCommand });
+    // getMe dan boshqa so'rov ketmasligi kerak
+    const fetchStub: typeof fetch = async () =>
+      new Response(JSON.stringify({ ok: true, result: { id: 1, is_bot: true, first_name: 'B', username: 'pd_lead_bot' } }));
+    const bot = new Bot('1:test', { fetch: fetchStub });
+    bot.use(chatGuard(async (chatId) => chatId === GROUP_ID, { publicCommand }));
+    bot.use(async (ctx) => {
+      dispatched.push(ctx.update);
+    });
     return { bot, dispatched };
   };
 
   it('ruxsat etilgan chatdan kelgan buyruqni handlerlarga uzatadi', async () => {
     const { bot, dispatched } = setup();
-    await bot.processUpdate(messageUpdate(GROUP_ID, '/balans'));
+    await bot.handleUpdate(messageUpdate(GROUP_ID, '/balans'));
     expect(dispatched).toHaveLength(1);
   });
 
   it('begona chatdan kelgan buyruqni tashlab yuboradi', async () => {
     const { bot, dispatched } = setup();
-    await bot.processUpdate(messageUpdate(STRANGER_ID, '/balans'));
+    await bot.handleUpdate(messageUpdate(STRANGER_ID, '/balans'));
     expect(dispatched).toHaveLength(0);
   });
 
   it('begona chatdan kelgan tugma bosilishini tashlab yuboradi', async () => {
     const { bot, dispatched } = setup();
-    await bot.processUpdate(callbackUpdate(STRANGER_ID, 'chiqim_confirm'));
+    await bot.handleUpdate(callbackUpdate(STRANGER_ID, 'chiqim_confirm'));
     expect(dispatched).toHaveLength(0);
   });
 
   it('chat aniqlanmagan update\'ni tashlab yuboradi', async () => {
     const { bot, dispatched } = setup();
-    await bot.processUpdate({ update_id: 9 });
+    await bot.handleUpdate({ update_id: 9, poll_answer: { poll_id: 'p', option_ids: [], option_persistent_ids: [] } });
     expect(dispatched).toHaveLength(0);
   });
 
   it('ochiq buyruq (masalan /myid) begonaga ham ishlaydi, qolganlari yo\'q', async () => {
     const { bot, dispatched } = setup(/^\/myid(@\w+)?\s*$/);
-    await bot.processUpdate(messageUpdate(STRANGER_ID, '/myid'));
-    await bot.processUpdate(messageUpdate(STRANGER_ID, '/myid@pd_lead_bot'));
-    await bot.processUpdate(messageUpdate(STRANGER_ID, '/bugun'));
+    await bot.handleUpdate(messageUpdate(STRANGER_ID, '/myid'));
+    await bot.handleUpdate(messageUpdate(STRANGER_ID, '/myid@pd_lead_bot'));
+    await bot.handleUpdate(messageUpdate(STRANGER_ID, '/bugun'));
     expect(dispatched).toHaveLength(2);
   });
 });

@@ -3,7 +3,8 @@ import path from 'path';
 import { ZipArchive } from 'archiver';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
-import TelegramBot from 'node-telegram-bot-api';
+import { Api } from 'node-telegram-bot-api';
+import { fromPath } from 'node-telegram-bot-api/node';
 
 /**
  * Zaxira fayllari `uploads/` dan TASHQARIDA saqlanadi. Ilgari `uploads/backups/` da
@@ -118,8 +119,8 @@ export class BackupService {
         console.warn('[BACKUP] BACKUP_TELEGRAM_BOT_TOKEN yoki BACKUP_TELEGRAM_CHAT_ID sozlanmagan — ogohlantirish yuborilmadi.');
         return;
       }
-      const bot = new TelegramBot(token, { polling: false });
-      await bot.sendMessage(chatId, message);
+      const api = new Api(token);
+      await api.sendMessage({ chat_id: chatId, text: message });
     } catch (alertError) {
       console.error('[BACKUP] Ogohlantirishni Telegramga yuborib bo\'lmadi:', alertError);
     }
@@ -295,9 +296,11 @@ export class BackupService {
       }
 
       console.log(`[BACKUP] Telegramga yuborilmoqda... (${filename})`);
-      const bot = new TelegramBot(token, { polling: false });
+      const api = new Api(token);
       
-      await bot.sendDocument(chatId, filepath, {
+      await api.sendDocument({
+        chat_id: chatId,
+        document: await fromPath(filepath, { filename: path.basename(filepath), contentType: 'application/zip' }),
         caption: `📦 Prodeklarant Kunlik Zaxira\n📅 Sana: ${new Date().toLocaleString('uz-UZ')}\n📁 Fayl: ${filename}`
       });
 

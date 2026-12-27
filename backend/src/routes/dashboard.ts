@@ -61,19 +61,21 @@ const calcDeltaPercent = (current: number, previous: number) => {
 
 const inRange = (date: Date, range: DateRangeT) => date >= range.start && date <= range.end;
 
-/** Mini-grafik: bugun — soatlar, yil — oylar, hafta/oy — kunlar (Toshkent vaqti) */
-const buildSeries = (period: SummaryPeriod, range: DateRangeT, dates: Date[]) => {
-  if (period === 'today') {
-    const data = Array.from({ length: 24 }, () => 0);
-    for (const date of dates) data[tashkentParts(date).hour] += 1;
-    return { labels: Array.from({ length: 24 }, (_, idx) => `${idx}`.padStart(2, '0')), data };
-  }
+/**
+ * Mini-grafik oralig'i. Invoys sanasida soat yo'q, shuning uchun "bugun" soatlarga bo'linmaydi —
+ * o'rniga so'nggi 7 kun beriladi.
+ */
+const seriesRange = (period: SummaryPeriod, current: DateRangeT): DateRangeT =>
+  period === 'today' ? { start: addDays(current.start, -6), end: current.end } : current;
 
+/** Mini-grafik: yil — oylar (joriy oygacha), qolganlari — kunlar (Toshkent vaqti) */
+const buildSeries = (period: SummaryPeriod, range: DateRangeT, dates: Date[]) => {
   if (period === 'year') {
-    const year = tashkentParts(range.start).year;
-    const data = Array.from({ length: 12 }, () => 0);
+    const { year } = tashkentParts(range.start);
+    const months = tashkentParts(range.end).month + 1;
+    const data = Array.from({ length: months }, () => 0);
     for (const date of dates) data[tashkentParts(date).month] += 1;
-    return { labels: Array.from({ length: 12 }, (_, idx) => `${year}-${String(idx + 1).padStart(2, '0')}`), data };
+    return { labels: data.map((_, idx) => `${year}-${String(idx + 1).padStart(2, '0')}`), data };
   }
 
   const labels: string[] = [];
@@ -126,15 +128,23 @@ router.get('/completed-summary', requireAuth(), async (req: AuthRequest, res) =>
 
     const datesIn = (range: DateRangeT): Date[] => invoiceDates.filter((date) => inRange(date, range));
 
-    const result: Record<string, { count: number; deltaPercent: number | null; series: { labels: string[]; data: number[] } }> = {};
+    const result: Record<string, {
+      count: number;
+      previousCount: number;
+      deltaPercent: number | null;
+      series: { labels: string[]; data: number[] };
+    }> = {};
+    const todayStart = startOfTashkentDay(now).getTime();
     for (const period of periods) {
       const pair = rangeMap.get(period)!;
       const current = datesIn(pair.current);
       const previous = datesIn(pair.previous);
       result[period] = {
         count: current.length,
-        deltaPercent: calcDeltaPercent(current.length, previous.length),
-        series: buildSeries(period, pair.current, current),
+        previousCount: previous.length,
+        // Davr bugun boshlangan bo'lsa, chala kun to'liq kun bilan solishtirilardi: ertalab doim katta minus chiqardi
+        deltaPercent: pair.current.start.getTime() === todayStart ? null : calcDeltaPercent(current.length, previous.length),
+        series: buildSeries(period, seriesRange(period, pair.current), datesIn(seriesRange(period, pair.current))),
       };
     }
 
@@ -443,8 +453,20 @@ router.get('/premium-stats', requireAuth(), async (req: AuthRequest, res) => {
   }
 });
 
-/** Dashboard "Tugallanmagan ishlar" ro'yxatidagi maksimal vazifalar soni */
-const UNFINISHED_TASKS_LIMIT = 300;
+/** Dashboard "Tugallanmagan ishlar": har bir guruhda (kechikkan / yangi) ko'pi bilan shuncha ish */
+const UNFINISHED_GROUP_LIMIT = 200;
+const UNFINISHED_SELECT = {
+  id: true,
+  title: true,
+  status: true,
+  createdAt: true,
+  client: { select: { id: true, name: true } },
+  branch: { select: { id: true, name: true } },
+  stages: {
+    select: { id: true, name: true, status: true, stageOrder: true },
+    orderBy: { stageOrder: 'asc' },
+  },
+} satisfies Prisma.TaskSelect;
 /** Shuncha kundan ko'p ochiq turgan ish "kechikkan" hisoblanadi (frontend OVERDUE_DAYS bilan bir xil) */
 const UNFINISHED_OVERDUE_DAYS = 3;
 
@@ -459,39 +481,32 @@ router.get('/unfinished-tasks', requireAuth(), async (req: AuthRequest, res) => 
       where.branchId = req.user.branchId;
     }
 
-    const [tasks, total] = await Promise.all([
+    // Kechikkanlar birinchi, eng eskisidan: oldin ro'yxat eng yangisidan boshlanib, eng shoshilinchlari
+    // oxirida qolardi (300 tadan oshsa umuman kelmasdi)
+    const overdueBefore = new Date(Date.now() - UNFINISHED_OVERDUE_DAYS * 24 * 60 * 60 * 1000);
+    const overdueWhere: Prisma.TaskWhereInput = { ...where, createdAt: { lt: overdueBefore } };
+    const [overdueTasks, freshTasks, total, overdue, oldest] = await Promise.all([
       prisma.task.findMany({
-        where,
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          createdAt: true,
-          client: { select: { id: true, name: true } },
-          branch: { select: { id: true, name: true } },
-          stages: {
-            select: { id: true, name: true, status: true, stageOrder: true },
-            orderBy: { stageOrder: 'asc' },
-          },
-        },
-        // Chegaradan oshsa eng yangilari qoladi; frontend o'zi tartiblaydi
+        where: overdueWhere,
+        select: UNFINISHED_SELECT,
+        orderBy: { createdAt: 'asc' },
+        take: UNFINISHED_GROUP_LIMIT,
+      }),
+      prisma.task.findMany({
+        where: { ...where, createdAt: { gte: overdueBefore } },
+        select: UNFINISHED_SELECT,
         orderBy: { createdAt: 'desc' },
-        take: UNFINISHED_TASKS_LIMIT,
+        take: UNFINISHED_GROUP_LIMIT,
       }),
       prisma.task.count({ where }),
-    ]);
-
-    // Ro'yxat eng yangi UNFINISHED_TASKS_LIMIT ta bilan cheklanadi, eng eskilari esa aynan chetda qoladi —
-    // shuning uchun "kechikkan" soni va eng eski ish alohida hisoblanadi
-    const overdueBefore = new Date(Date.now() - UNFINISHED_OVERDUE_DAYS * 24 * 60 * 60 * 1000);
-    const [overdue, oldest] = await Promise.all([
-      prisma.task.count({ where: { ...where, createdAt: { lt: overdueBefore } } }),
+      prisma.task.count({ where: overdueWhere }),
       prisma.task.findFirst({
         where,
         orderBy: { createdAt: 'asc' },
         select: { id: true, title: true, createdAt: true, client: { select: { id: true, name: true } } },
       }),
     ]);
+    const tasks = [...overdueTasks, ...freshTasks];
 
     res.json({ tasks, total, overdue, oldest });
   } catch (error) {

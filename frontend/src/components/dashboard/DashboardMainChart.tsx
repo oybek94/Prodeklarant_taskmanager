@@ -1,30 +1,13 @@
 import React, { useMemo } from 'react';
 import { Line } from 'react-chartjs-2';
+import type { ScriptableContext } from 'chart.js';
+import { useTheme } from '../../contexts/ThemeContext';
 import type { ChartData } from '../../types/dashboard';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler,
-  type ScriptableContext,
-} from 'chart.js';
-import type {} from 'chartjs-plugin-datalabels';
+import { formatCount } from '../../lib/formatCount';
+import { CardError, CardLoading, DashboardCard } from './DashboardCard';
+import { PeriodSwitch, type Period } from './PeriodSwitch';
+import { LABEL_FONT, TOOLTIP_STYLE, chartTheme } from './chartSetup';
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
-);
 /** "YYYY-MM-DD" → qismlar (month 0-11) */
 const parseKey = (key: string) => {
   const [year, month, day] = key.split('-').map(Number);
@@ -48,23 +31,33 @@ const dayKeysBetween = (startKey: string, endKey: string) => {
   return keys;
 };
 
-const PERIOD_TITLES: Record<'weekly' | 'monthly' | 'yearly', string> = {
-  weekly: 'Haftalik monitoring',
-  monthly: 'Oylik monitoring',
-  yearly: 'Yillik monitoring',
+const PERIOD_NAMES: Record<Period, { current: string; previous: string }> = {
+  weekly: { current: 'Shu hafta', previous: "O'tgan hafta" },
+  monthly: { current: 'Shu oy', previous: "O'tgan oy" },
+  yearly: { current: 'Shu yil', previous: "O'tgan yil" },
 };
 
+const areaFill = ({ chart: { ctx, chartArea } }: ScriptableContext<'line'>) => {
+  if (!chartArea) return 'transparent';
+  const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+  gradient.addColorStop(0, 'rgba(59, 130, 246, 0.25)');
+  gradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+  return gradient;
+};
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
 interface DashboardMainChartProps {
+  /** Tanlangan davrning ma'lumoti; hali kelmagan bo'lsa null */
   chartData: ChartData | null;
-  period: 'weekly' | 'monthly' | 'yearly';
-  setPeriod: (period: 'weekly' | 'monthly' | 'yearly') => void;
+  error: boolean;
+  onRetry: () => void;
+  period: Period;
+  setPeriod: (period: Period) => void;
 }
 
-export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({
-  chartData,
-  period,
-  setPeriod,
-}) => {
+export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({ chartData, error, onRetry, period, setPeriod }) => {
+  const theme = chartTheme(useTheme().theme === 'dark');
+  const names = PERIOD_NAMES[period];
   const chartDataWithLabels = useMemo(() => {
     if (!chartData?.tasksCompleted || !chartData?.dateRange) {
       return { labels: [], current: [], previous: [] };
@@ -81,7 +74,7 @@ export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({
     const previous: number[] = [];
 
     if (period === 'weekly') {
-      const weekDays = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+      const weekDays = ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Yak'];
       const currentByWeekday = Array.from({ length: 7 }, () => 0);
       const previousByWeekday = Array.from({ length: 7 }, () => 0);
 
@@ -99,7 +92,7 @@ export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({
         previous.push(previousByWeekday[dayIndex]);
       }
     } else if (period === 'monthly') {
-      const monthShort = ['yan.', 'fev.', 'mar.', 'apr.', 'may', 'iyun', 'iyul', 'avg.', 'sen.', 'okt.', 'noy.', 'dek.'];
+      const monthShort = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek'];
       const currentByKey = new Map(chartData.tasksCompleted.map((item) => [item.date, item.count]));
       const previousByDay = new Map<number, number>();
       previousTasks.forEach((item) => {
@@ -109,12 +102,12 @@ export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({
 
       for (const key of dayKeysBetween(startKey, endKey)) {
         const { month, day } = parseKey(key);
-        labels.push(`${day} ${monthShort[month]}`);
+        labels.push(`${day}-${monthShort[month]}`);
         current.push(currentByKey.get(key) || 0);
         previous.push(previousByDay.get(day) || 0);
       }
     } else if (period === 'yearly') {
-      const monthNames = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
+      const monthNames = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
       const targetYear = parseKey(startKey).year;
       const endMonth = parseKey(endKey).month;
       const currentByMonth = Array.from({ length: 12 }, () => 0);
@@ -138,179 +131,85 @@ export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({
     return { labels, current, previous };
   }, [chartData, period]);
 
+  const { labels, current, previous } = chartDataWithLabels;
+  const summary = `${names.current} ${formatCount(sum(current))} ta, ${names.previous.toLowerCase()} shu kungacha ${formatCount(sum(previous))} ta`;
+
   return (
-    <div className="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[420px] transition-all duration-300 overflow-hidden group">
-      
-
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 shrink-0 relative z-10">
-        <div className="flex flex-col">
-          <h2 className="text-xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">{PERIOD_TITLES[period]}</h2>
-          <p className="text-[11px] font-black tracking-widest text-gray-400 dark:text-gray-500 uppercase mt-1">Yangi kelgan vazifalar dinamikasi</p>
-        </div>
-        <div className="flex gap-1.5 sm:gap-2 bg-gray-100/50 dark:bg-gray-800/50 p-1 rounded-xl backdrop-blur-md border border-gray-200/50 dark:border-gray-700/50">
-          <button
-            onClick={() => setPeriod('weekly')}
-            className={`px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all duration-300 ${period === 'weekly'
-              ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm ring-1 ring-gray-200/50 dark:ring-gray-600/50'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-700/50'
-              }`}
-          >
-            Haftalik
-          </button>
-          <button
-            onClick={() => setPeriod('monthly')}
-            className={`px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all duration-300 ${period === 'monthly'
-              ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm ring-1 ring-gray-200/50 dark:ring-gray-600/50'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-700/50'
-              }`}
-          >
-            Oylik
-          </button>
-          <button
-            onClick={() => setPeriod('yearly')}
-            className={`px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all duration-300 ${period === 'yearly'
-              ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm ring-1 ring-gray-200/50 dark:ring-gray-600/50'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-gray-700/50'
-              }`}
-          >
-            Yillik
-          </button>
-        </div>
-      </div>
-
-      {/* Charts.js Line Chart */}
-      {chartDataWithLabels.labels.length > 0 ? (
-        <div className="flex-1 w-full min-h-0 relative z-10">
-          <Line
-            data={{
-              labels: chartDataWithLabels.labels,
-              datasets: [
-                {
-                  label: 'Joriy davr',
-                  data: chartDataWithLabels.current,
-                  borderColor: 'rgb(99, 102, 241)',
-                  backgroundColor: (context: ScriptableContext<'line'>) => {
-                    const chart = context.chart;
-                    const { ctx, chartArea } = chart;
-                    if (!chartArea) return 'rgba(99, 102, 241, 0.1)';
-                    const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                    gradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
-                    gradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
-                    return gradient;
-                  },
-                  borderWidth: 3,
-                  fill: true,
-                  tension: 0.4,
-                  pointRadius: 4,
-                  pointHoverRadius: 6,
-                  pointBackgroundColor: 'rgb(99, 102, 241)',
-                  pointBorderColor: '#fff',
-                  pointBorderWidth: 2,
-                  pointHoverBackgroundColor: 'rgb(79, 70, 229)',
-                  pointHoverBorderColor: '#fff',
-                  yAxisID: 'y',
-                },
-                {
-                  label: 'O‘tgan davr',
-                  hidden: true,
-                  data: chartDataWithLabels.previous,
-                  borderColor: 'rgb(148, 163, 184)',
-                  backgroundColor: 'rgba(148, 163, 184, 0.1)',
-                  borderWidth: 2,
-                  borderDash: [5, 5],
-                  fill: false,
-                  tension: 0.35,
-                  pointRadius: 3,
-                  pointHoverRadius: 5,
-                  pointBackgroundColor: 'rgb(148, 163, 184)',
-                  pointBorderColor: '#fff',
-                  pointBorderWidth: 1,
-                  yAxisID: 'y',
-                },
-              ],
-            }}
-            options={{
-              responsive: true,
-              maintainAspectRatio: false,
-              interaction: {
-                mode: 'index' as const,
-                intersect: false,
-              },
-              plugins: {
-                // Profile.tsx datalabels'ni global yoqadi — aks holda har nuqtada raqam chiqadi
-                datalabels: { display: false },
-                legend: {
-                  display: true,
-                  position: 'top' as const,
-                  labels: {
-                    font: { family: 'inherit', size: 12, weight: 'bold' },
-                    usePointStyle: true,
-                    boxWidth: 8,
-                    padding: 20,
-                  }
-                },
-                tooltip: {
-                  mode: 'index' as const,
-                  intersect: false,
-                  backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                  padding: 12,
-                  cornerRadius: 12,
-                  titleFont: {
-                    size: 14,
-                    family: 'inherit',
-                    weight: 'bold' as const,
-                  },
-                  bodyFont: {
-                    size: 13,
-                    family: 'inherit',
-                  },
-                  borderColor: 'rgba(255,255,255,0.1)',
-                  borderWidth: 1,
-                },
-              },
-              scales: {
-                y: {
-                  type: 'linear' as const,
-                  display: true,
-                  position: 'left' as const,
-                  beginAtZero: true,
-                  border: { display: false },
-                  ticks: {
-                    stepSize: 1,
-                    precision: 0,
-                    display: true,
-                    font: { family: 'inherit', size: 11, weight: 'bold' },
-                    color: '#9ca3af',
-                    padding: 10,
-                  },
-                  grid: {
-                    color: 'rgba(0, 0, 0, 0.04)',
-                    drawTicks: false,
-                  },
-                },
-                x: {
-                  border: { display: false },
-                  grid: {
-                    display: false,
-                    drawTicks: false,
-                  },
-                  ticks: {
-                    maxRotation: period === 'yearly' ? 0 : 45,
-                    minRotation: period === 'yearly' ? 0 : 45,
-                    font: { family: 'inherit', size: 11, weight: 'bold' },
-                    color: '#9ca3af',
-                    padding: 10,
-                  },
-                },
-              },
-            }}
-          />
-        </div>
+    <DashboardCard
+      title="Yangi ishlar"
+      subtitle="Ish ochilgan kuni bo'yicha"
+      icon="solar:graph-up-bold-duotone"
+      action={<PeriodSwitch label="Grafik davri" value={period} onChange={setPeriod} labels={{ weekly: 'Hafta', monthly: 'Oy', yearly: 'Yil' }} />}
+    >
+      {error && !chartData ? (
+        <CardError onRetry={onRetry} />
+      ) : !chartData ? (
+        <CardLoading className="min-h-[280px]" />
       ) : (
-        <div className="w-full flex-1 flex flex-col items-center justify-center text-gray-400">
-          <p className="font-bold text-sm">Ma'lumotlar yo'q</p>
-        </div>
+        <>
+          <p className="m-0 text-sm text-gray-600 dark:text-gray-300">{summary}</p>
+          <div className="relative min-h-[280px] w-full flex-1">
+            <div className="absolute inset-0">
+              <Line
+                aria-label={`Yangi ishlar. ${summary}`}
+                data={{
+                  labels,
+                  datasets: [
+                    {
+                      label: names.current,
+                      data: current,
+                      borderColor: '#3b82f6',
+                      backgroundColor: areaFill,
+                      borderWidth: 3,
+                      fill: true,
+                      tension: 0.3,
+                      pointRadius: labels.length > 14 ? 2 : 4,
+                      pointHoverRadius: 6,
+                      pointBackgroundColor: '#3b82f6',
+                    },
+                    {
+                      label: names.previous,
+                      data: previous,
+                      borderColor: theme.axis,
+                      backgroundColor: 'transparent',
+                      borderWidth: 2,
+                      borderDash: [5, 5],
+                      tension: 0.3,
+                      pointRadius: 0,
+                      pointHoverRadius: 4,
+                      pointBackgroundColor: theme.axis,
+                    },
+                  ],
+                }}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  interaction: { mode: 'index', intersect: false },
+                  plugins: {
+                    // Profile.tsx datalabels'ni global yoqadi — aks holda har nuqtada raqam chiqadi
+                    datalabels: { display: false },
+                    legend: { position: 'top', align: 'start', labels: { color: theme.legend, font: LABEL_FONT, usePointStyle: true, pointStyle: 'line', boxWidth: 24, padding: 16 } },
+                    tooltip: { ...TOOLTIP_STYLE, mode: 'index', intersect: false },
+                  },
+                  scales: {
+                    y: {
+                      beginAtZero: true,
+                      border: { display: false },
+                      grid: { color: theme.grid, drawTicks: false },
+                      ticks: { precision: 0, maxTicksLimit: 7, font: LABEL_FONT, color: theme.axis, padding: 8 },
+                    },
+                    x: {
+                      border: { display: false },
+                      grid: { display: false },
+                      ticks: { maxRotation: 0, autoSkipPadding: 12, font: LABEL_FONT, color: theme.axis, padding: 8 },
+                    },
+                  },
+                }}
+              />
+            </div>
+          </div>
+        </>
       )}
-    </div>
+    </DashboardCard>
   );
 };

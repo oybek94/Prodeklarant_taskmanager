@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsMobile } from '../utils/useIsMobile';
 import DashboardNotes from '../components/dashboard/DashboardNotes';
@@ -18,7 +18,7 @@ import { DashboardYearlyGoal } from '../components/dashboard/DashboardYearlyGoal
 import { DashboardProcessTimes } from '../components/dashboard/DashboardProcessTimes';
 import { DashboardTopClients } from '../components/dashboard/DashboardTopClients';
 import { DashboardActiveTasks } from '../components/dashboard/DashboardActiveTasks';
-import { DashboardUnfinishedTasks } from '../components/dashboard/DashboardUnfinishedTasks';
+import { DashboardUnfinishedTasks, type UnfinishedFilter } from '../components/dashboard/DashboardUnfinishedTasks';
 import type { UserMedal } from '../types/medals';
 
 const Dashboard = () => {
@@ -34,25 +34,36 @@ const Dashboard = () => {
 
   const unfinished = useUnfinishedTasks();
 
+  const [taskFilter, setTaskFilter] = useState<UnfinishedFilter>('all');
+  const tasksRef = useRef<HTMLDivElement>(null);
+  const showTasks = useCallback((filter: UnfinishedFilter) => {
+    setTaskFilter(filter);
+    const list = tasksRef.current?.querySelector<HTMLElement>('section');
+    // Fokus ham o'tadi: klaviatura va ekran o'quvchi ro'yxatdan davom etadi
+    list?.focus({ preventScroll: true });
+    list?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, []);
+
   const {
     stats,
     statsError,
+    reloadStats,
     chartData,
-    loading,
+    chartError,
+    reloadChart,
     premiumStats,
+    premiumError,
+    reloadPremium,
     completedSummary,
-    loadingCompletedSummary,
+    summaryError,
+    reloadSummary,
     allMedals,
     unratedErrors,
     loadUnratedErrors,
     pendingDeleteErrors,
     loadPendingDeleteErrors
   } = useDashboardStats(period);
-
-  const handleRateSuccess = useCallback(() => { 
-    loadUnratedErrors(); 
-    setShowUnratedModal(false); 
-  }, [loadUnratedErrors]);
+  const premium = { premiumStats, error: premiumError, onRetry: reloadPremium };
 
   const medalsByUserId = useMemo(() => {
     const map = new Map<number, UserMedal[]>();
@@ -64,85 +75,82 @@ const Dashboard = () => {
     return map;
   }, [allMedals]);
 
+  const unfinishedTasks = (
+    <div ref={tasksRef} className="min-w-0 scroll-mt-4">
+      <DashboardUnfinishedTasks unfinished={unfinished} filter={taskFilter} onFilterChange={setTaskFilter} pageSize={isMobile ? 5 : 9} />
+    </div>
+  );
+
+  // Ustunlar soni oynaga emas, sahifaga qolgan joyga qarab tanlanadi (@container): yon menyu ochiq
+  // noutbukda uchta karta yonma-yon sig'masdi
   return (
-    <div className={`min-h-screen bg-slate-50/90 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-indigo-50/50 via-slate-50/80 to-white dark:bg-none dark:bg-gray-950 pb-12 pt-4 px-2 sm:px-6 lg:px-8 overflow-x-hidden ${isMobile ? 'pb-32' : ''}`}>
-      <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="relative z-30">
-            <DashboardHeader
-              user={user}
-              unratedErrors={unratedErrors}
-              pendingDeleteErrors={pendingDeleteErrors}
-              loadPendingDeleteErrors={loadPendingDeleteErrors}
-              setShowUnratedModal={setShowUnratedModal}
-              unfinished={unfinished}
-              todayCount={completedSummary?.today.count ?? null}
-            />
-          </div>
-          <div>
+    <div className="px-2 pb-8 pt-4 sm:px-6 lg:px-8">
+      <div className="@container mx-auto max-w-[1600px]">
+        <div className="flex flex-col gap-4 sm:gap-6">
+          <div className="grid gap-4 sm:gap-6 @min-[680px]:grid-cols-2 @min-[1240px]:grid-cols-3">
+            <div className="min-w-0 @min-[680px]:col-span-2 @min-[1240px]:col-span-1">
+              <DashboardHeader
+                user={user}
+                unratedErrors={unratedErrors}
+                pendingDeleteErrors={pendingDeleteErrors}
+                loadPendingDeleteErrors={loadPendingDeleteErrors}
+                setShowUnratedModal={setShowUnratedModal}
+                unfinished={unfinished}
+                todayCount={completedSummary?.today.count ?? null}
+                onShowTasks={showTasks}
+              />
+            </div>
+            {/* Telefonda shoshilinch ishlar uchta blokdan keyin emas, darrov salomlashuvdan keyin */}
+            {isMobile && unfinishedTasks}
             <DashboardFumigation />
-          </div>
-          <div>
             <DashboardNotes />
           </div>
-        </div>
 
-        <DashboardUnfinishedTasks unfinished={unfinished} />
+          {!isMobile && unfinishedTasks}
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
-          <DashboardSummaryCards
-            completedSummary={completedSummary}
-            loadingCompletedSummary={loadingCompletedSummary}
-          />
-          <DashboardActivityHeatmap premiumStats={premiumStats} />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-6">
-          <div className="lg:col-span-2">
-            <DashboardMainChart
-              chartData={chartData}
-              period={period}
-              setPeriod={setPeriod}
-            />
+          <div className="grid gap-4 sm:gap-6 @min-[900px]:grid-cols-2">
+            <DashboardSummaryCards completedSummary={completedSummary} error={summaryError} onRetry={reloadSummary} />
+            <DashboardActivityHeatmap {...premium} />
           </div>
-          <div className="lg:col-span-1">
-            <DashboardBranchChart
+
+          <div className="grid gap-4 sm:gap-6 @min-[900px]:grid-cols-3">
+            <div className="min-w-0 @min-[900px]:col-span-2">
+              <DashboardMainChart chartData={chartData} error={chartError} onRetry={reloadChart} period={period} setPeriod={setPeriod} />
+            </div>
+            <DashboardBranchChart stats={stats} error={statsError} onRetry={reloadStats} />
+          </div>
+
+          <div className="grid gap-4 sm:gap-6 @min-[680px]:grid-cols-2 @min-[1240px]:grid-cols-3">
+            <DashboardYearlyGoal
               stats={stats}
-              loading={loading}
-              statsError={statsError}
+              completedSummary={completedSummary}
+              error={statsError || summaryError}
+              onRetry={() => { if (statsError) reloadStats(); if (summaryError) reloadSummary(); }}
             />
+            <DashboardLeaderboard
+              stats={stats}
+              error={statsError}
+              onRetry={reloadStats}
+              rankingPeriod={rankingPeriod}
+              setRankingPeriod={setRankingPeriod}
+              medalsByUserId={medalsByUserId}
+            />
+            <DashboardProcessTimes {...premium} />
+            <DashboardTopClients {...premium} />
+            <div className="min-w-0 @min-[680px]:col-span-2">
+              <DashboardActiveTasks {...premium} />
+            </div>
           </div>
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-6">
-          <DashboardYearlyGoal
-            stats={stats}
-            completedSummary={completedSummary}
-            loadingCompletedSummary={loadingCompletedSummary}
-          />
-          <DashboardLeaderboard
-            stats={stats}
-            loading={loading}
-            rankingPeriod={rankingPeriod}
-            setRankingPeriod={setRankingPeriod}
-            medalsByUserId={medalsByUserId}
-          />
-          <DashboardProcessTimes premiumStats={premiumStats} />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-6">
-          <DashboardTopClients premiumStats={premiumStats} />
-          <DashboardActiveTasks premiumStats={premiumStats} />
-        </div>
-
-        <UnratedErrorsModal
-          show={showUnratedModal}
-          onClose={handleCloseUnratedModal}
-          errors={unratedErrors}
-          onRateSuccess={handleRateSuccess}
-        />
-
       </div>
+
+      {/* @container tashqarisida: aks holda oyna butun ekranga emas, sahifa ustuniga nisbatan joylashardi */}
+      <UnratedErrorsModal
+        show={showUnratedModal}
+        onClose={handleCloseUnratedModal}
+        errors={unratedErrors}
+        onRateSuccess={loadUnratedErrors}
+      />
     </div>
   );
 };

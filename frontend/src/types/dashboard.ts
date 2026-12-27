@@ -41,7 +41,11 @@ export interface DashboardTaskError {
 }
 
 export interface CompletedSummaryItem {
+  /** Invoys sanasi shu davrga tushadigan invoyslar */
   count: number;
+  /** O'tgan davrning xuddi shu kunigacha */
+  previousCount: number;
+  /** null — solishtirib bo'lmaydi (davr bugun boshlangan yoki o'tgan davrda nol) */
   deltaPercent: number | null;
   series: { labels: string[]; data: number[] };
 }

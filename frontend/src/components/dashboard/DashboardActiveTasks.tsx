@@ -1,113 +1,80 @@
 import React from 'react';
-import { Icon } from '@iconify/react';
 import { Bar } from 'react-chartjs-2';
 import { useTheme } from '../../contexts/ThemeContext';
 import type { PremiumStats } from '../../types/dashboard';
-import { ChartDataLabels, TOOLTIP_STYLE } from './chartSetup';
-
-const STAGE_COLORS = ['#3b82f6', '#ec4899', '#f59e0b', '#10b981', '#8b5cf6', '#06b6d4', '#f43f5e', '#84cc16', '#d946ef', '#14b8a6'];
+import { CardEmpty, CardError, CardLoading, DashboardCard } from './DashboardCard';
+import { ChartDataLabels, LABEL_FONT, OTHER_COLOR, STAGE_COLORS, TOOLTIP_STYLE, chartTheme, readableOn } from './chartSetup';
 
 interface DashboardActiveTasksProps {
   premiumStats: PremiumStats | null;
+  error: boolean;
+  onRetry: () => void;
 }
 
-export const DashboardActiveTasks: React.FC<DashboardActiveTasksProps> = ({ premiumStats }) => {
-  // Kontekstdan — mavzu almashtirilganda diagramma ranglari ham yangilanadi
-  const isDark = useTheme().theme === 'dark';
+/**
+ * Server har xodimning eng ko'p 3 bosqichini va jamini beradi. Farqi "Boshqa bosqichlar" bo'lib
+ * qo'shiladi — ustun uzunligi xodimning haqiqiy jamiga teng bo'lsin.
+ */
+const buildDatasets = (workers: PremiumStats['activeTasks'], border: string) => {
+  const names = [...new Set(workers.flatMap((w) => w.stages.map((s) => s.name)))];
+  const rest = workers.map((w) => Math.max(0, w.total - w.stages.reduce((sum, s) => sum + s.count, 0)));
+  const style = { borderColor: border, borderWidth: 1.5, borderRadius: 4, barPercentage: 0.75 };
+  return [
+    ...names.map((name, index) => ({
+      label: name,
+      data: workers.map((w) => w.stages.find((s) => s.name === name)?.count ?? 0),
+      backgroundColor: STAGE_COLORS[index % STAGE_COLORS.length],
+      ...style,
+    })),
+    ...(rest.some((n) => n > 0) ? [{ label: 'Boshqa bosqichlar', data: rest, backgroundColor: OTHER_COLOR, ...style }] : []),
+  ];
+};
+
+export const DashboardActiveTasks: React.FC<DashboardActiveTasksProps> = ({ premiumStats, error, onRetry }) => {
+  const theme = chartTheme(useTheme().theme === 'dark');
+  const workers = premiumStats?.activeTasks ?? [];
+
   return (
-    <div className="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[540px] overflow-hidden group">
-
-      <div className="flex items-center gap-4 mb-4 relative z-10 shrink-0">
-        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center bg-fuchsia-50 dark:bg-fuchsia-900/30 shrink-0">
-          <Icon icon="solar:pulse-bold-duotone" className="w-5 h-5 sm:w-6 sm:h-6 text-fuchsia-600 dark:text-fuchsia-400" />
-        </div>
-        <div>
-          <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">Kim qaysi ishni ko'proq bajaryapti</h2>
-          <p className="text-[11px] uppercase tracking-widest text-gray-500 dark:text-gray-400 font-bold mt-1">Bajarilgan bosqichlar · so'nggi 30 kun</p>
-        </div>
-      </div>
-
-      {!premiumStats ? (
-        <div className="flex-1 flex items-center justify-center py-12 relative z-10">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-fuchsia-500"></div>
-        </div>
-      ) : (() => {
-        const activeTasks = premiumStats.activeTasks || [];
-        if (activeTasks.length === 0) {
-          return (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-12 text-gray-400 dark:text-gray-500 relative z-10">
-              <Icon icon="solar:pulse-bold-duotone" className="w-10 h-10 mx-auto mb-3 opacity-30" />
-              <p className="font-bold text-sm">So'nggi 30 kunda bajarilgan bosqich yo'q</p>
-            </div>
-          );
-        }
-
-
-        // Extract all unique stage names across top 3 of every worker
-        const allUniqueStages = Array.from(new Set(activeTasks.flatMap((w) => w.stages?.map((s) => s.name) || [])));
-
-        const datasets = allUniqueStages.map((stageName, idx) => ({
-          label: stageName,
-          data: activeTasks.map((w) => w.stages?.find((s) => s.name === stageName)?.count ?? 0),
-          backgroundColor: STAGE_COLORS[idx % STAGE_COLORS.length],
-          borderColor: isDark ? '#1f2937' : '#ffffff',
-          borderWidth: 1.5,
-          borderRadius: 4,
-          barPercentage: 0.7,
-        }));
-
-        const categories = activeTasks.map((w) => w.name);
-        const axisColor = isDark ? '#9ca3af' : '#4b5563';
-
-        return (
-          <div className="relative z-10 flex flex-col flex-1 mt-2 w-full">
-            <div className="relative w-full h-[400px]">
-              <Bar
-                plugins={[ChartDataLabels]}
-                data={{ labels: categories, datasets }}
-                options={{
-                  indexAxis: 'y',
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  scales: {
-                    x: {
-                      stacked: true,
-                      beginAtZero: true,
-                      border: { display: false },
-                      grid: { color: isDark ? '#374151' : '#f3f4f6' },
-                      ticks: { color: axisColor, font: { family: 'inherit', size: 11, weight: 600 }, precision: 0 },
-                    },
-                    y: {
-                      stacked: true,
-                      border: { display: false },
-                      grid: { display: false },
-                      ticks: { color: axisColor, font: { family: 'inherit', size: 12, weight: 700 } },
+    <DashboardCard title="Kim qaysi ishni ko'proq bajaryapti" subtitle="Bajarilgan bosqichlar soni · so'nggi 30 kun" icon="solar:users-group-rounded-bold-duotone">
+      {error && !premiumStats ? (
+        <CardError onRetry={onRetry} />
+      ) : !premiumStats ? (
+        <CardLoading />
+      ) : workers.length === 0 ? (
+        <CardEmpty icon="solar:users-group-rounded-bold-duotone">So'nggi 30 kunda bajarilgan bosqich yo'q</CardEmpty>
+      ) : (
+        <div className="relative min-h-[380px] w-full flex-1">
+          <div className="absolute inset-0">
+            <Bar
+              aria-label={`Bajarilgan bosqichlar: ${workers.map((w) => `${w.name} ${w.total} ta`).join(', ')}`}
+              plugins={[ChartDataLabels]}
+              data={{ labels: workers.map((w) => `${w.name} · ${w.total}`), datasets: buildDatasets(workers, theme.surface) }}
+              options={{
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                  x: { stacked: true, beginAtZero: true, border: { display: false }, grid: { color: theme.grid }, ticks: { color: theme.axis, font: LABEL_FONT, precision: 0 } },
+                  y: { stacked: true, border: { display: false }, grid: { display: false }, ticks: { color: theme.axis, font: LABEL_FONT } },
+                },
+                plugins: {
+                  legend: { position: 'bottom', labels: { color: theme.legend, font: LABEL_FONT, usePointStyle: true, boxWidth: 8, padding: 12 } },
+                  datalabels: {
+                    color: (ctx) => readableOn(ctx.dataset.backgroundColor as string),
+                    font: { family: 'inherit', size: 11, weight: 700 },
+                    // Bo'lak juda qisqa bo'lsa raqam qo'shnisining ustiga chiqardi
+                    display: (ctx) => {
+                      const longest = Math.max(...workers.map((w) => w.total));
+                      return Number(ctx.dataset.data[ctx.dataIndex]) / longest >= 0.05;
                     },
                   },
-                  plugins: {
-                    legend: {
-                      position: 'bottom',
-                      labels: {
-                        color: isDark ? '#d1d5db' : '#374151',
-                        font: { family: 'inherit', size: 11, weight: 600 },
-                        usePointStyle: true,
-                        boxWidth: 8,
-                        padding: 12,
-                      },
-                    },
-                    datalabels: {
-                      color: '#fff',
-                      font: { family: 'inherit', size: 11, weight: 800 },
-                      display: (ctx) => (Number(ctx.dataset.data[ctx.dataIndex]) || 0) > 0,
-                    },
-                    tooltip: { ...TOOLTIP_STYLE, mode: 'index', intersect: false },
-                  },
-                }}
-              />
-            </div>
+                  tooltip: { ...TOOLTIP_STYLE, mode: 'index', intersect: false, filter: (item) => Number(item.raw) > 0 },
+                },
+              }}
+            />
           </div>
-        );
-      })()}
-    </div>
+        </div>
+      )}
+    </DashboardCard>
   );
 };

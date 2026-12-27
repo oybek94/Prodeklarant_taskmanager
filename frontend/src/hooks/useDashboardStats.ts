@@ -8,11 +8,6 @@ import type { UserMedal } from '../types/medals';
 /** Socket hodisalari ketma-ket kelganda (bitta amal bir nechta event chiqaradi) bitta yangilash */
 const SOCKET_REFRESH_DEBOUNCE_MS = 1500;
 
-const EMPTY_STATS: DashboardStats = {
-  workerCompletionRanking: { weekly: [], monthly: [], yearly: [] },
-  tasksByBranch: [],
-};
-
 const isAbort = (error: unknown) => {
   const name = (error as { name?: string } | null)?.name;
   return name === 'CanceledError' || name === 'AbortError';
@@ -24,13 +19,16 @@ export const useDashboardStats = (period: 'weekly' | 'monthly' | 'yearly') => {
   const isAdmin = user?.role === 'ADMIN';
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [statsError, setStatsError] = useState<string | null>(null);
+  // Xato belgisi faqat ko'rsatadigan ma'lumot yo'q bo'lsa qo'yiladi: fondagi yangilash o'tmasa,
+  // ekranda oldingi raqamlar qoladi
+  const [statsError, setStatsError] = useState(false);
   const [chartData, setChartData] = useState<ChartData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [chartError, setChartError] = useState(false);
 
   const [premiumStats, setPremiumStats] = useState<PremiumStats | null>(null);
+  const [premiumError, setPremiumError] = useState(false);
   const [completedSummary, setCompletedSummary] = useState<CompletedSummary | null>(null);
-  const [loadingCompletedSummary, setLoadingCompletedSummary] = useState(true);
+  const [summaryError, setSummaryError] = useState(false);
 
   const [allMedals, setAllMedals] = useState<UserMedal[]>([]);
   const [unratedErrors, setUnratedErrors] = useState<DashboardTaskError[]>([]);
@@ -71,68 +69,60 @@ export const useDashboardStats = (period: 'weekly' | 'monthly' | 'yearly') => {
     }
   }, []);
 
-  /** silent=true — fondagi yangilash: spinner ko'rsatilmaydi, eski ma'lumot turadi */
+  /** silent=true — fondagi yangilash: o'tmasa, ekrandagi ma'lumot turaveradi */
   const loadCompletedSummary = useCallback(async (silent = false) => {
+    if (!silent) setSummaryError(false);
     try {
-      if (!silent) setLoadingCompletedSummary(true);
       const response = await apiClient.get('/dashboard/completed-summary');
       setCompletedSummary(response.data);
+      setSummaryError(false);
     } catch (error) {
       console.error('Error loading completed summary:', error);
-      if (!silent) setCompletedSummary(null);
-    } finally {
-      setLoadingCompletedSummary(false);
+      if (!silent) setSummaryError(true);
     }
   }, []);
 
   const loadStats = useCallback(async (silent = false, signal?: AbortSignal) => {
+    if (!silent) setStatsError(false);
     try {
-      if (!silent) setLoading(true);
-      setStatsError(null);
-      const [response, premiumResponse] = await Promise.all([
-        apiClient.get('/dashboard/stats', { signal }),
-        apiClient.get('/dashboard/premium-stats', { signal }).catch((error: unknown) => {
-          if (isAbort(error)) throw error;
-          return null;
-        }),
-      ]);
-
-      if (premiumResponse?.data) {
-        setPremiumStats(premiumResponse.data);
-      }
-      if (response.status >= 400 || response.data?.error) {
-        setStatsError(response.data?.error || `Dashboard statistikasi yuklanmadi (status: ${response.status})`);
-        setStats(EMPTY_STATS);
-        return;
-      }
-
+      const response = await apiClient.get('/dashboard/stats', { signal });
       setStats({
         ...response.data,
         tasksByBranch: Array.isArray(response.data?.tasksByBranch) ? response.data.tasksByBranch : [],
       });
+      setStatsError(false);
     } catch (error: unknown) {
       if (isAbort(error)) return;
       console.error('Error loading stats:', error);
-      const err = error as { response?: { data?: { details?: string; error?: string } }; message?: string };
-      setStatsError(
-        err?.response?.data?.details ||
-        err?.response?.data?.error ||
-        err?.message ||
-        'Dashboard statistikasi yuklanmadi'
-      );
-      if (!silent) setStats(EMPTY_STATS);
-    } finally {
-      setLoading(false);
+      if (!silent) setStatsError(true);
     }
   }, []);
 
-  const loadChartData = useCallback(async (chartPeriod: typeof period, signal?: AbortSignal) => {
+  const loadPremiumStats = useCallback(async (silent = false, signal?: AbortSignal) => {
+    if (!silent) setPremiumError(false);
+    try {
+      const response = await apiClient.get('/dashboard/premium-stats', { signal });
+      setPremiumStats(response.data);
+      setPremiumError(false);
+    } catch (error: unknown) {
+      if (isAbort(error)) return;
+      console.error('Error loading premium stats:', error);
+      if (!silent) setPremiumError(true);
+    }
+  }, []);
+
+  const loadChartData = useCallback(async (chartPeriod: typeof period, silent = false, signal?: AbortSignal) => {
+    if (!silent) setChartError(false);
     try {
       const response = await apiClient.get('/dashboard/charts', { params: { period: chartPeriod }, signal });
+      // Fondagi yangilash davr almashgandan keyin javob bersa, yangi davr raqamlarini bosib ketmasin
+      if (chartPeriod !== periodRef.current) return;
       setChartData(response.data);
+      setChartError(false);
     } catch (error: unknown) {
       if (isAbort(error)) return;
       console.error('Error loading chart data:', error);
+      if (!silent) setChartError(true);
     }
   }, []);
 
@@ -140,15 +130,16 @@ export const useDashboardStats = (period: 'weekly' | 'monthly' | 'yearly') => {
   useEffect(() => {
     const controller = new AbortController();
     loadStats(false, controller.signal);
+    loadPremiumStats(false, controller.signal);
     loadCompletedSummary();
     loadMedals();
     return () => controller.abort();
-  }, [loadStats, loadCompletedSummary, loadMedals]);
+  }, [loadStats, loadPremiumStats, loadCompletedSummary, loadMedals]);
 
   // Grafik — davr o'zgarganda faqat u qayta yuklanadi
   useEffect(() => {
     const controller = new AbortController();
-    loadChartData(period, controller.signal);
+    loadChartData(period, false, controller.signal);
     return () => controller.abort();
   }, [period, loadChartData]);
 
@@ -166,7 +157,8 @@ export const useDashboardStats = (period: 'weekly' | 'monthly' | 'yearly') => {
       timer = setTimeout(() => {
         timer = null;
         loadStats(true);
-        loadChartData(periodRef.current);
+        loadPremiumStats(true);
+        loadChartData(periodRef.current, true);
         loadCompletedSummary(true);
       }, SOCKET_REFRESH_DEBOUNCE_MS);
     };
@@ -178,7 +170,7 @@ export const useDashboardStats = (period: 'weekly' | 'monthly' | 'yearly') => {
       if (timer) clearTimeout(timer);
       events.forEach((event) => socket.off(event, triggerUpdate));
     };
-  }, [socket, loadStats, loadChartData, loadCompletedSummary]);
+  }, [socket, loadStats, loadPremiumStats, loadChartData, loadCompletedSummary]);
 
   useEffect(() => {
     if (!socket || !isAdmin) return;
@@ -195,11 +187,17 @@ export const useDashboardStats = (period: 'weekly' | 'monthly' | 'yearly') => {
   return {
     stats,
     statsError,
-    chartData,
-    loading,
+    reloadStats: () => { void loadStats(); },
+    // Davr almashganda eski davr raqamlari yangi davr nomi bilan chizilmasin
+    chartData: chartData?.period === period ? chartData : null,
+    chartError,
+    reloadChart: () => { void loadChartData(period); },
     premiumStats,
+    premiumError,
+    reloadPremium: () => { void loadPremiumStats(); },
     completedSummary,
-    loadingCompletedSummary,
+    summaryError,
+    reloadSummary: () => { void loadCompletedSummary(); },
     allMedals,
     unratedErrors,
     loadUnratedErrors,

@@ -91,6 +91,29 @@ it("eslatma paneli o'qiladi va ochiq oynalarning ustiga chiqmaydi", () => {
   expect(contrast(/background: (#[0-9a-f]{6})/i.exec(primary)![1], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
 });
 
+it("dashboard: faollik xaritasining qo'shni pog'onalari ajraladi, kechki salomlashuvdagi matn o'qiladi", () => {
+  const heat = [...css.matchAll(/--heat-\d: (#[0-9A-F]{6})/g)].map((m) => m[1]);
+  expect(heat).toHaveLength(10);
+  for (const scale of [heat.slice(0, 5), heat.slice(5)]) {
+    for (let i = 1; i < 5; i++) expect(contrast(scale[i], scale[i - 1]), `${scale[i - 1]} → ${scale[i]}`).toBeGreaterThanOrEqual(1.35);
+  }
+  const header = sources['../components/dashboard/DashboardHeader.tsx'];
+  const evening = header.slice(header.indexOf('  kech: {'), header.indexOf('  tun: {'));
+  const [, end] = /linear-gradient\([^#]*#[0-9A-F]{6} 0%, (#[0-9A-F]{6})/.exec(evening)!;
+  const sub = /sub: '(#[0-9A-F]{6})'/.exec(evening)![1];
+  // Plitka foni: 12% oq qatlam
+  const chip = '#' + [1, 3, 5].map((i) => Math.round(parseInt(end.slice(i, i + 2), 16) * 0.88 + 255 * 0.12).toString(16).padStart(2, '0')).join('');
+  expect(contrast(sub, chip)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('dashboard kartalari bitta ramkada: burchak va sarlavha har xil emas', () => {
+  const cards = Object.entries(sources).filter(([file]) => /\/components\/dashboard\/Dashboard(?!Card)/.test(file));
+  expect(cards.length).toBeGreaterThan(10);
+  expect(cards.filter(([, code]) => /rounded-\[(?:18|20|28)px\]|font-black[^"'`]*text-xl|h-\[540px\]|tracking-widest/.test(code)).map(([file]) => file)).toEqual([]);
+  const own = ['DashboardHeader', 'DashboardLeaderboard']; // ataylab o'z ko'rinishida: sahifaning ikki ajralib turadigan joyi
+  expect(cards.filter(([file, code]) => !own.some((name) => file.includes(name)) && !code.includes('<DashboardCard')).map(([file]) => file)).toEqual([]);
+});
+
 it('dasturda 11px dan mayda matn yo‘q', () => {
   const small = Object.entries(sources).filter(([file, text]) => !file.includes('/portal/') && /text-\[(?:\d|10)(?:\.\d+)?px\]/.test(text)).map(([file]) => file);
   expect(small).toEqual([]);

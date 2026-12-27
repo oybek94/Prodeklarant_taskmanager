@@ -4,6 +4,7 @@ import React from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
+import { ErrorRatingForm } from './ErrorRatingForm';
 import apiClient from '../../lib/api';
 import DateInput from '../DateInput';
 import { formatMoney } from './taskHelpers';
@@ -48,7 +49,6 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
   editingErrorId, setEditingErrorId, onClose, onSuccess, setSelectedTask,
 }) => {
   const [ratingErrorId, setRatingErrorId] = React.useState<number | null>(null);
-  const [ratingValue, setRatingValue] = React.useState<number>(10);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,21 +88,17 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
     }
   };
 
-  const handleRateError = async (errorId: number) => {
+  const handleRateError = async (errorId: number, rating: number) => {
     if (!selectedTask) return;
-    if (ratingValue < 0 || ratingValue > 10) {
-      toast.error("Baho 0 va 10 oralig'ida bo'lishi kerak");
-      return;
-    }
     try {
-      await apiClient.put(`/tasks/${selectedTask.id}/errors/${errorId}/rate`, { rating: ratingValue });
-      toast.success("Xato baholandi va xodim mukofotlandi!");
+      await apiClient.put(`/tasks/${selectedTask.id}/errors/${errorId}/rate`, { rating });
+      toast.success('Xato baholandi');
       setRatingErrorId(null);
       const response = await apiClient.get(`/tasks/${selectedTask.id}`);
       setSelectedTask(response.data);
       onSuccess?.();
     } catch (err: any) {
-      toast.error(apiErrorMessage(err, 'Baholashda xatolik yuz berdi'));
+      toast.error(apiErrorMessage(err, 'Baho saqlanmadi'));
     }
   };
 
@@ -149,14 +145,14 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
                     ) : user?.role === 'ADMIN' && error.workerId !== null ? (
                       <div className="mt-2 pt-2 border-t border-gray-200">
                         {ratingErrorId === error.id ? (
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[11px] text-gray-500 font-bold uppercase">Baho:</span>
-                            <input type="number" min="0" max="10" aria-label="Baho (0–10)" value={ratingValue} onChange={(e) => setRatingValue(Number(e.target.value))} className="w-14 px-2 py-1 text-xs border rounded focus:ring-1 focus:ring-yellow-400 focus:outline-none" />
-                            <button onClick={() => handleRateError(error.id)} className="px-2 py-1 bg-indigo-600 text-white text-xs rounded hover:bg-indigo-700 shadow-sm font-medium">Saqlash</button>
-                            <button onClick={() => setRatingErrorId(null)} className="text-gray-400 hover:text-gray-600 text-xs font-medium">Bekor</button>
-                          </div>
+                          <ErrorRatingForm
+                            finder={workers.find((w) => w.id === error.createdById)?.name}
+                            culprit={workerName}
+                            onSave={(rating) => handleRateError(error.id, rating)}
+                            onCancel={() => setRatingErrorId(null)}
+                          />
                         ) : (
-                          <button onClick={() => { setRatingErrorId(error.id); setRatingValue(10); }} className="text-[11px] text-yellow-600 hover:text-yellow-700 font-bold border border-yellow-400 bg-yellow-50 hover:bg-yellow-100 px-2 py-1 rounded transition flex items-center gap-1.5">
+                          <button type="button" onClick={() => setRatingErrorId(error.id)} className="text-[11px] text-yellow-600 hover:text-yellow-700 font-bold border border-yellow-400 bg-yellow-50 hover:bg-yellow-100 px-2 py-1 rounded transition flex items-center gap-1.5">
                             <Icon icon="solar:star-bold" className="inline h-3.5 w-3.5" /> Baholash (Bounty Hunter)
                           </button>
                         )}

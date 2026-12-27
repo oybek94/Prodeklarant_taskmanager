@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Icon } from '@iconify/react';
 import api from '../../lib/api';
 import { useSocket } from '../../contexts/SocketContext';
@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { confirmAction } from '../../lib/confirmAction';
+import { CardEmpty, CardError, CardLoading, DashboardCard } from './DashboardCard';
 
 interface User {
   id: number;
@@ -27,11 +28,12 @@ interface Note {
 
 const firstName = (name: string): string => name.split(' ')[0];
 
-/** Server rad etganda (masalan ruxsat yo'q) sababini foydalanuvchiga ko'rsatish uchun */
 const DashboardNotes: React.FC = () => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Qaysi ro'yxat ekranda (faol yoki arxiv): almashganda boshqasining yozuvlari ko'rinib turmasin
+  const [loadedList, setLoadedList] = useState<'active' | 'archive' | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [content, setContent] = useState('');
   const [assignedToId, setAssignedToId] = useState<string>('');
   const [xpReward, setXpReward] = useState<string>('');
@@ -45,15 +47,20 @@ const DashboardNotes: React.FC = () => {
   // Mukofot (XP, pul) bajargan xodimning hisobiga qo'shiladi — uni faqat admin belgilaydi
   const canSetReward = user?.role === 'ADMIN';
 
-  const fetchData = useCallback(async (silent = false) => {
+  // Ro'yxat ekranda turganda jim yangilanadi: aylanma chiqib, o'qiyotgan joyingiz yo'qolmasin
+  const lastRequest = useRef(0);
+  const fetchData = useCallback(async () => {
+    const request = ++lastRequest.current;
     try {
-      if (!silent) setLoading(true);
+      setLoadError(false);
       const notesRes = await api.get(showArchive ? '/dashboard-notes/archive' : '/dashboard-notes');
+      // Faol/arxiv tez almashtirilsa, kech kelgan eski javob yangisini bosib ketmasin
+      if (request !== lastRequest.current) return;
       setNotes(notesRes.data);
+      setLoadedList(showArchive ? 'archive' : 'active');
     } catch (error) {
       console.error('Failed to fetch dashboard notes:', error);
-    } finally {
-      if (!silent) setLoading(false);
+      if (request === lastRequest.current) setLoadError(true);
     }
   }, [showArchive]);
 
@@ -75,7 +82,7 @@ const DashboardNotes: React.FC = () => {
     fetchData();
 
     if (socket) {
-      const handleUpdate = () => fetchData(true);
+      const handleUpdate = () => fetchData();
       socket.on('dashboardNote:updated', handleUpdate);
 
       return () => {
@@ -153,6 +160,9 @@ const DashboardNotes: React.FC = () => {
     }
   };
 
+  // Server ham shunday tekshiradi (canModifyNote): ishlamaydigan tugma ko'rsatilmaydi
+  const canModify = (note: Note) => user?.role === 'ADMIN' || note.createdBy.id === user?.id;
+  const loaded = loadedList === (showArchive ? 'archive' : 'active');
   const activeCount = notes.filter(n => !n.isCompleted).length;
   const doneCount = notes.length - activeCount;
 
@@ -160,42 +170,33 @@ const DashboardNotes: React.FC = () => {
     'min-h-[36px] rounded-[10px] border px-2 text-xs font-semibold outline-none transition-colors';
 
   return (
-    <div className="rounded-[28px] bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 shadow-sm p-6 flex flex-col gap-4 h-full min-h-[456px]">
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 shrink-0 rounded-xl bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 flex items-center justify-center">
-          <Icon icon="solar:check-square-bold-duotone" className="w-[22px] h-[22px]" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-extrabold leading-tight tracking-tight text-gray-900 dark:text-white">
-            Qilinishi kerak bo'lgan ishlar
-          </h2>
-          <div className="mt-0.5 text-xs font-semibold text-slate-500 dark:text-gray-400">
-            {showArchive ? `Arxiv · ${notes.length} ta` : `${activeCount} ta faol · ${doneCount} ta bajarildi`}
-          </div>
-        </div>
+    <DashboardCard
+      title="Qilinishi kerak bo'lgan ishlar"
+      subtitle={loaded && (showArchive ? `Arxiv · ${notes.length} ta` : `${activeCount} ta faol · ${doneCount} ta bajarildi`)}
+      icon="solar:check-square-bold-duotone"
+      action={
         <button
+          type="button"
           onClick={() => setShowArchive(!showArchive)}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-bold text-slate-500 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-gray-800 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-gray-700"
         >
           <Icon icon={showArchive ? 'solar:inbox-bold-duotone' : 'solar:archive-bold-duotone'} className="w-4 h-4" />
           {showArchive ? 'Faollar' : 'Arxiv'}
         </button>
-      </div>
-
-      <ul className="flex flex-1 flex-col gap-2.5 overflow-y-auto custom-scrollbar max-h-[300px] pr-0.5">
-        {loading ? (
-          <li className="flex justify-center p-4">
-            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
-          </li>
-        ) : notes.length === 0 ? (
-          <li className="py-6 text-center text-sm text-slate-500 dark:text-gray-400">
-            {showArchive ? 'Arxiv bo\'sh' : 'Hozircha ishlar yo\'q 🎉'}
-          </li>
-        ) : (
-          notes.map(note => (
+      }
+    >
+      {loadError && !loaded ? (
+        <CardError onRetry={fetchData} />
+      ) : !loaded ? (
+        <CardLoading className="min-h-[120px]" />
+      ) : notes.length === 0 ? (
+        <CardEmpty icon="solar:check-square-bold-duotone">{showArchive ? "Arxiv bo'sh" : "Hozircha ishlar yo'q"}</CardEmpty>
+      ) : (
+      <ul className="m-0 flex flex-1 list-none flex-col gap-2.5 overflow-y-auto p-0 pr-0.5 custom-scrollbar sm:max-h-[300px]">
+        {notes.map(note => (
             <li
               key={note.id}
-              className={`group flex gap-3 rounded-2xl py-3 pl-3.5 pr-3 ${
+              className={`group flex gap-3 rounded-xl py-3 pl-3.5 pr-3 ${
                 note.isCompleted
                   ? 'border border-dashed border-slate-200 dark:border-gray-700'
                   : 'border border-slate-200 dark:border-gray-800 bg-slate-50 dark:bg-gray-800/60'
@@ -203,8 +204,9 @@ const DashboardNotes: React.FC = () => {
             >
               <button
                 onClick={() => toggleStatus(note.id, note.isCompleted)}
-                aria-label={note.isCompleted ? 'Bajarilmagan deb belgilash' : 'Bajarildi deb belgilash'}
-                className={`mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
+                type="button"
+                aria-label={`${note.isCompleted ? 'Bajarilmagan deb belgilash' : 'Bajarildi deb belgilash'}: ${note.content}`}
+                className={`relative mt-px flex h-6 w-6 before:absolute before:-inset-2.5 before:content-[''] shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
                   note.isCompleted
                     ? 'border-blue-700 bg-blue-700 text-white dark:border-blue-400 dark:bg-blue-400 dark:text-blue-950'
                     : 'border-slate-400 dark:border-gray-500 text-transparent hover:border-indigo-600'
@@ -221,20 +223,24 @@ const DashboardNotes: React.FC = () => {
                       type="text"
                       value={editingContent}
                       onChange={e => setEditingContent(e.target.value)}
-                      onKeyDown={e => e.key === 'Enter' && handleSaveEdit(note.id)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') handleSaveEdit(note.id);
+                        if (e.key === 'Escape') setEditingNoteId(null);
+                      }}
+                      aria-label="Vazifa matni"
                       className="w-full rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-gray-900 px-2 py-1 text-sm text-gray-800 dark:text-gray-100 outline-none"
                     />
-                    <button onClick={() => handleSaveEdit(note.id)} aria-label="Saqlash" className="text-blue-600 hover:text-blue-700">
+                    <button onClick={() => handleSaveEdit(note.id)} type="button" aria-label="Saqlash" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-indigo-600 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-500/15">
                       <Icon icon="solar:check-circle-bold-duotone" className="w-5 h-5" />
                     </button>
-                    <button onClick={() => setEditingNoteId(null)} aria-label="Bekor qilish" className="text-gray-400 hover:text-gray-600">
+                    <button onClick={() => setEditingNoteId(null)} type="button" aria-label="Bekor qilish" className="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700">
                       <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5" />
                     </button>
                   </div>
                 ) : (
-                  <div className="relative pr-12">
+                  <div className="flex items-start gap-1">
                     <p
-                      className={`break-words text-sm leading-snug ${
+                      className={`m-0 min-w-0 flex-1 break-words text-sm leading-snug ${
                         note.isCompleted
                           ? 'font-semibold text-slate-500 dark:text-gray-400 line-through'
                           : 'font-bold text-gray-900 dark:text-gray-100'
@@ -242,24 +248,26 @@ const DashboardNotes: React.FC = () => {
                     >
                       {note.content}
                     </p>
-                    <div className="absolute right-0 top-0 flex items-center gap-0.5 pl-2 can-hover:opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    {canModify(note) && <div className="-my-1.5 flex shrink-0 items-center can-hover:opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                       <button
                         onClick={() => { setEditingNoteId(note.id); setEditingContent(note.content); }}
-                        className="-my-1 rounded-md p-1.5 text-gray-400 hover:text-blue-600 transition-colors"
+                        type="button"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
                         title="O'zgartirish"
-                        aria-label="O'zgartirish"
+                        aria-label={`O'zgartirish: ${note.content}`}
                       >
-                        <Icon icon="solar:pen-bold-duotone" className="w-3.5 h-3.5" />
+                        <Icon icon="solar:pen-bold-duotone" className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDeleteNote(note.id)}
-                        className="-my-1 rounded-md p-1.5 text-gray-400 hover:text-red-600 transition-colors"
+                        type="button"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600"
                         title="O'chirish"
-                        aria-label="O'chirish"
+                        aria-label={`O'chirish: ${note.content}`}
                       >
-                        <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-3.5 h-3.5" />
+                        <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-4 h-4" />
                       </button>
-                    </div>
+                    </div>}
                   </div>
                 )}
 
@@ -277,14 +285,14 @@ const DashboardNotes: React.FC = () => {
                   )}
 
                   {note.xpReward && (
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 dark:bg-amber-400/15 px-2 py-0.5 font-extrabold text-amber-800 dark:text-amber-300">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 dark:bg-amber-400/15 px-2 py-0.5 font-bold text-amber-800 dark:text-amber-300">
                       <Icon icon="solar:star-bold-duotone" className="w-3 h-3" />
                       +{note.xpReward} XP
                     </span>
                   )}
 
                   {note.bountyReward && (
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 dark:bg-emerald-400/15 px-2 py-0.5 font-extrabold text-emerald-800 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 dark:bg-emerald-400/15 px-2 py-0.5 font-bold text-emerald-800 dark:text-emerald-300">
                       <Icon icon="solar:banknote-2-bold-duotone" className="w-3.5 h-3.5" />
                       {note.bountyReward.toLocaleString()} UZS
                     </span>
@@ -299,9 +307,9 @@ const DashboardNotes: React.FC = () => {
                 </div>
               </div>
             </li>
-          ))
-        )}
+        ))}
       </ul>
+      )}
 
       {!showArchive && (
         <form onSubmit={handleAddNote} className="flex flex-col gap-2 border-t border-slate-200 dark:border-gray-800 pt-3.5">
@@ -313,7 +321,7 @@ const DashboardNotes: React.FC = () => {
               placeholder="Yangi vazifa qo'shish..."
               aria-label="Yangi vazifa"
               required
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 px-3.5 text-sm font-semibold text-gray-900 dark:text-white outline-none transition-colors focus:border-indigo-600"
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 px-3.5 text-sm font-semibold text-gray-900 dark:text-white outline-none transition-colors"
             />
             <button
               type="submit"
@@ -350,7 +358,7 @@ const DashboardNotes: React.FC = () => {
                   placeholder="XP"
                   aria-label="XP mukofoti"
                   title="Vazifani bajargan xodimga beriladigan XP"
-                  className={`${smallFieldClass} w-14 shrink-0 border-amber-200 dark:border-amber-400/30 bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-200 placeholder:text-amber-700/60 dark:placeholder:text-amber-300/50 focus:border-amber-500`}
+                  className={`${smallFieldClass} w-14 shrink-0 border-amber-200 dark:border-amber-400/30 bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-200 placeholder:text-amber-800 dark:placeholder:text-amber-300`}
                 />
                 <input
                   type="number"
@@ -360,14 +368,14 @@ const DashboardNotes: React.FC = () => {
                   placeholder="UZS"
                   aria-label="Pul mukofoti, UZS"
                   title="Vazifani bajargan xodimga beriladigan pul mukofoti (UZS)"
-                  className={`${smallFieldClass} w-[72px] shrink-0 border-emerald-200 dark:border-emerald-400/30 bg-emerald-50 dark:bg-emerald-400/10 text-emerald-900 dark:text-emerald-200 placeholder:text-emerald-700/60 dark:placeholder:text-emerald-300/50 focus:border-emerald-500`}
+                  className={`${smallFieldClass} w-[72px] shrink-0 border-emerald-200 dark:border-emerald-400/30 bg-emerald-50 dark:bg-emerald-400/10 text-emerald-900 dark:text-emerald-200 placeholder:text-emerald-800 dark:placeholder:text-emerald-300`}
                 />
               </>
             )}
           </div>
         </form>
       )}
-    </div>
+    </DashboardCard>
   );
 };
 

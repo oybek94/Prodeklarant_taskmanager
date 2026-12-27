@@ -54,6 +54,22 @@
   --color-sky-700: #00598A;
 }
 
+/* Faollik xaritasi (Dashboard): qo'shni pog'onalar bir-biridan ko'z bilan ajraladi (kamida 1.4:1) */
+:root {
+  --heat-0: #ECECEC;
+  --heat-1: #86DCAE;
+  --heat-2: #2FB37C;
+  --heat-3: #0C7A52;
+  --heat-4: #053F2E;
+}
+.dark {
+  --heat-0: #2A2A2A;
+  --heat-1: #0B5A41;
+  --heat-2: #128A5F;
+  --heat-3: #2FC48D;
+  --heat-4: #A7F3D0;
+}
+
 /* Kunduzgi rejimda ham qora turadigan sirtlar (reyting, imtihon bloki, medal izohi) */
 .on-dark {
   --color-gray-400: #99A1AF;

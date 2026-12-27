@@ -118,6 +118,17 @@ describe('oynalarning o‘zi', () => {
     expect(current[0].textContent).toContain('Quva');
   });
 
+  it('xatoni baholash: baho bo‘sh, mukofot va jarima saqlashdan oldin yozib qo‘yilgan', async () => {
+    await render(h(Errors));
+    const rate = [...document.querySelectorAll('button')].find((b) => text(b)?.startsWith('Baholash'))!;
+    await act(async () => rate.click());
+    const input = document.querySelector<HTMLInputElement>('[role="dialog"] input[inputmode="numeric"]')!;
+    expect(input.value).toBe('');
+    expect(input.closest('form')!.querySelector<HTMLButtonElement>('[type="submit"]')!.disabled).toBe(true);
+    expect(input.closest('form')!.textContent).toMatch(/5.000 so'm/);
+    expect(input.closest('form')!.parentElement!.closest('form')).toBeNull();
+  });
+
   it('yangi maydon oynasi: kursor maydonda', async () => {
     await render(addField);
     expect(document.activeElement?.tagName).toBe('INPUT');

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AnimatePresence } from 'framer-motion';
+import toast from 'react-hot-toast';
 import type { RegionCode, ViewTab, Contract, CustomField, FssFilePrefix } from './types';
 import { AdditionalInfoModal } from './AdditionalInfoModal';
 import { FssRegionModal } from './FssRegionModal';
@@ -183,7 +184,7 @@ export const InvoiceModals: React.FC<InvoiceModalsProps> = ({
               setForm(nextForm);
               setShowFssRegionModal(false);
               setRegionSearch('');
-              await handleSubmit(undefined, nextForm, true);
+              if (await handleSubmit(undefined, nextForm, true)) toast.success('Tuman tanlandi, invoys saqlandi');
               if (fssAutoDownload) {
                 generateFssExcel({
                   internalCode: region.internalCode,

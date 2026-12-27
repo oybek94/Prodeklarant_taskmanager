@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import axios from 'axios';
 import apiClient from '../../../lib/api';
 import toast from 'react-hot-toast';
 import type { InvoiceItem, Task } from '../types';
-import { normalizeItem, toSaveItem, buildTaskTitle, sumItemTotals, checkItemsTare, getInvoiceDateError } from '../invoiceUtils';
+import { normalizeItem, toSaveItem, buildTaskTitle, sumItemTotals, checkItemsTare } from '../invoiceUtils';
+import { findInvoiceProblem, type InvoiceProblem } from '../invoiceErrors';
 import type { TareWarning } from '../invoiceUtils';
 import { normalizeText, deepNormalizeStrings } from '../../../utils/textNormalize';
 import type { PdfFontSizes } from '../pdf/pdfFontSizes';
@@ -44,6 +45,8 @@ interface UseInvoiceSaveParams {
   setShowAdditionalInfoModal: (show: boolean) => void;
   saving: boolean;
   setSaving: (s: boolean) => void;
+  /** Invoysda xato bor, saqlanmadi: xato katakni ko'rsatish kerak */
+  onInvalid: (problem: InvoiceProblem) => void;
   setMarkSnapshotAfterSave: (m: boolean) => void;
   navigate: (to: any, options?: any) => void;
   newInvoiceTaskForm?: { branchId: string; hasPsr: boolean; driverPhone?: string; comments?: string; contractNumber?: string } | null;
@@ -81,6 +84,7 @@ export function useInvoiceSave({
   setShowAdditionalInfoModal,
   saving: _saving,
   setSaving,
+  onInvalid,
   setMarkSnapshotAfterSave,
   navigate,
   newInvoiceTaskForm,
@@ -89,9 +93,19 @@ export function useInvoiceSave({
   const [showItemErrors, setShowItemErrors] = useState(false);
   /** Qadoq turi shubhali qatorlar — bo'sh bo'lmasa tasdiqlash modali ochiladi */
   const [tareWarnings, setTareWarnings] = useState<TareWarning[]>([]);
+  const tareAnswer = useRef<((saveAnyway: boolean) => void) | null>(null);
 
-  /** Saqlansa true. Maydon to'ldirilmagan, tara tasdiqlanmagan yoki server rad etgan bo'lsa false. */
-  const handleSubmit = useCallback(async (e?: React.FormEvent, overrideForm?: typeof form, silent: boolean = false, skipTareConfirm: boolean = false): Promise<boolean> => {
+  const answerTare = useCallback((saveAnyway: boolean) => {
+    setTareWarnings([]);
+    tareAnswer.current?.(saveAnyway);
+    tareAnswer.current = null;
+  }, []);
+
+  /**
+   * Saqlansa true. Maydon to'ldirilmagan, tara tasdiqlanmagan yoki server rad etgan bo'lsa false.
+   * Tara oynasi ochilsa javobini kutadi: «Tayyor» va «Saqlash va chiqish» shundan keyin davom etadi.
+   */
+  const handleSubmit = useCallback(async (e?: React.FormEvent, overrideForm?: typeof form, silent: boolean = false): Promise<boolean> => {
     if (e) e.preventDefault();
     if (!canEditEffective) return false;
 
@@ -106,93 +120,31 @@ export function useInvoiceSave({
       setAdditionalInfoError(null);
     }
 
-    if (invoiceNumberWarning) {
-      toast.error('Invoys raqamini o\'zgartiring. ' + invoiceNumberWarning);
+    const problem = findInvoiceProblem({
+      invoiceNumber: currentForm.invoiceNumber !== undefined ? currentForm.invoiceNumber : invoice?.invoiceNumber,
+      numberWarning: invoiceNumberWarning,
+      date: currentForm.date,
+      originalDate: invoice?.date,
+      items,
+    });
+    setShowItemErrors(problem !== null);
+    if (problem) {
+      onInvalid(problem);
       return false;
     }
-
-    const currentInvoiceNumber = currentForm.invoiceNumber !== undefined ? currentForm.invoiceNumber : invoice?.invoiceNumber;
-    if (!currentInvoiceNumber || !currentInvoiceNumber.trim()) {
-      setShowItemErrors(true);
-      toast.error('Iltimos, Инвойс № (invoys raqami) ni kiriting!');
-      return false;
-    }
-
-    const dateError = getInvoiceDateError(currentForm.date, invoice?.date);
-    if (dateError) {
-      toast.error(dateError);
-      return false;
-    }
-
-    const missingPackageType = items.some(item => !item.packageType?.trim());
-    if (missingPackageType) {
-      setShowItemErrors(true);
-      toast.error('Iltimos, barcha tovarlar uchun "Вид упаковки" ni tanlang.');
-      return false;
-    }
-
-    // Fizik imkonsiz holatlar — bloklanadi (backendda ham xuddi shu tekshiruv bor)
-    const eps = 1e-6;
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      const ptLower = (item.packageType || '').trim().toLowerCase();
-      const gross = Number(item.grossWeight) || 0;
-      const net = Number(item.netWeight) || 0;
-
-      const prefix = `${i + 1}-qatordagi tovar (${item.name || 'Nomsiz'}): `;
-
-      if (ptLower === 'навалом') {
-        if (net > gross + eps) {
-          setShowItemErrors(true);
-          toast.error(`${prefix}Навалом qadoq turida netto og‘irligi brutto og‘irligidan katta bo‘lishi mumkin emas.`);
-          return false;
-        }
-      } else {
-        if (Math.abs(net - gross) < eps) {
-          setShowItemErrors(true);
-          toast.error(`${prefix}Навалом bo‘lmagan qadoq turida netto va brutto og‘irligi teng bo‘lishi mumkin emas.`);
-          return false;
-        }
-        if (net > gross + eps) {
-          setShowItemErrors(true);
-          toast.error(`${prefix}Netto og‘irligi brutto og‘irligidan kichik bo‘lishi kerak.`);
-          return false;
-        }
-      }
-    }
-
-    const hasValidItems =
-      items.length > 0 &&
-      items.every((item) => {
-        const hasTnved = !!item.tnvedCode?.trim();
-        const hasName = !!item.name?.trim();
-        const hasPackageType = !!item.packageType?.trim();
-        const hasNetWeight = Number(item.netWeight) > 0;
-        const hasUnitPrice = Number(item.unitPrice) > 0;
-        const hasTotalPrice = Number(item.totalPrice) > 0;
-        return hasTnved && hasName && hasPackageType && hasNetWeight && hasUnitPrice && hasTotalPrice;
-      });
-
-    if (!hasValidItems) {
-      setShowItemErrors(true);
-      toast.error('Iltimos, barcha tovarlarni to\'liq to\'ldiring (Код ТН ВЭД, Наименование товара, Вид упаковки, Нетто (кг), Цена за ед.изм., Общая сумма)');
-      return false;
-    }
-
-    // Reset item errors if valid
-    setShowItemErrors(false);
 
     // Qadoq turi tekshiruvi — bloklamaydi, tasdiqlash so'raydi.
     // Tara oralig'i bazadagi PackagingType.tareMin/tareMax dan olinadi.
     // silent (avto-saqlash) rejimida modal ko'rsatib bo'lmaydi — o'tkazib yuboramiz.
-    if (!skipTareConfirm && !silent) {
+    if (!silent) {
       const warnings = checkItemsTare(items, packagingTypes);
       if (warnings.length > 0) {
+        tareAnswer.current?.(false);
         setTareWarnings(warnings);
-        return false;
+        const saveAnyway = await new Promise<boolean>((resolve) => { tareAnswer.current = resolve; });
+        if (!saveAnyway) return false;
       }
     }
-    setTareWarnings([]);
 
     try {
       setSaving(true);
@@ -350,19 +302,7 @@ export function useInvoiceSave({
     } finally {
       setSaving(false);
     }
-  }, [form, items, invoice, task, taskId, clientId, selectedContractId, canEditEffective, invoiceNumberWarning, additionalInfoError, customFields, specCustomFields, packingCustomFields, additionalInfoVisible, visibleColumns, columnLabels, columnOrder, customColumns, additionalFieldsOrder, pdfFontSizes, packagingTypes, newInvoiceTaskForm, setForm, setItems, setInvoice, setTask, setSelectedContractId, setAdditionalInfoError, setShowAdditionalInfoModal, setSaving, setMarkSnapshotAfterSave, setInvoiceNumberWarning, navigate]);
+  }, [form, items, invoice, task, taskId, clientId, selectedContractId, canEditEffective, invoiceNumberWarning, additionalInfoError, customFields, specCustomFields, packingCustomFields, additionalInfoVisible, visibleColumns, columnLabels, columnOrder, customColumns, additionalFieldsOrder, pdfFontSizes, packagingTypes, newInvoiceTaskForm, setForm, setItems, setInvoice, setTask, setSelectedContractId, setAdditionalInfoError, setShowAdditionalInfoModal, setSaving, onInvalid, setMarkSnapshotAfterSave, setInvoiceNumberWarning, navigate]);
 
-  /** "Tuzatish" — modalni yopadi va xato qatorlarni ajratib ko'rsatadi */
-  const dismissTareWarnings = useCallback(() => {
-    setTareWarnings([]);
-    setShowItemErrors(true);
-  }, []);
-
-  /** "Baribir saqlash" — tara tekshiruvini chetlab o'tib saqlaydi */
-  const confirmTareAndSave = useCallback(() => {
-    setTareWarnings([]);
-    void handleSubmit(undefined, undefined, false, true);
-  }, [handleSubmit]);
-
-  return { handleSubmit, showItemErrors, tareWarnings, dismissTareWarnings, confirmTareAndSave };
+  return { handleSubmit, showItemErrors, tareWarnings, answerTare };
 }

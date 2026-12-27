@@ -6,11 +6,10 @@ import { ModalOverlay } from '../common/ModalOverlay';
 
 interface TareWarningModalProps {
   warnings: TareWarning[];
-  /** "Tuzatish" — modalni yopadi, saqlamaydi */
+  /** "Tuzatish" — saqlamaydi */
   onCancel: () => void;
-  /** "Baribir saqlash" — tekshiruvni chetlab o'tib saqlaydi */
+  /** "Baribir saqlash" */
   onConfirm: () => void;
-  saving?: boolean;
 }
 
 /**
@@ -23,7 +22,6 @@ export const TareWarningModal: React.FC<TareWarningModalProps> = ({
   warnings,
   onCancel,
   onConfirm,
-  saving = false,
 }) => {
   if (warnings.length === 0) return null;
 
@@ -31,7 +29,9 @@ export const TareWarningModal: React.FC<TareWarningModalProps> = ({
     <ModalOverlay
       onClose={onCancel}
       label="Qadoq turi to'g'ri tanlanganmi?"
-      compact closeOnBackdrop={false} dismissible={!saving}
+      compact closeOnBackdrop={false}
+      // Chiqish so'rovining (z-120) ustida: «Saqlash va chiqish» shu javobni kutadi
+      className="z-[130]"
     >
       <div className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-amber-200 dark:border-amber-800/60">
         {/* Sarlavha */}
@@ -110,15 +110,13 @@ export const TareWarningModal: React.FC<TareWarningModalProps> = ({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={saving}
             className="px-5 py-2 rounded-lg text-sm font-medium text-gray-600 dark:text-slate-300 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 transition-colors disabled:opacity-50"
           >
-            {saving ? 'Saqlanmoqda...' : 'Baribir saqlash'}
+            Baribir saqlash
           </button>
           <button
             type="button"
             onClick={onCancel}
-            disabled={saving}
             autoFocus
             className="px-5 py-2 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-colors disabled:opacity-50"
           >

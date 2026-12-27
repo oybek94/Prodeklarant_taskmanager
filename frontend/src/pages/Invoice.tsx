@@ -22,6 +22,7 @@ import { useInvoiceContract } from '../components/invoice/hooks/useInvoiceContra
 import { useInvoiceSave } from '../components/invoice/hooks/useInvoiceSave';
 import { createLoadData } from '../components/invoice/hooks/useInvoiceLoader';
 import { useInvoiceSnapshot } from '../components/invoice/hooks/useInvoiceSnapshot';
+import { useFirstErrorFocus } from '../components/invoice/hooks/useFirstErrorFocus';
 import { useInvoiceStages } from '../components/invoice/hooks/useInvoiceStages';
 import { useInvoiceModalsState } from '../components/invoice/hooks/useInvoiceModalsState';
 import { useInvoiceCalculations } from '../components/invoice/hooks/useInvoiceCalculations';
@@ -429,13 +430,15 @@ const Invoice = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId, clientId, contractIdFromQuery]);
 
+  const showProblem = useFirstErrorFocus({ formRef, viewTab, setViewTab, columnLabels });
+
   // "Saqlash va chiqish": yangi invoys saqlangach o'z sahifasiga o'tmasin, tanlangan joyga chiqsin
   const leavingRef = useRef(false);
   const redirectAfterSave = useCallback((to: To, options?: NavigateOptions) => {
     if (!leavingRef.current) navigate(to, options);
   }, [navigate]);
 
-  const { handleSubmit, showItemErrors, tareWarnings, dismissTareWarnings, confirmTareAndSave } = useInvoiceSave({
+  const { handleSubmit, showItemErrors, tareWarnings, answerTare } = useInvoiceSave({
     form,
     setForm,
     items,
@@ -467,6 +470,7 @@ const Invoice = () => {
     setShowAdditionalInfoModal,
     saving,
     setSaving,
+    onInvalid: showProblem,
     setMarkSnapshotAfterSave,
     navigate: redirectAfterSave,
     newInvoiceTaskForm,
@@ -479,6 +483,12 @@ const Invoice = () => {
     } finally {
       leavingRef.current = false;
     }
+  };
+
+  // Bosqich faqat saqlangan invoys bilan yopiladi: hujjatlar va hamkasblar bazadagi nusxani ko'radi
+  const saveAndMarkReady = async () => {
+    if (canEditEffective && (isDirty || !invoice?.id) && !(await handleSubmit())) return;
+    await handleMarkInvoysReady();
   };
 
   const handleAddCustomColumn = useCallback((label: string) => {
@@ -809,7 +819,10 @@ const Invoice = () => {
           invoysStageReady={invoysStageReady}
           markingReady={markingReady}
           taskId={taskId}
-          handleMarkInvoysReady={handleMarkInvoysReady}
+          onMarkReady={() => void saveAndMarkReady()}
+          dirty={isDirty}
+          saving={saving}
+          onSave={() => void handleSubmit()}
           viewTab={viewTab}
           setViewTab={setViewTab}
           templatesDisabled={templatesDisabled}
@@ -854,7 +867,7 @@ const Invoice = () => {
         {/* Invoice form + Requirements note side panel */}
         <div className="flex gap-6 items-start">
         <div className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden">
-        <form ref={formRef} onSubmit={handleSubmit} className={`invoice-form${!canEditEffective ? ' invoice-form-readonly' : ''}`}>
+        <form ref={formRef} noValidate onSubmit={handleSubmit} className={`invoice-form${!canEditEffective ? ' invoice-form-readonly' : ''}`}>
 
           <datalist id="invoice-tnved-products">
             {invoiceProductOptions.map((p) => (
@@ -1029,11 +1042,7 @@ const Invoice = () => {
               <InvoiceBottomActions
                 additionalInfoError={additionalInfoError}
                 canEditEffective={canEditEffective}
-                invoysStageReady={invoysStageReady}
-                markingReady={markingReady}
-                taskId={taskId}
                 saving={saving}
-                handleMarkInvoysReady={handleMarkInvoysReady}
                 navigate={navigate}
               />
             )}
@@ -1062,9 +1071,8 @@ const Invoice = () => {
       {/* Qadoq turi tara og'irligiga mos kelmasa — saqlashdan oldin tasdiqlash */}
       <TareWarningModal
         warnings={tareWarnings}
-        onCancel={dismissTareWarnings}
-        onConfirm={confirmTareAndSave}
-        saving={saving}
+        onCancel={() => answerTare(false)}
+        onConfirm={() => answerTare(true)}
       />
 
       <InvoiceModals

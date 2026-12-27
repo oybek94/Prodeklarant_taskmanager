@@ -80,6 +80,53 @@ export function useTaskActions(params: UseTaskActionsParams) {
     }
   }, [selectedTask, loadTaskDetail, modals]);
 
+  /** Tayyor bosqichni qaytarish. KPI yozuvi o'chadi, shuning uchun doim avval so'raladi. */
+  const revertStage = useCallback(async (stage: TaskStage) => {
+    if (!selectedTask || !user) return;
+    const { assignedTo } = stage;
+    if (assignedTo && assignedTo.id !== user.id && user.role !== 'ADMIN') {
+      toast.error(`Bu bosqichni ${assignedTo.name} tugatgan. Uni faqat o'sha xodim yoki admin qaytara oladi.`);
+      return;
+    }
+
+    const confirmRevert = (completedBy?: string) => confirmAction({
+      title: `«${stage.name}» bosqichi qaytarilsinmi?`,
+      message: [
+        completedBy && `Uni ${completedBy} tugatgan.`,
+        "Bosqich tugallanmagan holatga qaytadi, uning KPI yozuvi o'chadi.",
+        stage.name === 'Deklaratsiya' && "BXM bo'yicha hisoblangan to'lov ham bekor bo'ladi.",
+      ].filter(Boolean).join(' '),
+      confirmLabel: 'Qaytarish',
+    });
+    const send = (force: boolean) => apiClient.patch(`/tasks/${selectedTask.id}/stages/${stage.id}`, {
+      status: 'BOSHLANMAGAN',
+      ...(force && { force: true }),
+    });
+
+    if (!(await confirmRevert(assignedTo?.name))) return;
+    try {
+      modals.setUpdatingStage(stage.id);
+      try {
+        await send(false);
+      } catch (error) {
+        const conflict = (error as { response?: { status?: number; data?: { requireConfirmation?: boolean; completedBy?: string; completedById?: number } } }).response;
+        if (conflict?.status !== 409 || !conflict.data?.requireConfirmation) throw error;
+        // Admin boshqa xodimning bosqichini qaytaryapti. Hozirgina shu xodim nomi bilan rozi bo'lgan bo'lsa,
+        // qayta so'ralmaydi; bu orada boshqasi tugatgan bo'lsa — uning nomi bilan so'raladi.
+        if (conflict.data.completedById !== assignedTo?.id && !(await confirmRevert(conflict.data.completedBy))) return;
+        await send(true);
+      }
+      playNotificationSound();
+      await loadTaskDetail(selectedTask.id);
+      toast.success(`«${stage.name}» bosqichi qaytarildi`);
+    } catch (error) {
+      console.error('Error reverting stage:', error);
+      toast.error(apiErrorMessage(error, 'Bosqich qaytarilmadi'));
+    } finally {
+      modals.setUpdatingStage(null);
+    }
+  }, [selectedTask, user, loadTaskDetail, modals]);
+
   const handleStageClick = useCallback(async (stage: TaskStage) => {
     if (!user) {
       toast.error('Login qiling');
@@ -108,64 +155,9 @@ export function useTaskActions(params: UseTaskActionsParams) {
         await updateStageToReady(stage);
       }
     } else {
-      handleStageToggle(stage.id, stage.status);
+      await revertStage(stage);
     }
-  }, [user, modals, updateStageToReady]);
-
-  const handleStageToggle = useCallback(async (stageId: number, currentStatus: string) => {
-    if (!selectedTask || !user) {
-      toast.error('Login qiling');
-      return;
-    }
-    try {
-      modals.setUpdatingStage(stageId);
-      const newStatus = currentStatus === 'BOSHLANMAGAN' ? 'TAYYOR' : 'BOSHLANMAGAN';
-      const response = await apiClient.patch(`/tasks/${selectedTask.id}/stages/${stageId}`, {
-        status: newStatus,
-      });
-
-      if (response.status >= 400) {
-        toast.error(response.data?.error || 'Jarayon holati saqlanmadi. Qayta urinib ko\'ring.');
-        modals.setUpdatingStage(null);
-        return;
-      }
-
-      // Aktyor socket broadcast'idan istisno qilingani uchun (backend broadcastExcept),
-      // bosqichni belgilagan foydalanuvchining o'ziga ovozni lokal chalamiz — boshqalar socket orqali eshitadi.
-      playNotificationSound();
-
-      await loadTaskDetail(selectedTask.id);
-    } catch (error: any) {
-      console.error('Error updating stage:', error);
-      // Admin boshqa ishchining jarayonini qaytarmoqchi bo'lganda tasdiqlash
-      if (error.response?.status === 409 && error.response?.data?.requireConfirmation) {
-        const { completedBy, stageName } = error.response.data;
-        const confirmed = await confirmAction({
-          title: `"${stageName}" jarayoni qaytarilsinmi?`,
-          message: `Uni ${completedBy} tugatgan. Jarayon tugallanmagan holatga qaytadi.`,
-          confirmLabel: 'Qaytarish',
-        });
-        if (confirmed) {
-          try {
-            const newStatus = currentStatus === 'BOSHLANMAGAN' ? 'TAYYOR' : 'BOSHLANMAGAN';
-            await apiClient.patch(`/tasks/${selectedTask.id}/stages/${stageId}`, {
-              status: newStatus,
-              force: true,
-            });
-            await loadTaskDetail(selectedTask.id);
-            toast.success(`"${stageName}" jarayoni muvaffaqiyatli qaytarildi`);
-          } catch (forceError: any) {
-            console.error('Error force updating stage:', forceError);
-            toast.error(apiErrorMessage(forceError, 'Jarayonni qaytarishda xatolik yuz berdi'));
-          }
-        }
-      } else {
-        toast.error(apiErrorMessage(error, 'Jarayon holati saqlanmadi'));
-      }
-    } finally {
-      modals.setUpdatingStage(null);
-    }
-  }, [selectedTask, user, loadTaskDetail, modals]);
+  }, [user, modals, updateStageToReady, revertStage]);
 
   // ==================================================================
   // BXM Handlerlari
@@ -512,7 +504,6 @@ export function useTaskActions(params: UseTaskActionsParams) {
   return {
     // Stage
     handleStageClick,
-    handleStageToggle,
     updateStageToReady,
     // BXM
     handleBXMEdit,

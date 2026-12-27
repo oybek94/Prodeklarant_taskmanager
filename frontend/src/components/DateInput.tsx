@@ -10,6 +10,8 @@ type DateInputProps = {
   disabled?: boolean;
   name?: string;
   id?: string;
+  /** Maydonda xato bor: sababi yozilgan elementning id si */
+  errorId?: string;
 };
 
 const toDisplay = (iso: string) => {
@@ -53,7 +55,7 @@ const formatWithDots = (raw: string) => {
   return `${day}.${month}.${year}`;
 };
 
-const DateInput = ({ value, onChange, required, className, placeholder, disabled, name, id }: DateInputProps) => {
+const DateInput = ({ value, onChange, required, className, placeholder, disabled, name, id, errorId }: DateInputProps) => {
   const [displayValue, setDisplayValue] = useState(toDisplay(value));
   const dateInputRef = useRef<HTMLInputElement>(null);
 
@@ -109,6 +111,8 @@ const DateInput = ({ value, onChange, required, className, placeholder, disabled
         required={required}
         disabled={disabled}
         name={name}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         autoComplete="off"
       />
       <button

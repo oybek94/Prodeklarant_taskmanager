@@ -3,22 +3,14 @@ import React from 'react';
 interface InvoiceBottomActionsProps {
   additionalInfoError: string | null;
   canEditEffective: boolean;
-  invoysStageReady: boolean;
-  markingReady: boolean;
-  taskId: string | number | undefined;
   saving: boolean;
-  handleMarkInvoysReady: () => void;
   navigate: (delta: number) => void;
 }
 
 export const InvoiceBottomActions: React.FC<InvoiceBottomActionsProps> = React.memo(({
   additionalInfoError,
   canEditEffective,
-  invoysStageReady,
-  markingReady,
-  taskId,
   saving,
-  handleMarkInvoysReady,
   navigate,
 }) => {
   return (
@@ -27,17 +19,6 @@ export const InvoiceBottomActions: React.FC<InvoiceBottomActionsProps> = React.m
         <div className="w-full text-sm text-red-600 text-right">
           {additionalInfoError}
         </div>
-      )}
-      {canEditEffective && !invoysStageReady && (
-        <button
-          type="button"
-          onClick={handleMarkInvoysReady}
-          disabled={markingReady || !taskId}
-          className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50"
-          title="Invoys jarayonini tayyor qilish"
-        >
-          {markingReady ? 'Jarayon...' : 'Tayyor'}
-        </button>
       )}
       <button
         type="button"

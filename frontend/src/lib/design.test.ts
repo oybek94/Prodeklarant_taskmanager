@@ -50,7 +50,7 @@ it("brauzerning alert()/confirm() oynasi ishlatilmaydi: xabar — toast, savol �
 it("asosiy tugma hamma bo'limda bitta rangda (indigo-600 = #004E98)", () => {
   const code = import.meta.glob(['../**/*.tsx', '!../portal/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   // Yashil — "Tayyor" holatini qo'yadigan tugma: bu bosqich holati rangi, asosiy amal emas
-  const allowed = ['../components/invoice/InvoiceToolbar.tsx', '../components/invoice/InvoiceBottomActions.tsx'];
+  const allowed = ['../components/invoice/InvoiceToolbar.tsx'];
   const other = /(?<![\w:-])bg-(?:blue|green|emerald|teal|violet|purple|sky|orange|amber|yellow)-[67]00(?![\w/])[^"'`\n]*hover:bg-/;
   expect(Object.entries(code).filter(([file, text]) => !allowed.includes(file) && other.test(text)).map(([file]) => file)).toEqual([]);
 });

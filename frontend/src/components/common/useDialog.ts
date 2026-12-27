@@ -38,6 +38,7 @@ export function useDialog(ref: RefObject<HTMLElement | null>, { onClose, dismiss
     const id = Symbol('dialog');
     const returnTo = opener ?? document.activeElement;
     openDialogs.push(id);
+    const dialog = ref.current;
     // autoFocus'li maydon bo'lsa, fokus unda qoladi
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
 
@@ -63,7 +64,10 @@ export function useDialog(ref: RefObject<HTMLElement | null>, { onClose, dismiss
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       openDialogs.splice(openDialogs.indexOf(id), 1);
-      if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus({ preventScroll: true });
+      // Oyna ochiqligida fokus sahifadagi boshqa joyga ko'chirilgan bo'lsa (xato katak), u o'sha yerda qoladi
+      const active = document.activeElement;
+      const movedElsewhere = active !== null && active !== document.body && !dialog?.contains(active);
+      if (!movedElsewhere && returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus({ preventScroll: true });
     };
   }, [open, ref, opener]);
 }

@@ -10,7 +10,11 @@ interface InvoiceToolbarProps {
   invoysStageReady: boolean;
   markingReady: boolean;
   taskId: string | undefined;
-  handleMarkInvoysReady: () => void;
+  /** Saqlanmagan o'zgarish bo'lsa avval saqlaydi, keyin «Invoys» bosqichini yopadi */
+  onMarkReady: () => void;
+  dirty: boolean;
+  saving: boolean;
+  onSave: () => void;
   viewTab: ViewTab;
   setViewTab: (tab: ViewTab) => void;
   templatesDisabled: boolean;
@@ -101,7 +105,10 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
   invoysStageReady,
   markingReady,
   taskId,
-  handleMarkInvoysReady,
+  onMarkReady,
+  dirty,
+  saving,
+  onSave,
   viewTab,
   setViewTab,
   templatesDisabled,
@@ -484,10 +491,10 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
           {!invoysStageReady && (
             <button
               type="button"
-              onClick={handleMarkInvoysReady}
-              disabled={markingReady || !taskId}
+              onClick={onMarkReady}
+              disabled={markingReady || saving || !taskId}
               className={READY_BTN}
-              title="Invoys jarayonini tayyor qilish"
+              title={!taskId ? 'Avval invoysni saqlang' : dirty ? "Invoysni saqlaydi va «Invoys» bosqichini yopadi" : "«Invoys» bosqichini yopadi"}
             >
               <Icon icon="solar:check-circle-linear" className="h-4 w-4" />
               {markingReady ? 'Jarayon...' : 'Tayyor'}
@@ -507,7 +514,31 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
         </div>
       </div>
 
-      <InvoiceTabs viewTab={viewTab} setViewTab={setViewTab} />
+      <InvoiceTabs
+        viewTab={viewTab}
+        setViewTab={setViewTab}
+        trailing={
+          <div role="status" className="flex items-center gap-1 text-sm text-gray-600">
+            {dirty && (
+              <>
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
+                <span>
+                  Saqlanmagan o&apos;zgarishlar
+                  {invoysStageReady && templatesDisabled && <span className="max-sm:sr-only">, hujjatlar saqlangach ochiladi</span>}
+                </span>
+                <button
+                  type="button"
+                  onClick={onSave}
+                  disabled={saving}
+                  className="rounded-lg px-2 py-1.5 font-semibold text-indigo-600 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60"
+                >
+                  {saving ? 'Saqlanmoqda…' : 'Saqlash'}
+                </button>
+              </>
+            )}
+          </div>
+        }
+      />
     </div>
   );
 });

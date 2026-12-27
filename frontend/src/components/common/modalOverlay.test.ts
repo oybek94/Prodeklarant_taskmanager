@@ -40,6 +40,18 @@ describe('ModalOverlay', () => {
     expect(document.activeElement).toBe(button('Ochish'));
   });
 
+  it("oyna yopilguncha fokus sahifadagi boshqa maydonga ko'chirilgan bo'lsa, tortib olinmaydi", async () => {
+    const page = (open: boolean) => h('div', null, h('button', null, 'Ochish'), h('input', { id: 'xato-katak' }),
+      open && h(ModalOverlay, { onClose: () => {}, label: 'Sinov', children: h('button', null, 'Ichki') }));
+    await render(page(false));
+    button('Ochish').focus();
+    await render(page(true));
+    button('Ichki').focus();
+    document.getElementById('xato-katak')!.focus();
+    await render(page(false));
+    expect(document.activeElement?.id).toBe('xato-katak');
+  });
+
   it('Tab oynadan tashqariga chiqmaydi', async () => {
     await render(h('div', null, h('button', null, 'Tashqari'),
       h(ModalOverlay, { onClose: () => {}, label: 'Sinov', children: [h('button', { key: 1 }, 'Birinchi'), h('button', { key: 2 }, 'Oxirgi')] })));

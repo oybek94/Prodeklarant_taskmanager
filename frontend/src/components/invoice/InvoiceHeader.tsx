@@ -2,7 +2,8 @@ import React from 'react';
 import type { ViewTab, Contract } from './types';
 import { SecureImage } from '../common/SecureImage';
 import DateInput from '../DateInput';
-import { formatDate, getInvoiceDateError } from './invoiceUtils';
+import { formatDate } from './invoiceUtils';
+import { getDateProblem } from './invoiceErrors';
 import InvoiceFieldHint from './InvoiceFieldHint';
 
 interface InvoiceHeaderProps {
@@ -36,7 +37,10 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
   showItemErrors,
   canEditEffective,
 }) => {
-  const dateWarning = getInvoiceDateError(form.date, invoice?.date);
+  const invoiceNumber: string = form.invoiceNumber !== undefined ? form.invoiceNumber : (invoice?.invoiceNumber || '');
+  // Band raqam va kelajakdagi sana darhol, bo'sh maydon esa saqlashga uringandan keyin aytiladi
+  const numberError = invoiceNumberWarning ?? (showItemErrors && !String(invoiceNumber).trim() ? 'Raqamni kiriting' : null);
+  const dateError = form.date || showItemErrors ? getDateProblem(form.date, invoice?.date) : null;
   return (
     <div className="flex flex-col md:flex-row justify-between items-start md:items-center w-full mb-0 invoice-header gap-3 md:gap-4">
 
@@ -104,14 +108,16 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                 <div className="flex flex-col">
                   <input
                     type="text"
-                    value={form.invoiceNumber !== undefined ? form.invoiceNumber : (invoice?.invoiceNumber || '')}
+                    value={invoiceNumber}
+                    aria-invalid={numberError ? true : undefined}
+                    aria-describedby={numberError ? 'invoice-number-error' : undefined}
                     onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })}
-                    className={`w-24 md:w-28 px-2 py-1 border rounded text-base md:text-lg font-semibold ${invoiceNumberWarning || (showItemErrors && !String(form.invoiceNumber !== undefined ? form.invoiceNumber : (invoice?.invoiceNumber || '')).trim()) ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                    className={`w-24 md:w-28 px-2 py-1 border rounded text-base md:text-lg font-semibold ${numberError ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
                     placeholder="Avtomatik"
                     disabled={!canEditEffective}
                   />
-                  {invoiceNumberWarning && (
-                    <span className="text-xs text-red-500 mt-0.5">{invoiceNumberWarning}</span>
+                  {numberError && (
+                    <span id="invoice-number-error" className="text-xs text-red-600 mt-0.5">{numberError}</span>
                   )}
                 </div>
 
@@ -120,12 +126,13 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                   <DateInput
                     value={form.date}
                     onChange={(value: any) => setForm({ ...form, date: value })}
-                    className={`w-28 md:w-36 px-2 py-1 border rounded text-base md:text-lg font-semibold ${dateWarning ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                    className={`w-28 md:w-36 px-2 py-1 border rounded text-base md:text-lg font-semibold ${dateError ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
                     required
+                    errorId={dateError ? 'invoice-date-error' : undefined}
                     disabled={!canEditEffective}
                   />
-                  {dateWarning && (
-                    <span className="text-xs text-red-500 mt-0.5">Sana noto'g'ri</span>
+                  {dateError && (
+                    <span id="invoice-date-error" className="text-xs text-red-600 mt-0.5">{dateError}</span>
                   )}
                 </div>
 

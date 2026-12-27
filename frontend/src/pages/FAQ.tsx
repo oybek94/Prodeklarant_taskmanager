@@ -344,7 +344,7 @@ const FAQ = () => {
       {/* Lightbox */}
       {lightboxImage && (
         <div 
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 cursor-zoom-out backdrop-blur-sm"
+          className="overlay-dialog fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 cursor-zoom-out backdrop-blur-sm"
           onClick={() => setLightboxImage(null)}
         >
           <SecureImage 
@@ -353,7 +353,9 @@ const FAQ = () => {
             className="max-w-full max-h-[90vh] object-contain rounded shadow-2xl"
           />
           <button 
-            className="absolute top-4 right-4 text-white p-3 hover:bg-white/20 rounded-full transition"
+            type="button"
+            aria-label="Rasmni yopish"
+            className="absolute top-4 right-4 text-white p-3 bg-black/50 hover:bg-black/70 rounded-full transition"
             onClick={(e) => { e.stopPropagation(); setLightboxImage(null); }}
           >
             <Icon icon="solar:close-circle-bold-duotone" className="w-8 h-8" />

@@ -357,7 +357,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                   <div className="flex gap-2">
                     <button
                       onClick={() => resolveDeleteRequest(err, 'approve-delete')}
-                      className="rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-red-600"
+                      className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-red-700"
                     >
                       Tasdiqlash
                     </button>

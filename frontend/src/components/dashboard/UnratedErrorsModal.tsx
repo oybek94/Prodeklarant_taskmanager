@@ -93,7 +93,7 @@ export const UnratedErrorsModal: React.FC<UnratedErrorsModalProps> = ({ show, on
                       </div>
                       <div className="flex items-center gap-1 w-full sm:w-auto mt-1 sm:mt-0 justify-end">
                         <button onClick={() => setRatingErrorId(null)} className="px-2 py-1 text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 font-bold whitespace-nowrap">Bekor</button>
-                        <button onClick={() => handleRateError(error.id, error.task.id)} className="px-3 py-1 text-xs bg-orange-500 hover:bg-orange-600 text-white rounded font-bold shadow-sm whitespace-nowrap">Saqlash</button>
+                        <button onClick={() => handleRateError(error.id, error.task.id)} className="px-3 py-1 text-xs bg-orange-600 hover:bg-orange-700 text-white rounded font-bold shadow-sm whitespace-nowrap">Saqlash</button>
                       </div>
                     </div>
                   ) : (

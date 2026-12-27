@@ -616,7 +616,7 @@ export default function LeadDetail() {
                             </span>
                         </h2>
                         {lead.activities.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-10 text-gray-300 dark:text-gray-600">
+                            <div className="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-400">
                                 <Icon icon="solar:pulse-bold-duotone" className="w-10 h-10 mb-2" />
                                 <p className="text-sm">Faoliyat yo'q</p>
                             </div>
@@ -662,7 +662,7 @@ export default function LeadDetail() {
 
             {/* Lost Reason Modal */}
             {changingStage && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+                <div className="overlay-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
                     <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm p-6">
                         <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">Rad etish sababi</h3>
                         <p className="text-sm text-gray-500 mb-4">Mijoz nima sababdan rad etganini yozing</p>
@@ -682,7 +682,7 @@ export default function LeadDetail() {
                             </button>
                             <button
                                 onClick={handleStageLost}
-                                className="flex-1 py-2.5 text-sm font-medium bg-red-500 hover:bg-red-600 text-white rounded-xl transition-colors"
+                                className="flex-1 py-2.5 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-xl transition-colors"
                             >
                                 Saqlash
                             </button>

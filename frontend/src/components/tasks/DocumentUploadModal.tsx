@@ -187,7 +187,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                       <button
                         type="button"
                         onClick={() => removeFile(index)}
-                        className="absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-all duration-200 shadow-md hover:shadow-lg hover:scale-110 active:scale-95 z-10"
+                        className="absolute top-1 right-1 w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center transition-all duration-200 shadow-md hover:shadow-lg hover:scale-110 active:scale-95 z-10"
                         title="O'chirish"
                       >
                         <Icon icon="solar:close-circle-bold-duotone" className="w-3.5 h-3.5" />

@@ -505,7 +505,7 @@ export default function TrainingStageDetail() {
                         )}
 
                         {(material.type === 'VIDEO' || material.type === 'IMAGE' || material.type === 'AUDIO') && (
-                          <div className="bg-slate-900 rounded-[40px] overflow-hidden shadow-2xl group-hover:scale-[1.01] transition-all duration-500">
+                          <div className="on-dark bg-slate-900 rounded-[40px] overflow-hidden shadow-2xl group-hover:scale-[1.01] transition-all duration-500">
                             <div className="p-8 border-b border-white/10 flex items-center justify-between">
                               <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center border border-white/20">

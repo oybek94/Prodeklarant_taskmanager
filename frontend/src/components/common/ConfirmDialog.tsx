@@ -21,7 +21,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "O'chirish"
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
+    <div className="overlay-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-5 shadow-xl">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50">

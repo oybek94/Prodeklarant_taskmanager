@@ -459,7 +459,7 @@ export default function ContractWorkspaceModal({
         style={{ animation: 'modalFadeIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
       >
         {/* ============ Chap: qadamlar paneli (katta ekran) ============ */}
-        <aside className="hidden lg:flex w-72 shrink-0 flex-col bg-[#14162a] px-6 pb-6 pt-7 text-white">
+        <aside className="on-dark hidden lg:flex w-72 shrink-0 flex-col bg-[#14162a] px-6 pb-6 pt-7 text-white">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600">
               <Icon icon="solar:document-text-bold-duotone" className="h-5 w-5" />

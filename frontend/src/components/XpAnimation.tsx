@@ -157,7 +157,7 @@ export default function XpAnimation() {
                     <div className="absolute inset-0 opacity-[0.03] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiMwMDAiLz48L3N2Zz4=')]"></div>
                     
                     <div className={`w-16 h-16 rounded-full flex items-center justify-center relative z-10 shadow-lg ${
-                        isGain ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'
+                        isGain ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
                     }`}>
                         <Icon icon={isGain ? "solar:graph-up-bold-duotone" : "solar:graph-down-bold-duotone"} className="w-8 h-8" />
                     </div>

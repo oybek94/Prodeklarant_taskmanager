@@ -257,7 +257,7 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
       <AnimatePresence>
         {showDeleteConfirmModal && invoiceToDelete && (
           <motion.div
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
+            className="overlay-dialog fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) { setShowDeleteConfirmModal(false); setInvoiceToDelete(null); }

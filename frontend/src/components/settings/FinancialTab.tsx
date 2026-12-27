@@ -496,11 +496,11 @@ export const FinancialTab = () => {
                         {config.note && <span className="ml-1 italic">— {config.note}</span>}
                       </div>
                     </div>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => handleEditBxm(config)} className="p-2 text-gray-400 dark:text-slate-500 hover:text-blue-500 hover:bg-blue-50 dark:bg-blue-500/10 rounded-lg transition-colors">
+                    <div className="flex gap-1">
+                      <button type="button" onClick={() => handleEditBxm(config)} aria-label={`${formatDate(config.effectiveFrom)} BXM yozuvini tahrirlash`} title="Tahrirlash" className="p-2 text-gray-400 dark:text-slate-500 hover:text-blue-500 hover:bg-blue-50 dark:bg-blue-500/10 rounded-lg transition-colors">
                         <Icon icon="solar:pen-bold-duotone" className="w-4 h-4" />
                       </button>
-                      <button onClick={() => handleDeleteBxm(config.id)} className="p-2 text-gray-400 dark:text-slate-500 hover:text-red-500 hover:bg-red-50 dark:bg-red-500/10 rounded-lg transition-colors">
+                      <button type="button" onClick={() => handleDeleteBxm(config.id)} aria-label={`${formatDate(config.effectiveFrom)} BXM yozuvini o'chirish`} title="O'chirish" className="p-2 text-gray-400 dark:text-slate-500 hover:text-red-500 hover:bg-red-50 dark:bg-red-500/10 rounded-lg transition-colors">
                         <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-4 h-4" />
                       </button>
                     </div>
@@ -766,12 +766,15 @@ export const FinancialTab = () => {
                 {activeKpiStages.map((stage) => (
                   <div key={stage.stageName} className="bg-gray-50 dark:bg-slate-900/50 rounded-xl p-4 border border-gray-100 dark:border-slate-700 hover:border-indigo-200 hover:bg-indigo-50/30 transition-colors group relative">
                     <button
+                      type="button"
                       onClick={() => handleDeleteStage(stage.stageName)}
-                      className="absolute top-2 right-2 p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 dark:bg-red-500/10 rounded-md opacity-0 group-hover:opacity-100 transition-all"
+                      aria-label={`"${stage.stageName}" jarayonini o'chirish`}
+                      title="O'chirish"
+                      className="absolute top-1.5 right-1.5 p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
                     >
-                      <Icon icon="solar:close-circle-bold-duotone" className="w-3.5 h-3.5" />
+                      <Icon icon="solar:close-circle-linear" className="w-4 h-4" />
                     </button>
-                    <div className="text-xs font-semibold text-gray-500 dark:text-slate-400 mb-2 truncate group-hover:text-indigo-600 transition-colors pr-5">
+                    <div className="text-xs font-semibold text-gray-500 dark:text-slate-400 mb-2 truncate group-hover:text-indigo-600 transition-colors pr-7">
                       {stage.stageName}
                     </div>
                     <div className="flex items-center gap-1">

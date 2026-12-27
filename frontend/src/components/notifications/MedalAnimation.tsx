@@ -110,7 +110,7 @@ const MedalAnimation: React.FC = () => {
   const details = MEDAL_DETAILS[data.medalType] || MEDAL_DETAILS['FAST_WORKER'];
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-md">
+    <div className="overlay-dialog fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-md">
       <Confetti
         width={width}
         height={height}
@@ -172,12 +172,12 @@ const MedalAnimation: React.FC = () => {
                 transition={{ delay: 0.7, type: 'spring' }}
                 className="flex flex-col sm:flex-row items-center justify-center gap-4"
               >
-                <div className="flex items-center justify-center gap-3 py-4 px-8 bg-gradient-to-r from-amber-500 to-yellow-500 rounded-2xl text-white font-bold text-2xl shadow-lg shadow-yellow-500/40 transform hover:scale-105 transition-transform w-full sm:w-auto">
+                <div className="flex items-center justify-center gap-3 py-4 px-8 bg-gradient-to-r from-amber-600 to-yellow-600 rounded-2xl text-white font-bold text-2xl shadow-lg shadow-yellow-500/40 transform hover:scale-105 transition-transform w-full sm:w-auto">
                   <span className="text-3xl">✨</span>
                   <span>+{data.xpBonus} XP</span>
                 </div>
                 
-                <div className="flex items-center justify-center gap-3 py-4 px-8 bg-gradient-to-r from-emerald-500 to-green-500 rounded-2xl text-white font-bold text-2xl shadow-lg shadow-emerald-500/40 transform hover:scale-105 transition-transform w-full sm:w-auto">
+                <div className="flex items-center justify-center gap-3 py-4 px-8 bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl text-white font-bold text-2xl shadow-lg shadow-emerald-500/40 transform hover:scale-105 transition-transform w-full sm:w-auto">
                   <span className="text-3xl">💰</span>
                   <span>+{data.cashBonus.toLocaleString('ru-RU')} UZS</span>
                 </div>

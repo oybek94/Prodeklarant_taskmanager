@@ -1,0 +1,42 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+const theme = css.slice(css.indexOf('@theme {'), css.indexOf('.on-dark {'));
+const sources = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+const token = (name: string) => {
+  const value = new RegExp(`--color-${name}:\\s*(#[0-9A-Fa-f]{6})`).exec(theme)?.[1];
+  if (!value) throw new Error(`--color-${name} topilmadi`);
+  return value;
+};
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+describe('rang kontrasti (WCAG 4.5:1)', () => {
+  it.each(['gray-400', 'slate-400', 'green-600', 'emerald-600', 'teal-600', 'amber-600', 'orange-600', 'yellow-600', 'sky-600'])(
+    '%s oq fonda matn va oq matnli tugma sifatida o‘qiladi',
+    (name) => expect(contrast(token(name), '#FFFFFF')).toBeGreaterThanOrEqual(4.5),
+  );
+
+  it('yon menyudagi och matn gradientning ikki uchida ham o‘qiladi', () => {
+    expect(contrast(token('indigo-200'), token('brand-dark'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('indigo-200'), token('brand-mid'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+it('hover ortiga yashirilgan tugmalar faqat sichqonchali qurilmada yashirinadi (telefonda hover yo‘q)', () => {
+  const hiddenActions = /className="[^"]*(?<![\w:-])opacity-0 [^"]*group-hover:opacity-100[^"]*"\s*>\s*(?:\{[^}]*\(\s*)?<button/;
+  expect(Object.entries(sources).filter(([, code]) => hiddenActions.test(code)).map(([file]) => file)).toEqual([]);
+});

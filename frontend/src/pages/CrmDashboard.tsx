@@ -238,7 +238,7 @@ export default function CrmDashboard() {
                         </span>
                     </div>
                     {!stats?.todayMeetingsList?.length ? (
-                        <div className="flex-1 flex flex-col items-center justify-center py-10 text-gray-300 dark:text-gray-600 border-2 border-dashed border-gray-100 dark:border-gray-700/50 rounded-2xl">
+                        <div className="flex-1 flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-400 border-2 border-dashed border-gray-100 dark:border-gray-700/50 rounded-2xl">
                             <Icon icon="solar:calendar-search-bold-duotone" className="w-10 h-10 mb-2 opacity-50" />
                             <p className="text-sm font-medium">Rejalashtirilgan uchrashuvlar yo'q</p>
                         </div>
@@ -291,7 +291,7 @@ export default function CrmDashboard() {
                         </span>
                     </div>
                     {!stats?.todayCallsList?.length ? (
-                        <div className="flex-1 flex flex-col items-center justify-center py-10 text-gray-300 dark:text-gray-600 border-2 border-dashed border-gray-100 dark:border-gray-700/50 rounded-2xl">
+                        <div className="flex-1 flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-400 border-2 border-dashed border-gray-100 dark:border-gray-700/50 rounded-2xl">
                             <Icon icon="solar:phone-bold-duotone" className="w-10 h-10 mb-2 opacity-50" />
                             <p className="text-sm font-medium">Rejalashtirilgan qo'ng'iroqlar yo'q</p>
                         </div>

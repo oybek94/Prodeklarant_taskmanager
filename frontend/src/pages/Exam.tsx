@@ -230,7 +230,7 @@ export default function Exam() {
           </div>
 
           {timeLeft !== null && (
-            <div className={`flex items-center gap-3 px-6 py-3 rounded-2xl font-black text-2xl tabular-nums transition-colors duration-300 ${timeLeft < 60 ? 'bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white'
+            <div className={`flex items-center gap-3 px-6 py-3 rounded-2xl font-black text-2xl tabular-nums transition-colors duration-300 ${timeLeft < 60 ? 'bg-red-600 text-white animate-pulse shadow-lg shadow-red-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white'
               }`}>
               <Icon icon="solar:stopwatch-bold-duotone" className="w-6 h-6" />
               {formatTime(timeLeft)}

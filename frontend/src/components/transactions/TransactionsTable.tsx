@@ -70,7 +70,7 @@ export function TransactionsTable({ items, loading, total, page, totalPages, pag
                       {meta.sign}{formatSom(t.amount)}{t.currency !== 'UZS' && <span className="ml-1 text-xs text-gray-400">{t.currency}</span>}
                     </td>
                     <td className="whitespace-nowrap px-2 py-2.5 text-right">
-                      <div className="flex justify-end gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                      <div className="flex justify-end gap-1 can-hover:opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                         {canEdit(t) && (
                           <button type="button" onClick={() => onEdit(t)} title="Tahrirlash" className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900">
                             <Icon icon="solar:pen-bold-duotone" className="h-4 w-4" />

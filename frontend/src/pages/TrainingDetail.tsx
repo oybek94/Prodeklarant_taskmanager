@@ -326,9 +326,9 @@ export default function TrainingDetail() {
                       : 'Qulflangan';
 
                 const statusColor = isPassed
-                  ? 'bg-green-500 border-green-600 text-white'
+                  ? 'bg-green-600 border-green-600 text-white'
                   : isReadOnServer
-                    ? 'bg-amber-500 border-amber-600 text-white'
+                    ? 'bg-amber-600 border-amber-600 text-white'
                     : isUnlocked
                       ? 'bg-indigo-600 border-indigo-700 text-white'
                       : 'bg-slate-100 border-slate-200 dark:bg-slate-700 dark:border-slate-600 text-slate-500';
@@ -404,7 +404,7 @@ export default function TrainingDetail() {
 
         {/* Exams Section — faqat imtihonli kurslarda ko'rsatiladi */}
         {training.requiresExam !== false && training.exams.length > 0 && (
-          <div className="bg-slate-900 rounded-[40px] p-10 relative overflow-hidden shadow-2xl">
+          <div className="on-dark bg-slate-900 rounded-[40px] p-10 relative overflow-hidden shadow-2xl">
             {/* Background Decoration */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/20 blur-[100px] rounded-full" />
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-purple-600/20 blur-[80px] rounded-full" />

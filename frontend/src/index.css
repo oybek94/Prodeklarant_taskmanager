@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Sichqonchali qurilma. Faqat "ustiga kelganda" chiqadigan tugmalar shu bilan yashiriladi:
+   telefon/planshetda hover yo'q, u yerda tugma doim ko'rinib turishi kerak. */
+@custom-variant can-hover (@media (hover: hover));
 
 @theme {
   --color-brand-white: #FFFFFF;
@@ -8,6 +11,8 @@
   --color-brand-silver: #C0C0C0;
   --color-brand-blue: #3A6EA5;
   --color-brand-dark: #004E98;
+  /* Yon menyu gradientining pasti: undagi indigo-200 matn 4.67:1 (brand-blue da 3.77 edi) */
+  --color-brand-mid: #2B5F97;
 
   --color-indigo-50: #f0f5fb;
   --color-indigo-100: #e1eaf6;
@@ -25,30 +30,59 @@
   --color-gray-100: #EBEBEB;
   --color-gray-200: #D6D6D6;
   --color-gray-300: #C0C0C0;
+
+  /* Kontrast (WCAG 4.5:1). Tailwind'ning 400-kulranglari oq fonda 2.6:1 edi — matn uchun yaroqsiz.
+     Qorong'i rejimda va doim qora sirtlarda (.on-dark) pastda asl qiymatiga qaytariladi. */
+  --color-gray-400: #6B7280;
+  --color-slate-400: #64748B;
+
+  /* Yashil/sariq oilalarning 600-darajasi oq matn bilan ham, oq fonda matn sifatida ham 4.5:1 dan past.
+     600 va 700 bir pog'ona to'qlashtirildi — tugmalar ham, matnlar ham birdan o'tadi. */
+  --color-green-600: #008236;
+  --color-green-700: #016630;
+  --color-emerald-600: #007A55;
+  --color-emerald-700: #006045;
+  --color-teal-600: #00786F;
+  --color-teal-700: #005F5A;
+  --color-amber-600: #BB4D00;
+  --color-amber-700: #973C00;
+  --color-orange-600: #CA3500;
+  --color-orange-700: #9F2D00;
+  --color-yellow-600: #A65F00;
+  --color-yellow-700: #894B00;
+  --color-sky-600: #0069A8;
+  --color-sky-700: #00598A;
+}
+
+/* Kunduzgi rejimda ham qora turadigan sirtlar (reyting, imtihon bloki, medal izohi) */
+.on-dark {
+  --color-gray-400: #99A1AF;
+  --color-slate-400: #90A1B9;
 }
 
 
+/* Neytral kulrang: ham oq oynalarda, ham ko'k yon menyuda ko'rinadi (ilgari oq edi — oq fonda yo'qolardi) */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+  scrollbar-color: rgba(138, 148, 166, 0.45) transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
+  width: 6px;
   background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: transparent;
+  background: rgba(138, 148, 166, 0.45);
   border-radius: 999px;
 }
 
 .custom-scrollbar:hover {
-  scrollbar-color: rgba(255,255,255,0.25) transparent;
+  scrollbar-color: rgba(138, 148, 166, 0.85) transparent;
 }
 
 .custom-scrollbar:hover::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(138, 148, 166, 0.85);
 }
 
 .hide-scrollbar {
@@ -107,6 +141,10 @@ body {
   --color-gray-950: #0d0d0d;
   --color-gray-900: var(--pd-bg);
   --color-gray-800: var(--pd-surface);
+
+  /* Qora fonda och kulrang o'qiladi — asl qiymatlar */
+  --color-gray-400: #99A1AF;
+  --color-slate-400: #90A1B9;
 }
 
 /* Page background + base text */
@@ -319,6 +357,47 @@ body {
   /* text-emerald-400 */
 }
 
+/* Faqat kunduzgi rang berilgan matnlar: o'zining "dark:text-*" varianti bo'lmasa, qora fonda och tusga o'tadi
+   (masalan text-indigo-600 #1e1e1e da 2:1 edi) */
+.dark [class~="text-indigo-600"]:not([class*="dark:text-"]),
+.dark [class~="text-indigo-700"]:not([class*="dark:text-"]) {
+  color: #6ea3cb !important;
+}
+.dark [class~="text-blue-600"]:not([class*="dark:text-"]),
+.dark [class~="text-blue-800"]:not([class*="dark:text-"]) {
+  color: #60a5fa !important;
+}
+.dark [class~="text-green-600"]:not([class*="dark:text-"]),
+.dark [class~="text-emerald-600"]:not([class*="dark:text-"]) {
+  color: #34d399 !important;
+}
+.dark [class~="text-amber-600"]:not([class*="dark:text-"]),
+.dark [class~="text-amber-700"]:not([class*="dark:text-"]),
+.dark [class~="text-yellow-600"]:not([class*="dark:text-"]),
+.dark [class~="text-yellow-700"]:not([class*="dark:text-"]),
+.dark [class~="text-yellow-800"]:not([class*="dark:text-"]) {
+  color: #fbbf24 !important;
+}
+.dark [class~="text-orange-600"]:not([class*="dark:text-"]),
+.dark [class~="text-orange-700"]:not([class*="dark:text-"]) {
+  color: #fb923c !important;
+}
+.dark [class~="text-rose-600"]:not([class*="dark:text-"]),
+.dark [class~="text-rose-700"]:not([class*="dark:text-"]) {
+  color: #fb7185 !important;
+}
+.dark [class~="text-purple-600"]:not([class*="dark:text-"]),
+.dark [class~="text-purple-700"]:not([class*="dark:text-"]),
+.dark [class~="text-violet-600"]:not([class*="dark:text-"]) {
+  color: #c084fc !important;
+}
+.dark [class~="text-teal-600"]:not([class*="dark:text-"]) {
+  color: #2dd4bf !important;
+}
+.dark [class~="text-sky-600"]:not([class*="dark:text-"]) {
+  color: #38bdf8 !important;
+}
+
 /* Deeper blue highlights (invoice items table) */
 .dark [class~="bg-blue-100"] {
   background-color: rgba(30, 58, 138, 0.40) !important;
@@ -505,10 +584,11 @@ body {
   }
 }
 
-/* Mobile: render modal overlays as full-page panels */
+/* Mobile: render modal overlays as full-page panels.
+   Kichik oynalar (tasdiqlash, ogohlantirish), rasm ko'rish va oddiy parda "overlay-dialog" klassi bilan
+   bu qoidadan chiqariladi — ular telefonda ham o'z o'lchamida, qoraytirilgan fonda turadi. */
 @media (max-width: 768px) {
-  div[class*="fixed"][class*="inset-0"][class*="bg-black"][class*="bg-opacity"],
-  div[class*="fixed"][class*="inset-0"][class*="bg-black/"] {
+  div[class*="fixed"][class*="inset-0"][class*="bg-black/"]:not(.overlay-dialog) {
     background: #fff !important;
     align-items: stretch !important;
     justify-content: stretch !important;
@@ -516,13 +596,29 @@ body {
     backdrop-filter: none !important;
   }
 
-  div[class*="fixed"][class*="inset-0"][class*="bg-black"][class*="bg-opacity"]>div,
-  div[class*="fixed"][class*="inset-0"][class*="bg-black/"]>div {
+  .dark div[class*="fixed"][class*="inset-0"][class*="bg-black/"]:not(.overlay-dialog) {
+    background: var(--pd-surface) !important;
+  }
+
+  div[class*="fixed"][class*="inset-0"][class*="bg-black/"]:not(.overlay-dialog)>div {
     width: 100% !important;
     height: 100% !important;
     max-height: 100% !important;
     border-radius: 0 !important;
     margin: 0 !important;
+  }
+}
+
+/* Tizimda "harakatni kamaytirish" yoqilgan bo'lsa bezak animatsiyalari to'xtaydi. Yuklanish aylanmasi
+   qoladi: u bezak emas, "ish ketyapti" belgisi. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

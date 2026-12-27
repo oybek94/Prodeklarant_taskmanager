@@ -20,7 +20,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
   medalsByUserId,
 }) => {
   return (
-    <div className="relative bg-[#0B1120]/95 dark:bg-gray-900/95 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border-[1.5px] border-slate-700/50 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[540px] overflow-hidden group ring-1 ring-white/5">
+    <div className="on-dark relative bg-[#0B1120]/95 dark:bg-gray-900/95 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border-[1.5px] border-slate-700/50 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[540px] overflow-hidden group ring-1 ring-white/5">
       {/* Premium Effect */}
       <div className="absolute -left-20 -bottom-20 w-[30rem] h-[30rem] bg-gradient-to-tr from-blue-500/10 via-indigo-500/5 to-transparent rounded-full blur-3xl opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
 

@@ -53,7 +53,7 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
     <>
       {isMobile && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99]"
+          className="overlay-dialog fixed inset-0 bg-black/60 backdrop-blur-sm z-[99]"
           onClick={() => setShowFiltersPanel(false)}
         />
       )}
@@ -153,7 +153,7 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
               className={`w-full px-4 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm ${
                 totalCount === 0
                   ? 'bg-gray-200 dark:bg-slate-700 text-gray-400 cursor-not-allowed'
-                  : 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 hover:shadow-md active:scale-[0.98]'
+                  : 'bg-emerald-600 text-white hover:bg-emerald-700 hover:shadow-md active:scale-[0.98]'
               }`}
             >
               <Icon icon="solar:file-download-bold-duotone" className="w-4 h-4" />
@@ -211,7 +211,7 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
                   className={`flex-1 px-4 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm ${
                     selectedCount === 0 || reportLoading
                       ? 'bg-gray-200 dark:bg-slate-700 text-gray-400 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 hover:shadow-md active:scale-[0.98]'
+                      : 'bg-emerald-600 text-white hover:bg-emerald-700 hover:shadow-md active:scale-[0.98]'
                   }`}
                 >
                   {reportLoading ? (

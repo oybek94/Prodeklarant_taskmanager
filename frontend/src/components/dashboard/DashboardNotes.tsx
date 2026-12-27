@@ -244,10 +244,10 @@ const DashboardNotes: React.FC = () => {
                     >
                       {note.content}
                     </p>
-                    <div className="absolute right-0 top-0 flex items-center gap-2 pl-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <div className="absolute right-0 top-0 flex items-center gap-0.5 pl-2 can-hover:opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                       <button
                         onClick={() => { setEditingNoteId(note.id); setEditingContent(note.content); }}
-                        className="text-gray-400 hover:text-blue-500 transition-colors"
+                        className="-my-1 rounded-md p-1.5 text-gray-400 hover:text-blue-600 transition-colors"
                         title="O'zgartirish"
                         aria-label="O'zgartirish"
                       >
@@ -255,7 +255,7 @@ const DashboardNotes: React.FC = () => {
                       </button>
                       <button
                         onClick={() => handleDeleteNote(note.id)}
-                        className="text-gray-400 hover:text-red-500 transition-colors"
+                        className="-my-1 rounded-md p-1.5 text-gray-400 hover:text-red-600 transition-colors"
                         title="O'chirish"
                         aria-label="O'chirish"
                       >

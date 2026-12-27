@@ -33,7 +33,7 @@ export const InvoiceBottomActions: React.FC<InvoiceBottomActionsProps> = React.m
           type="button"
           onClick={handleMarkInvoysReady}
           disabled={markingReady || !taskId}
-          className="px-6 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors disabled:bg-amber-300 disabled:opacity-50"
+          className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors disabled:opacity-50"
           title="Invoys jarayonini tayyor qilish"
         >
           {markingReady ? 'Jarayon...' : 'Tayyor'}

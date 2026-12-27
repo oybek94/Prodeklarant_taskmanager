@@ -345,7 +345,7 @@ export default function ServiceAgreements() {
 
       {pendingDelete && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          className="overlay-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onMouseDown={(e) => { if (e.target === e.currentTarget && !deleting) setPendingDelete(null); }}
         >
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 p-5 shadow-2xl">

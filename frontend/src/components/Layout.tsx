@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, memo, useMemo } from 'react';
 import { Icon } from '@iconify/react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications, getNotifStyle, requestNotificationPermission } from '../hooks/useNotifications';
 import type { AppNotification } from '../hooks/useNotifications';
@@ -51,8 +51,13 @@ const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
         setNotificationPanelOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setNotificationPanelOpen(false); };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleProcessConfirm = useCallback(async (n: AppNotification) => {
@@ -101,12 +106,15 @@ const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
   return (
     <div className="relative" ref={panelRef}>
       <button
+        type="button"
         onClick={() => setNotificationPanelOpen(!notificationPanelOpen)}
+        aria-label={unreadCount > 0 ? `Bildirishnomalar, ${unreadCount} ta o'qilmagan` : 'Bildirishnomalar'}
+        aria-expanded={notificationPanelOpen}
         className="relative p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 rounded-lg transition-colors"
       >
         <Icon icon="solar:bell-bold-duotone" className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-xs font-medium text-white bg-red-500 rounded-full">
+          <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-xs font-medium text-white bg-red-600 rounded-full">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -163,13 +171,14 @@ const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
                             {n.title}
                           </button>
                           <div className="flex items-center gap-1 flex-shrink-0">
-                            <span className="text-[10px] text-gray-400">{timeAgo(n.createdAt)}</span>
+                            <span className="text-[11px] text-gray-400">{timeAgo(n.createdAt)}</span>
                             <button
                               onClick={() => dismissNotification(n.id)}
-                              className="p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded transition-colors"
+                              className="-my-1 -mr-1 p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded transition-colors"
                               title="Yopish"
+                              aria-label="Bildirishnomani yopish"
                             >
-                              <Icon icon="solar:close-circle-bold-duotone" className="w-3.5 h-3.5" />
+                              <Icon icon="solar:close-circle-linear" className="w-4 h-4" />
                             </button>
                           </div>
                         </div>
@@ -335,14 +344,21 @@ const Layout = () => {
     navigate('/login');
   }, [logoutAll, navigate]);
 
-  const isActive = useCallback((path: string) => {
-    return location.pathname === path || location.pathname.startsWith(path + '/');
-  }, [location.pathname]);
+  // Telefonda menyu sahifa ustidan ochiladi: Escape bilan ham yopiladi
+  const drawerOpen = !isDesktop && sidebarOpen;
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setSidebarOpen(false); };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [drawerOpen]);
 
-  const handleNavItemClick = useCallback((path: string) => {
-    navigate(path);
+  // Yozuvlar telefonda doim turadi — aks holda menyu yopilayotganda bo'shab qolib siljiydi
+  const showLabels = sidebarOpen || !isDesktop;
+
+  const handleNavItemClick = useCallback(() => {
     if (!isDesktop) setSidebarOpen(false);
-  }, [navigate, isDesktop]);
+  }, [isDesktop]);
 
   const isInvoicesPage = location.pathname === '/invoices';
   const isExamPage = location.pathname.startsWith('/exam');
@@ -382,13 +398,30 @@ const Layout = () => {
     return acc;
   }, {} as Record<string, typeof rawNavItems>), [rawNavItems]);
 
+  // Eng aniq mos kelgan bo'lim: /training/manage da "O'qitish" ham yonib turmasin
+  const activePath = useMemo(() => rawNavItems
+    .map((item) => item.path)
+    .filter((path) => location.pathname === path || location.pathname.startsWith(path + '/'))
+    .sort((a, b) => b.length - a.length)[0], [rawNavItems, location.pathname]);
+
 
 
   return (
     <div className="flex h-viewport bg-gray-50 dark:bg-black relative text-gray-900 dark:text-gray-100 md:p-3 p-0 gap-0 md:gap-3">
+      {/* Telefonda ochiq menyu ortidagi parda — tashqarini bosish menyuni yopadi */}
+      {!isExamPage && drawerOpen && (
+        <div className="overlay-dialog fixed inset-0 z-[55] bg-black/40" onClick={() => setSidebarOpen(false)} />
+      )}
+
       {/* Sidebar */}
       {!isExamPage && (
-        <div className={`${sidebarOpen ? 'w-56' : isDesktop ? 'w-20' : 'w-0'} bg-gradient-to-b from-brand-dark to-brand-blue dark:from-slate-800 dark:to-slate-900 md:rounded-2xl flex flex-col transition-all duration-300 overflow-hidden relative z-20 flex-shrink-0 md:shadow-lg md:shadow-brand-dark/20 dark:shadow-none dark:border dark:border-white/5`}>
+        <div
+          inert={!isDesktop && !sidebarOpen}
+          className={`${isDesktop
+            ? `${sidebarOpen ? 'w-56' : 'w-20'} relative z-20 transition-all`
+            : `fixed inset-y-0 left-0 z-[60] w-72 max-w-[85vw] shadow-2xl transition-transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`
+          } bg-gradient-to-b from-brand-dark to-brand-mid dark:from-slate-800 dark:to-slate-900 md:rounded-2xl flex flex-col duration-300 overflow-hidden flex-shrink-0 md:shadow-lg md:shadow-brand-dark/20 dark:shadow-none dark:border dark:border-white/5`}
+        >
           {/* Nuqta tarmog'i */}
           <div
             className="absolute inset-0 opacity-10 pointer-events-none"
@@ -400,9 +433,9 @@ const Layout = () => {
           {/* Pastki chap gradient yog'du */}
           <div className="absolute bottom-0 left-0 w-80 h-80 bg-white/5 dark:bg-indigo-500/10 rounded-full blur-3xl opacity-50 dark:opacity-30 -translate-x-1/2 translate-y-1/3 pointer-events-none" />
 
-          <div className={`${sidebarOpen ? 'p-6' : 'py-4'} border-b border-white/10 dark:border-white/5 flex items-center justify-between relative z-10`}>
-            {sidebarOpen && (
-              <div className="block">
+          <div className={`${showLabels ? 'p-6' : 'py-4'} border-b border-white/10 dark:border-white/5 flex items-center justify-between relative z-10`}>
+            {showLabels && (
+              <div className="block min-w-0">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 bg-white/15 dark:bg-indigo-500/10 rounded-lg flex items-center justify-center border border-white/20 dark:border-indigo-500/20">
                     <img src="/favicon.png" alt="ProDeklarant" className="w-5 h-5 object-contain" />
@@ -417,17 +450,20 @@ const Layout = () => {
                 <button
                   onClick={() => setSidebarOpen(true)}
                   className="p-2.5 bg-white/10 hover:bg-white/20 dark:bg-white/5 dark:hover:bg-white/10 rounded-xl transition-colors flex-shrink-0 relative z-10"
-                  title="Menuni ochish"
+                  title="Menyuni ochish"
+                  aria-label="Menyuni ochish"
                 >
                   <Icon icon="solar:hamburger-menu-bold-duotone" className="w-5 h-5 text-white dark:text-gray-300" />
                 </button>
               </div>
             )}
-            {sidebarOpen && (
+            {showLabels && (
               <button
+                type="button"
                 onClick={() => setSidebarOpen(false)}
                 className="p-2 bg-white/10 hover:bg-white/20 dark:bg-white/5 dark:hover:bg-white/10 rounded-lg transition-colors flex-shrink-0 relative z-10"
-                title="Menuni yopish"
+                title="Menyuni yopish"
+                aria-label="Menyuni yopish"
               >
                 <Icon icon={isDesktop ? "solar:alt-arrow-left-bold-duotone" : "solar:close-circle-bold-duotone"} className="w-5 h-5 text-white dark:text-gray-300" />
               </button>
@@ -437,29 +473,32 @@ const Layout = () => {
 
 
           {/* Navigation */}
-          <nav className={`flex-1 overflow-y-auto p-4 ${sidebarOpen ? 'custom-scrollbar' : 'hide-scrollbar'} relative z-10`}>
+          <nav aria-label="Asosiy menyu" className={`flex-1 overflow-y-auto p-4 ${showLabels ? 'custom-scrollbar' : 'hide-scrollbar'} relative z-10`}>
             <div className="space-y-6">
               {Object.entries(groupedNavItems).map(([group, items]) => (
                 <div key={group}>
-                  {sidebarOpen && (
-                    <p className="px-4 text-[11px] font-semibold text-indigo-200/70 dark:text-gray-500 uppercase tracking-wider mb-2">
+                  {showLabels && (
+                    <p className="px-4 text-[11px] font-semibold text-indigo-200 dark:text-gray-500 uppercase tracking-wider mb-2">
                       {group}
                     </p>
                   )}
                   <ul className="space-y-1">
                     {items.map((item) => (
                       <li key={item.path}>
-                        <button
-                          onClick={() => handleNavItemClick(item.path)}
-                          className={`w-full flex items-center ${sidebarOpen ? 'gap-3 px-4' : 'justify-center px-0'} py-2.5 rounded-xl transition-colors ${isActive(item.path)
+                        <Link
+                          to={item.path}
+                          onClick={handleNavItemClick}
+                          aria-current={item.path === activePath ? 'page' : undefined}
+                          aria-label={showLabels ? undefined : item.label}
+                          className={`w-full flex items-center ${showLabels ? 'gap-3 px-4' : 'justify-center px-0'} py-2.5 rounded-xl transition-colors ${item.path === activePath
                             ? 'bg-white/15 dark:bg-indigo-500/10 text-white dark:text-indigo-400 font-medium shadow-sm dark:shadow-none border border-white/5 dark:border-transparent'
                             : 'text-indigo-100 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-white/5 hover:text-white dark:hover:text-gray-200'
                             }`}
-                          title={!sidebarOpen ? item.label : ''}
+                          title={showLabels ? undefined : item.label}
                         >
                           <Icon icon={item.icon} className="w-5 h-5 flex-shrink-0" />
-                          {sidebarOpen && <span className="truncate text-sm">{item.label}</span>}
-                        </button>
+                          {showLabels && <span className="truncate text-sm">{item.label}</span>}
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -469,7 +508,7 @@ const Layout = () => {
           </nav>
 
           {/* Online foydalanuvchilar */}
-          {sidebarOpen && onlineUsers.length > 0 && (
+          {showLabels && onlineUsers.length > 0 && (
             <div className="px-4 pb-2 border-t border-white/10 dark:border-white/5 pt-3 relative z-10">
               <p className="text-xs font-semibold text-indigo-200 dark:text-gray-400 uppercase mb-2 flex items-center gap-1.5">
                 <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.6)]" />
@@ -480,16 +519,16 @@ const Layout = () => {
                   <li key={u.id} className="flex items-center gap-2 text-xs text-indigo-100 dark:text-gray-400 py-0.5">
                     <span className="w-1.5 h-1.5 bg-green-400 rounded-full flex-shrink-0" />
                     <span className="truncate font-medium">{u.name}{u.id === user?.id ? ' (Siz)' : ''}</span>
-                    {u.page && <span className="text-indigo-300 dark:text-gray-500 truncate">• {getPageLabel(u.page)}</span>}
+                    {u.page && <span className="text-indigo-200 dark:text-gray-500 truncate">• {getPageLabel(u.page)}</span>}
                   </li>
                 ))}
               </ul>
             </div>
           )}
-          {!sidebarOpen && onlineUsers.length > 0 && (
+          {!showLabels && onlineUsers.length > 0 && (
             <div className="flex flex-col items-center gap-1 py-2 border-t border-white/10 dark:border-white/5 relative z-10" title={`${onlineUsers.length} ta foydalanuvchi online`}>
               <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.6)]" />
-              <span className="text-[10px] text-indigo-200 dark:text-gray-400">{onlineUsers.length}</span>
+              <span className="text-[11px] text-indigo-200 dark:text-gray-400">{onlineUsers.length}</span>
             </div>
           )}
 
@@ -497,13 +536,14 @@ const Layout = () => {
           <div className="p-4 border-t border-white/10 dark:border-white/5 relative z-10">
             <button
               onClick={handleLogout}
-              className={`w-full flex items-center ${sidebarOpen ? 'gap-3 px-4' : 'justify-center px-0'} py-3 rounded-xl text-indigo-100 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-white/5 hover:text-white dark:hover:text-gray-200 transition-colors`}
-              title={!sidebarOpen ? 'Chiqish' : ''}
+              className={`w-full flex items-center ${showLabels ? 'gap-3 px-4' : 'justify-center px-0'} py-3 rounded-xl text-indigo-100 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-white/5 hover:text-white dark:hover:text-gray-200 transition-colors`}
+              title={showLabels ? undefined : 'Chiqish'}
+              aria-label="Chiqish"
             >
               <Icon icon="solar:logout-2-bold-duotone" className="w-5 h-5 flex-shrink-0" />
-              {sidebarOpen && <span>Chiqish</span>}
+              {showLabels && <span>Chiqish</span>}
             </button>
-            {sidebarOpen && (
+            {showLabels && (
               <button
                 onClick={handleLogoutAll}
                 className="w-full px-4 py-1.5 text-left text-xs text-indigo-200 dark:text-gray-500 hover:text-white dark:hover:text-gray-200 transition-colors"
@@ -524,8 +564,11 @@ const Layout = () => {
             <header className="flex-shrink-0 flex items-center justify-between px-6 py-3 border-b border-gray-100 dark:border-white/5">
               {!isDesktop && (
                 <button
+                  type="button"
                   onClick={() => setSidebarOpen(true)}
-                  className="p-2 bg-gray-100 dark:bg-white/5 hover:bg-gray-200 rounded-lg transition-colors"
+                  aria-label="Menyuni ochish"
+                  aria-expanded={drawerOpen}
+                  className="p-3 -ml-2 bg-gray-100 dark:bg-white/5 hover:bg-gray-200 rounded-lg transition-colors"
                 >
                   <Icon icon="solar:hamburger-menu-bold-duotone" className="w-5 h-5" />
                 </button>
@@ -536,6 +579,7 @@ const Layout = () => {
                   onClick={toggleTheme}
                   className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 rounded-lg transition-colors"
                   title={theme === 'dark' ? 'Kunduzgi rejim' : 'Tungi rejim'}
+                  aria-label={theme === 'dark' ? 'Kunduzgi rejimga o\'tish' : 'Tungi rejimga o\'tish'}
                 >
                   <Icon icon={theme === 'dark' ? "solar:sun-bold-duotone" : "solar:moon-bold-duotone"} className="w-5 h-5" />
                 </button>

@@ -92,7 +92,7 @@ const TrophyRoom: React.FC<TrophyRoomProps> = ({ userId }) => {
               </button>
 
               {/* Tooltip */}
-              <div className={`absolute top-full mt-2 w-56 max-w-[calc(100vw-2rem)] p-3.5 bg-gray-900 text-white text-xs rounded-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all z-50 pointer-events-none shadow-2xl border border-gray-700 ${tooltipPos}`}>
+              <div className={`on-dark absolute top-full mt-2 w-56 max-w-[calc(100vw-2rem)] p-3.5 bg-gray-900 text-white text-xs rounded-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all z-50 pointer-events-none shadow-2xl border border-gray-700 ${tooltipPos}`}>
                 <div className={`font-extrabold text-[13px] uppercase tracking-wider mb-1 ${details.color}`}>{details.name}</div>
                 <div className="text-[10px] font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-300 inline-block mb-2 border border-gray-700">
                   {TIER_LABELS[details.tier]}

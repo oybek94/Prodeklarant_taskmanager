@@ -112,6 +112,7 @@ const FieldHint: React.FC<FieldHintProps> = ({ title, text, example, className }
         <div
           ref={popoverRef}
           role="dialog"
+          aria-label={title}
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, zIndex: 9999 }}
           className="bg-white border border-gray-200 rounded-xl shadow-2xl p-3 text-left"
         >

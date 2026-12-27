@@ -30,23 +30,27 @@ const INPUT_CLASS =
 function RowValueInput({
   row,
   value,
-  invalid,
+  errorId,
   onChange,
 }: {
   row: CargoPreviewRow;
   value: string;
-  invalid: boolean;
+  /** Qiymat noto'g'ri bo'lsa — sababi yozilgan elementning id si */
+  errorId?: string;
   onChange: (value: string) => void;
 }) {
   const className = `${INPUT_CLASS} ${
-    invalid
+    errorId
       ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
       : 'border-gray-200 focus:ring-indigo-500/20 focus:border-indigo-500'
   }`;
 
+  const a11y = { 'aria-label': row.label, 'aria-invalid': errorId ? true : undefined, 'aria-describedby': errorId };
+
   if (row.input === 'multiline') {
     return (
       <textarea
+        {...a11y}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={Math.min(Math.max(value.split('\n').length, 2), 6)}
@@ -56,7 +60,7 @@ function RowValueInput({
   }
   if (row.input === 'currency') {
     return (
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={className}>
+      <select {...a11y} value={value} onChange={(e) => onChange(e.target.value)} className={className}>
         <option value="USD">USD</option>
         <option value="UZS">UZS</option>
       </select>
@@ -64,6 +68,7 @@ function RowValueInput({
   }
   return (
     <input
+      {...a11y}
       type={row.input === 'date' ? 'date' : 'text'}
       inputMode={row.input === 'number' ? 'decimal' : undefined}
       value={value}
@@ -144,6 +149,7 @@ export function CargoImportModal({
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
+              aria-label="Mijoz yuborgan matn"
               placeholder={PLACEHOLDER}
               rows={14}
               className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
@@ -214,11 +220,11 @@ export function CargoImportModal({
                         <RowValueInput
                           row={row}
                           value={value}
-                          invalid={error !== null}
+                          errorId={error !== null ? `cargo-${row.key}-error` : undefined}
                           onChange={(next) => editValue(row.key, next)}
                         />
                       )}
-                      {error && <div className="text-[11px] text-rose-600 mt-0.5">{error}</div>}
+                      {error && <div id={`cargo-${row.key}-error`} className="text-[11px] text-rose-600 mt-0.5">{error}</div>}
                       {row.currentValue && row.currentValue !== value && (
                         <div className="text-[11px] text-amber-600 mt-0.5 break-words">
                           {row.clear

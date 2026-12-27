@@ -103,10 +103,11 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
               </div>
             ) : (
               <>
-                <span className="text-base md:text-lg font-bold text-gray-700 whitespace-nowrap shrink-0">Инвойс №:</span>
+                <label htmlFor="invoice-number" className="text-base md:text-lg font-bold text-gray-700 whitespace-nowrap shrink-0">Инвойс №:</label>
                 <InvoiceFieldHint field="invoiceNumber" />
                 <div className="flex flex-col">
                   <input
+                    id="invoice-number"
                     type="text"
                     value={invoiceNumber}
                     aria-invalid={numberError ? true : undefined}
@@ -121,9 +122,13 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                   )}
                 </div>
 
-                <span className="text-base md:text-lg text-gray-700">от</span>
+                <label htmlFor="invoice-date" className="text-base md:text-lg text-gray-700">
+                  <span aria-hidden="true">от</span>
+                  <span className="sr-only">Invoys sanasi</span>
+                </label>
                 <div className="flex flex-col">
                   <DateInput
+                    id="invoice-date"
                     value={form.date}
                     onChange={(value: any) => setForm({ ...form, date: value })}
                     className={`w-28 md:w-36 px-2 py-1 border rounded text-base md:text-lg font-semibold ${dateError ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
@@ -143,7 +148,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
           </div>
 
           <div className="flex flex-wrap items-center gap-1 w-full md:w-auto">
-            <span className="text-base md:text-lg font-bold text-gray-900">Контракт №:</span>
+            <label htmlFor="invoice-contract" className="text-base md:text-lg font-bold text-gray-900">Контракт №:</label>
             {(isPdfMode || viewTab === 'spec' || viewTab === 'packing') ? (
               <span className="text-base md:text-lg font-semibold text-gray-900">
                 {selectedContract
@@ -154,6 +159,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
               <>
                 <InvoiceFieldHint field="contractSelect" />
                 <select
+                  id="invoice-contract"
                   value={selectedContractId}
                   onChange={(e) => handleContractSelect(e.target.value)}
                   disabled={!canEditEffective}

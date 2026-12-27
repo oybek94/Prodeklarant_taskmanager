@@ -31,7 +31,7 @@ interface InvoiceItemRowProps {
   locked?: boolean;
   /** 'card' — mobil ko'rinish: har bir qator alohida karta (faqat tahrirlash rejimida) */
   variant?: 'row' | 'card';
-  /** Karta maydonlari sarlavhalari (ustun kaliti → yorliq) */
+  /** Ustun kaliti → sarlavhasi: kartada ko'rinadi, jadvalda katak nomi bo'ladi */
   labels?: Record<string, string>;
 }
 
@@ -115,7 +115,11 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
   const errors: ItemErrors = showItemErrors && !locked ? getItemErrors(item) : {};
   const errorId = (key: string) => `invoice-item-${index}-${key}-error`;
   const border = (key: keyof ItemErrors, normal = 'border-gray-300') => (errors[key] ? 'border-red-500 bg-red-50' : normal);
-  const invalid = (key: keyof ItemErrors) => (errors[key] ? { 'aria-invalid': true, 'aria-describedby': errorId(key) } : undefined);
+  /** Katak nomi ("Нетто, 2-qator") va xato bo'lsa sababi — ekran o'quvchi uchun */
+  const a11y = (key: string) => ({
+    'aria-label': `${labels?.[key] || key}, ${index + 1}-qator`,
+    ...(errors[key as keyof ItemErrors] && { 'aria-invalid': true, 'aria-describedby': errorId(key) }),
+  });
 
   /** Tahrirlash rejimidagi bitta ustun uchun kiritish elementi (jadval va karta uchun umumiy) */
   const renderControl = (key: string): React.ReactNode => {
@@ -130,32 +134,32 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
     switch (key) {
       case 'tnved':
         return (
-        <input type="text" value={item.tnvedCode || ''} onChange={(e) => handleItemChange(index, 'tnvedCode', e.target.value)} className={`w-full px-2 py-1 border rounded text-xs ${border('tnved')}`} {...invalid('tnved')} placeholder="0810700001" data-nav-row={index} data-nav-col={colIndexMap.tnved} onKeyDown={handleCellKeyDown} />
+        <input type="text" value={item.tnvedCode || ''} onChange={(e) => handleItemChange(index, 'tnvedCode', e.target.value)} className={`w-full px-2 py-1 border rounded text-xs ${border('tnved')}`} {...a11y('tnved')} placeholder="0810700001" data-nav-row={index} data-nav-col={colIndexMap.tnved} onKeyDown={handleCellKeyDown} />
         );
       case 'plu':
         return (
-        <input type="text" value={item.pluCode || ''} onChange={(e) => handleItemChange(index, 'pluCode', e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs" placeholder="4309371" data-nav-row={index} data-nav-col={colIndexMap.plu} onKeyDown={handleCellKeyDown} />
+        <input type="text" value={item.pluCode || ''} onChange={(e) => handleItemChange(index, 'pluCode', e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs" {...a11y('plu')} placeholder="4309371" data-nav-row={index} data-nav-col={colIndexMap.plu} onKeyDown={handleCellKeyDown} />
         );
       case 'name':
         return (
-        <input type="text" value={item.name} onChange={(e) => handleNameChange(index, e.target.value)} list="invoice-tnved-products" className={`w-full px-2 py-1 border rounded text-xs ${border('name')}`} {...invalid('name')} placeholder="Наименование товара" required data-nav-row={index} data-nav-col={colIndexMap.name} onKeyDown={handleCellKeyDown} />
+        <input type="text" value={item.name} onChange={(e) => handleNameChange(index, e.target.value)} list="invoice-tnved-products" className={`w-full px-2 py-1 border rounded text-xs ${border('name')}`} {...a11y('name')} placeholder="Наименование товара" required data-nav-row={index} data-nav-col={colIndexMap.name} onKeyDown={handleCellKeyDown} />
         );
       case 'unit':
         return (
-        <select value={item.unit || 'кг'} onChange={(e) => handleItemChange(index, 'unit', e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs text-center bg-white" required data-nav-row={index} data-nav-col={colIndexMap.unit} onKeyDown={handleCellKeyDown}>
+        <select value={item.unit || 'кг'} onChange={(e) => handleItemChange(index, 'unit', e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs text-center bg-white" {...a11y('unit')} required data-nav-row={index} data-nav-col={colIndexMap.unit} onKeyDown={handleCellKeyDown}>
           {UNIT_OPTIONS.map((u) => (<option key={u} value={u}>{u}</option>))}
         </select>
         );
       case 'package':
         return (
-        <select value={item.packageType || ''} onChange={(e) => handleItemChange(index, 'packageType', e.target.value)} className={`w-full px-2 py-1 border rounded text-xs ${border('package', 'border-gray-300 bg-white')}`} {...invalid('package')} data-nav-row={index} data-nav-col={colIndexMap.package} onKeyDown={handleCellKeyDown}>
+        <select value={item.packageType || ''} onChange={(e) => handleItemChange(index, 'packageType', e.target.value)} className={`w-full px-2 py-1 border rounded text-xs ${border('package', 'border-gray-300 bg-white')}`} {...a11y('package')} data-nav-row={index} data-nav-col={colIndexMap.package} onKeyDown={handleCellKeyDown}>
           <option value="">— Вид упаковки —</option>
           {packagingTypes.map((p) => (<option key={p.id} value={p.name}>{p.name}</option>))}
         </select>
         );
       case 'quantity':
         return (
-        <input type="text" inputMode="decimal" value={('_quantityStr' in item && (item as any)._quantityStr !== undefined) ? (item as any)._quantityStr : (item.quantity === 0 || item.quantity == null ? '' : item.quantity)} onChange={(e) => { const v = e.target.value; handleItemChange(index, '_quantityStr' as any, v); if (v === '' || v === '-') { handleItemChange(index, 'quantity', v); } else { const parsed = parseFloat(v.replace(',','.')); handleItemChange(index, 'quantity', isNaN(parsed) ? v : parsed); } }} onBlur={() => handleItemChange(index, '_quantityStr' as any, undefined)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs text-right" placeholder="-" data-nav-row={index} data-nav-col={colIndexMap.quantity} onKeyDown={handleCellKeyDown} />
+        <input type="text" inputMode="decimal" value={('_quantityStr' in item && (item as any)._quantityStr !== undefined) ? (item as any)._quantityStr : (item.quantity === 0 || item.quantity == null ? '' : item.quantity)} onChange={(e) => { const v = e.target.value; handleItemChange(index, '_quantityStr' as any, v); if (v === '' || v === '-') { handleItemChange(index, 'quantity', v); } else { const parsed = parseFloat(v.replace(',','.')); handleItemChange(index, 'quantity', isNaN(parsed) ? v : parsed); } }} onBlur={() => handleItemChange(index, '_quantityStr' as any, undefined)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs text-right" {...a11y('quantity')} placeholder="-" data-nav-row={index} data-nav-col={colIndexMap.quantity} onKeyDown={handleCellKeyDown} />
         );
       case 'shtCount':
         return (
@@ -170,7 +174,7 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
              }
           }}
           className={`w-full px-2 py-1 border rounded text-xs text-right focus:bg-white ${border('shtCount', 'border-gray-300 bg-blue-50')}`}
-          {...invalid('shtCount')}
+          {...a11y('shtCount')}
           placeholder="0"
           disabled={item.unit !== 'шт' && item.unit !== 'шт.'}
           data-nav-row={index}
@@ -180,19 +184,19 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
         );
       case 'packagesCount':
         return (
-        <input type="text" inputMode="decimal" value={getPackagesCountDisplayValue(index, item)} onChange={(e) => handlePackagesCountChange(index, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyPackagesCountFormula(index); } else { handleCellKeyDown(e); } }} onBlur={() => applyPackagesCountFormula(index)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('packagesCount')}`} {...invalid('packagesCount')} placeholder="" title="/100 — Enter: Brutto / 100 natijasini yozadi" data-nav-row={index} data-nav-col={colIndexMap.packagesCount} />
+        <input type="text" inputMode="decimal" value={getPackagesCountDisplayValue(index, item)} onChange={(e) => handlePackagesCountChange(index, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyPackagesCountFormula(index); } else { handleCellKeyDown(e); } }} onBlur={() => applyPackagesCountFormula(index)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('packagesCount')}`} {...a11y('packagesCount')} placeholder="" title="/100 — Enter: Brutto / 100 natijasini yozadi" data-nav-row={index} data-nav-col={colIndexMap.packagesCount} />
         );
       case 'gross':
         return (
-        <input type="text" inputMode="decimal" value={getGrossWeightDisplayValue(index, item)} onChange={(e) => handleGrossWeightChange(index, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyGrossWeightFormula(index); } else { handleCellKeyDown(e); } }} onBlur={() => applyGrossWeightFormula(index)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('gross')}`} {...invalid('gross')} placeholder="7802 yoki *8 (Enter)" title="Raqam, *8.5 yoki =22500 — *8.5: Кол-во×8.5 (yaxlit); =22500: 22500 dan boshqa qatorlar bruttosi ayiriladi (saqlanadi)" data-nav-row={index} data-nav-col={colIndexMap.gross} />
+        <input type="text" inputMode="decimal" value={getGrossWeightDisplayValue(index, item)} onChange={(e) => handleGrossWeightChange(index, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyGrossWeightFormula(index); } else { handleCellKeyDown(e); } }} onBlur={() => applyGrossWeightFormula(index)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('gross')}`} {...a11y('gross')} placeholder="7802 yoki *8 (Enter)" title="Raqam, *8.5 yoki =22500 — *8.5: Кол-во×8.5 (yaxlit); =22500: 22500 dan boshqa qatorlar bruttosi ayiriladi (saqlanadi)" data-nav-row={index} data-nav-col={colIndexMap.gross} />
         );
       case 'net':
         return (
-        <input type="text" inputMode="decimal" value={getNetWeightDisplayValue(index, item)} onChange={(e) => handleNetWeightChange(index, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyNetWeightFormula(index); } else { handleCellKeyDown(e); } }} onBlur={() => applyNetWeightFormula(index)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('net')}`} {...invalid('net')} placeholder="7150 yoki *1.2 (Enter)" title="Raqam yoki *1.2 — Enter: Brutto − (1.2 × Кол-во упаковки), natija butun son" data-nav-row={index} data-nav-col={colIndexMap.net} />
+        <input type="text" inputMode="decimal" value={getNetWeightDisplayValue(index, item)} onChange={(e) => handleNetWeightChange(index, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyNetWeightFormula(index); } else { handleCellKeyDown(e); } }} onBlur={() => applyNetWeightFormula(index)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('net')}`} {...a11y('net')} placeholder="7150 yoki *1.2 (Enter)" title="Raqam yoki *1.2 — Enter: Brutto − (1.2 × Кол-во упаковки), natija butun son" data-nav-row={index} data-nav-col={colIndexMap.net} />
         );
       case 'unitPrice':
         return (
-        <input type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()} value={('_unitPriceStr' in item && (item as any)._unitPriceStr !== undefined) ? (item as any)._unitPriceStr : formatPriceInputValue(item.unitPrice)} onChange={(e) => { const raw = e.target.value; handleItemChange(index, '_unitPriceStr' as any, raw); const num = parseFloat(String(raw).replace(',', '.')); handleItemChange(index, 'unitPrice', Number.isFinite(num) ? num : 0); }} onBlur={() => handleItemChange(index, '_unitPriceStr' as any, undefined)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('unitPrice')}`} {...invalid('unitPrice')} min="0" step="any" required placeholder="" data-nav-row={index} data-nav-col={colIndexMap.unitPrice} onKeyDown={handleCellKeyDown} />
+        <input type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()} value={('_unitPriceStr' in item && (item as any)._unitPriceStr !== undefined) ? (item as any)._unitPriceStr : formatPriceInputValue(item.unitPrice)} onChange={(e) => { const raw = e.target.value; handleItemChange(index, '_unitPriceStr' as any, raw); const num = parseFloat(String(raw).replace(',', '.')); handleItemChange(index, 'unitPrice', Number.isFinite(num) ? num : 0); }} onBlur={() => handleItemChange(index, '_unitPriceStr' as any, undefined)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('unitPrice')}`} {...a11y('unitPrice')} min="0" step="any" required placeholder="" data-nav-row={index} data-nav-col={colIndexMap.unitPrice} onKeyDown={handleCellKeyDown} />
         );
       case 'total':
         return (
@@ -206,6 +210,7 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
           value={item.customFields?.[key] || ''}
           onChange={(e) => handleCustomFieldChange(index, key, e.target.value)}
           className="w-full px-2 py-1 border border-gray-300 rounded text-xs"
+          {...a11y(key)}
           placeholder=""
           data-nav-row={index}
           data-nav-col={colIndexMap[key]}

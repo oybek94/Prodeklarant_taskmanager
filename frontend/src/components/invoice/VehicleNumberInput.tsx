@@ -9,6 +9,7 @@ const DEBOUNCE_MS = 250;
 const countPlateChars = (value: string) => value.replace(/[^0-9A-Za-z]/g, '').length;
 
 interface VehicleNumberInputProps {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -19,7 +20,7 @@ interface VehicleNumberInputProps {
 }
 
 /** Avtoraqam maydoni: 6 ta belgidan keyin oldingi invoyslardagi mos raqamlarni tanlash uchun chiqaradi. */
-export function VehicleNumberInput({ value, onChange, onBlur, className, invalid, describedBy }: VehicleNumberInputProps) {
+export function VehicleNumberInput({ id, value, onChange, onBlur, className, invalid, describedBy }: VehicleNumberInputProps) {
   const listId = useId();
   // Faqat foydalanuvchi yozganda to'ladi: modal ochilganda yoki tanlangandan keyin ro'yxat chiqmaydi
   const [query, setQuery] = useState('');
@@ -90,6 +91,7 @@ export function VehicleNumberInput({ value, onChange, onBlur, className, invalid
   return (
     <div className="relative">
       <input
+        id={id}
         type="text"
         role="combobox"
         aria-expanded={open}

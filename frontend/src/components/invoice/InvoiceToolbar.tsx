@@ -68,13 +68,13 @@ interface InvoiceToolbarProps {
  * amal (`Jarayonlar`). Qolgan hammasi neytral.
  */
 const ACTION_BTN =
-  'inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40';
 
 const PRIMARY_BTN =
-  'inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40';
 
 const READY_BTN =
-  'inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40';
 
 const MENU_PANEL =
   'absolute left-0 top-full z-20 mt-1 w-52 rounded-lg border border-gray-200 bg-white py-1 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto';
@@ -163,7 +163,7 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700"
           title="Orqaga"
           aria-label="Orqaga"
         >
@@ -530,7 +530,7 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
                   type="button"
                   onClick={onSave}
                   disabled={saving}
-                  className="rounded-lg px-2 py-1.5 font-semibold text-indigo-600 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60"
+                  className="rounded-lg px-2 py-1.5 font-semibold text-indigo-600 transition-colors hover:bg-gray-100 disabled:opacity-60"
                 >
                   {saving ? 'Saqlanmoqda…' : 'Saqlash'}
                 </button>

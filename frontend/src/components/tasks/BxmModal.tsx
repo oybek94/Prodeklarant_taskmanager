@@ -35,7 +35,9 @@ const BXMModal: React.FC<BXMModalProps> = ({
 
         {/* BXM multiplier select */}
         <div className="mb-4">
+          <label htmlFor="bxm-multiplier" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Bojxona to'lovi miqdori</label>
           <select
+            id="bxm-multiplier"
             value={bxmMultiplier}
             onChange={(e) => setBxmMultiplier(e.target.value)}
             className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 dark:bg-slate-800 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none"

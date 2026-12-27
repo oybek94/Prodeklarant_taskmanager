@@ -44,6 +44,15 @@ const inputCompactCls =
 /** Invoys qulflangan: maydonlar haqiqatan yopiladi (Tab bilan ham), CSS pointer-events yetarli emas */
 const LockedContext = createContext(false);
 
+/** Blok yorlig'i qaysi maydonga tegishli: yorliq bosilsa kursor o'tadi, ekran o'quvchi maydonni shu nom bilan aytadi */
+const FieldIdContext = createContext<string | undefined>(undefined);
+
+/** FieldBlock ichidagi kiritish maydoni: yorliqqa o'zi bog'lanadi */
+function FieldInput(props: React.ComponentProps<'input'>) {
+  const id = useContext(FieldIdContext);
+  return <input id={id} {...props} />;
+}
+
 /**
  * Дополнительная информация modali.
  * Условия поставки, Transport raqam, FSS, og'irlik, custom maydonlar va boshqalar.
@@ -75,6 +84,7 @@ export function AdditionalInfoModal({
   // Saqlash shu ikki maydon sababli to'xtagan bo'lsa, xato maydonning yonida ko'rinadi
   const termsErrorId = useId();
   const vehicleErrorId = useId();
+  const vehicleInputId = useId();
   const termsMissing = additionalInfoError !== null && !form.deliveryTerms.trim();
   const vehicleMissing = additionalInfoError !== null && !form.vehicleNumber.trim();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -245,7 +255,7 @@ export function AdditionalInfoModal({
               </>
             }
           >
-            <input type="text" value={form.harvestYear} onChange={(e) => setForm({ ...form, harvestYear: e.target.value })} className={inputCompactCls} />
+            <FieldInput type="text" value={form.harvestYear} onChange={(e) => setForm({ ...form, harvestYear: e.target.value })} className={inputCompactCls} />
           </FieldBlock>
         );
       default:
@@ -264,7 +274,7 @@ export function AdditionalInfoModal({
                 </>
               }
             >
-              <input
+              <FieldInput
                 type="text"
                 value={field.value}
                 onChange={(e) => setCustomFields(customFields.map(f => f.id === field.id ? { ...f, value: e.target.value } : f))}
@@ -351,7 +361,7 @@ export function AdditionalInfoModal({
                   </div>
                   {(!form.deliveryTerms || !contractDeliveryTerms.includes(form.deliveryTerms)) && (
                     <div className="flex items-center gap-2">
-                      <input
+                      <FieldInput
                         type="text"
                         value={form.deliveryTerms}
                         onChange={(e) => {
@@ -362,7 +372,6 @@ export function AdditionalInfoModal({
                           }
                         }}
                         placeholder="Условия поставки ni qo'lda kiriting"
-                        aria-label="Условия поставки"
                         aria-invalid={termsMissing || undefined}
                         aria-describedby={termsMissing ? termsErrorId : undefined}
                         className={twMerge(inputCls, 'flex-1', termsMissing && 'border-red-500')}
@@ -385,7 +394,7 @@ export function AdditionalInfoModal({
                   )}
                 </div>
               ) : (
-                <input
+                <FieldInput
                   type="text"
                   value={form.deliveryTerms}
                   onChange={(e) => {
@@ -396,7 +405,6 @@ export function AdditionalInfoModal({
                     }
                   }}
                   required
-                  aria-label="Условия поставки"
                   aria-invalid={termsMissing || undefined}
                   aria-describedby={termsMissing ? termsErrorId : undefined}
                   className={twMerge(inputCls, termsMissing && 'border-red-500')}
@@ -466,7 +474,7 @@ export function AdditionalInfoModal({
                     </div>
                   )}
                   {(!options.includes(form.customsAddress || '') || options.length === 0) && (
-                    <input type="text" value={form.customsAddress ?? ''} onChange={(e) => setForm({ ...form, customsAddress: e.target.value })} placeholder="Место там. очистки (qo'lda kiriting)" className={inputCls} />
+                    <FieldInput type="text" value={form.customsAddress ?? ''} onChange={(e) => setForm({ ...form, customsAddress: e.target.value })} placeholder="Место там. очистки (qo'lda kiriting)" className={inputCls} />
                   )}
                 </FieldBlock>
               );
@@ -481,9 +489,11 @@ export function AdditionalInfoModal({
                 label="Номер автотранспорта:"
                 hint="vehicleNumber"
                 required
+                controlId={vehicleInputId}
                 actions={<EyeToggle visible={isAdditionalInfoVisible('vehicleNumber')} onToggle={() => toggleAdditionalInfoVisible('vehicleNumber')} />}
               >
                 <VehicleNumberInput
+                  id={vehicleInputId}
                   value={form.vehicleNumber}
                   onChange={(raw) => {
                     const value = raw.replace(/[Ѐ-ӿ]/g, '');
@@ -512,7 +522,7 @@ export function AdditionalInfoModal({
                 )}
               </FieldBlock>
               <FieldBlock compact label="Примечание:" hint="vehicleWeight">
-                <input
+                <FieldInput
                   type="number"
                   min={0}
                   step="any"
@@ -534,13 +544,13 @@ export function AdditionalInfoModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <FieldBlock compact label="Yuk tortuvchi" hint="loaderWeight">
-                <input type="number" min={0} step="any" value={form.loaderWeight} onChange={(e) => setForm({ ...form, loaderWeight: e.target.value })} className={inputCompactCls + ' text-right'} placeholder="кг" />
+                <FieldInput type="number" min={0} step="any" value={form.loaderWeight} onChange={(e) => setForm({ ...form, loaderWeight: e.target.value })} className={inputCompactCls + ' text-right'} placeholder="кг" />
               </FieldBlock>
               <FieldBlock compact label="Pritsep" hint="trailerWeight">
-                <input type="number" min={0} step="any" value={form.trailerWeight} onChange={(e) => setForm({ ...form, trailerWeight: e.target.value })} className={inputCompactCls + ' text-right'} placeholder="кг" />
+                <FieldInput type="number" min={0} step="any" value={form.trailerWeight} onChange={(e) => setForm({ ...form, trailerWeight: e.target.value })} className={inputCompactCls + ' text-right'} placeholder="кг" />
               </FieldBlock>
               <FieldBlock compact label="Poddon" hint="palletWeight">
-                <input
+                <FieldInput
                   type="number"
                   min={0}
                   step="any"
@@ -561,10 +571,10 @@ export function AdditionalInfoModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <FieldBlock compact label="TIR №:" hint="tirNumber">
-                <input type="text" value={form.tirNumber} onChange={(e) => setForm({ ...form, tirNumber: e.target.value })} className={inputCompactCls} />
+                <FieldInput type="text" value={form.tirNumber} onChange={(e) => setForm({ ...form, tirNumber: e.target.value })} className={inputCompactCls} />
               </FieldBlock>
               <FieldBlock compact label="SMR №:" hint="smrNumber">
-                <input type="text" value={form.smrNumber} onChange={(e) => setForm({ ...form, smrNumber: e.target.value })} className={inputCompactCls} />
+                <FieldInput type="text" value={form.smrNumber} onChange={(e) => setForm({ ...form, smrNumber: e.target.value })} className={inputCompactCls} />
               </FieldBlock>
             </div>
           </SectionCard>
@@ -610,7 +620,7 @@ export function AdditionalInfoModal({
                   >
                     {canEditEffective && (
                       <div
-                        className="cursor-grab active:cursor-grabbing p-1 text-[#B4B9CC] hover:text-indigo-500 shrink-0"
+                        className="cursor-grab active:cursor-grabbing p-1 text-[#7A8098] hover:text-indigo-500 shrink-0"
                         title="Sudrab joyini o'zgartirish"
                       >
                         <Icon icon="solar:menu-dots-bold-duotone" className="w-4 h-4" />
@@ -650,7 +660,7 @@ export function AdditionalInfoModal({
                     </>
                   }
                 >
-                  <input
+                  <FieldInput
                     type="text"
                     value={field.value}
                     onChange={(e) => setPackingCustomFields(packingCustomFields.map(f => f.id === field.id ? { ...f, value: e.target.value } : f))}
@@ -713,6 +723,7 @@ function PackingFieldAdder({ onAdd }: { onAdd: (label: string) => void }) {
             add();
           }
         }}
+        aria-label="Yangi maydon nomi"
         placeholder="Masalan: Серийный номер датчика"
         className={inputCompactCls + ' flex-1'}
       />
@@ -750,6 +761,7 @@ function FieldBlock({
   inline,
   compact,
   hint,
+  controlId,
 }: {
   label: string;
   required?: boolean;
@@ -759,20 +771,24 @@ function FieldBlock({
   compact?: boolean;
   /** Maydon yonidagi "i" tugmasi uchun yordam kaliti */
   hint?: InvoiceFieldHintKey;
+  /** Maydon FieldInput bo'lmasa — uning id si */
+  controlId?: string;
 }) {
   const labelId = useId();
+  const ownId = useId();
+  const fieldId = controlId ?? ownId;
   const locked = useContext(LockedContext);
   if (inline) {
     return (
       <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:flex-nowrap">
         <div className="w-full sm:w-[200px] shrink-0 flex items-center gap-1">
-          <span id={labelId} className="min-w-0 text-[13px] text-[#5B6178] leading-tight" title={label}>
+          <label id={labelId} htmlFor={fieldId} className="min-w-0 text-[13px] text-[#5B6178] leading-tight" title={label}>
             {label}
-            {required && <span className="text-red-500 ml-0.5">*</span>}
-          </span>
+            {required && <span aria-hidden="true" className="text-red-500 ml-0.5">*</span>}
+          </label>
           {hint && <InvoiceFieldHint field={hint} />}
         </div>
-        <fieldset role="presentation" disabled={locked} className="flex-1 min-w-0">{children}</fieldset>
+        <fieldset role="presentation" disabled={locked} className="flex-1 min-w-0"><FieldIdContext.Provider value={fieldId}>{children}</FieldIdContext.Provider></fieldset>
         {actions && (
           <fieldset role="presentation" disabled={locked} className="flex items-center gap-1 shrink-0">
             {actions}
@@ -786,10 +802,10 @@ function FieldBlock({
     <div role="group" aria-labelledby={labelId}>
       <div className={`flex items-start justify-between gap-2 ${compact ? 'mb-1.5' : 'mb-2'}`}>
         <div className="flex items-center gap-1 min-w-0">
-          <span id={labelId} className="font-medium leading-snug min-w-0 text-[13px] text-[#3A4058]">
+          <label id={labelId} htmlFor={fieldId} className="font-medium leading-snug min-w-0 text-[13px] text-[#3A4058]">
             {label}
-            {required && <span className="text-red-500 ml-0.5">*</span>}
-          </span>
+            {required && <span aria-hidden="true" className="text-red-500 ml-0.5">*</span>}
+          </label>
           {hint && <InvoiceFieldHint field={hint} />}
         </div>
         {actions && (
@@ -798,7 +814,7 @@ function FieldBlock({
           </fieldset>
         )}
       </div>
-      <fieldset role="presentation" disabled={locked} className="min-w-0">{children}</fieldset>
+      <fieldset role="presentation" disabled={locked} className="min-w-0"><FieldIdContext.Provider value={fieldId}>{children}</FieldIdContext.Provider></fieldset>
     </div>
   );
 }
@@ -809,7 +825,7 @@ function EyeToggle({ visible, onToggle }: { visible: boolean; onToggle: () => vo
     <button
       type="button"
       onClick={onToggle}
-      className={`${visible ? 'text-[#6A7088] hover:text-[#151827]' : 'text-[#C4C8D8] hover:text-[#6A7088]'} w-7 h-7 inline-flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors`}
+      className={`${visible ? 'text-[#3A4058]' : 'text-[#6A7088]'} hover:text-[#151827] w-7 h-7 inline-flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors`}
       title={visible ? 'Invoysda yashirish' : "Invoysda ko'rsatish"}
     >
       <Icon icon={visible ? 'solar:eye-bold-duotone' : 'solar:eye-closed-bold-duotone'} className="w-4 h-4" />
@@ -823,7 +839,7 @@ function ClearBtn({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="text-[#E0786E] hover:text-red-600 w-7 h-7 inline-flex items-center justify-center rounded-lg hover:bg-red-50 transition-colors"
+      className="text-[#C94F43] hover:text-red-700 w-7 h-7 inline-flex items-center justify-center rounded-lg hover:bg-red-50 transition-colors"
       title="O'chirish"
     >
       <Icon icon="solar:close-circle-bold-duotone" className="w-4 h-4" />
@@ -865,7 +881,7 @@ function FieldWithVisibility({
         </>
       }
     >
-      <input
+      <FieldInput
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}

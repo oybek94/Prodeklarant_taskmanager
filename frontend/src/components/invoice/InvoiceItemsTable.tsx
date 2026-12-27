@@ -301,6 +301,12 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
     return unitPriceLabel;
   };
 
+  const unitPriceLabel = unitPriceLabelFor();
+  const cellLabels = useMemo(
+    () => ({ ...columnLabels, unitPrice: unitPriceLabel, total: totalColumnLabel }),
+    [columnLabels, unitPriceLabel, totalColumnLabel],
+  );
+
   /** Mobil kartalar ostidagi jami qatori (jadvaldagi tfoot o'rnida) */
   const renderCardTotals = () => {
     const entries: { label: string; value: string }[] = [];
@@ -330,8 +336,6 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
   };
 
   const renderTableHeader = (py: string) => {
-    const unitPriceLabel = unitPriceLabelFor();
-
     return (
     <thead className="text-left">
       <tr className="bg-white text-gray-900 font-semibold border-b-2 border-gray-800">
@@ -527,6 +531,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                   onClick={() => handleRemoveTareRule(idx)}
                   className="text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 p-0.5 rounded transition-colors ml-1"
                   title="O'chirish"
+                  aria-label={`${rule.packageType} tara qoidasini o'chirish`}
                 >
                   <Icon icon="solar:close-circle-bold-duotone" className="w-4 h-4" />
                 </button>
@@ -538,6 +543,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
             <span className="text-xs font-semibold text-blue-800 dark:text-blue-300 ml-1 whitespace-nowrap hidden md:inline">Ommaviy Tara:</span>
             <select
               className="px-2 py-1.5 border border-blue-200 dark:border-blue-700 rounded text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 min-w-[120px] focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+              aria-label="Ommaviy tara: qadoq turi"
               value={massPackageType}
               onChange={(e) => setMassPackageType(e.target.value)}
             >
@@ -550,6 +556,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
               <input
                 type="text"
                 className="px-2 py-1.5 border border-blue-200 dark:border-blue-700 rounded text-sm w-20 text-center bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                aria-label="Ommaviy tara: bitta qadoq og'irligi, kg"
                 placeholder="0.5"
                 value={massTareWeight}
                 onChange={(e) => setMassTareWeight(e.target.value)}
@@ -635,6 +642,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
 
                           <input 
                             type="checkbox" 
+                            aria-label={`${columnLabels[key] || key} — ustunni ko'rsatish`}
                             checked={visibleColumns[key] ?? false} 
                             onChange={() => setVisibleColumnsAndPersist((prev) => ({ ...prev, [key]: !prev[key] }))} 
                             className="shrink-0 rounded text-blue-600 focus:ring-indigo-500 border-gray-300 w-4 h-4 cursor-pointer" 
@@ -642,6 +650,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                           
                           <input 
                             type="text" 
+                            aria-label={`${DEFAULT_COLUMN_LABELS[key as keyof typeof DEFAULT_COLUMN_LABELS] || columnLabels[key] || key} — ustun nomi`}
                             value={columnLabels[key] || ''} 
                             onChange={(e) => setColumnLabels((prev) => ({ ...prev, [key]: e.target.value }))} 
                             className="flex-1 min-w-0 px-2 py-1 border border-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded text-xs font-medium text-gray-800" 
@@ -681,6 +690,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                               }
                             }
                           }}
+                          aria-label="Yangi ustun nomi"
                           placeholder="Ustun nomi (masalan: Izoh)"
                           className="flex-1 px-2 py-1.5 border border-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded text-xs text-gray-800"
                         />
@@ -760,7 +770,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                   <InvoiceItemRow
                     key={index}
                     variant="card"
-                    labels={{ ...columnLabels, unitPrice: unitPriceLabelFor(), total: totalColumnLabel }}
+                    labels={cellLabels}
                     item={item}
                     index={index}
                     isReadonly={false}
@@ -806,6 +816,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                   {items.map((item, index) => (
                     <InvoiceItemRow
                       key={index}
+                      labels={cellLabels}
                       item={item}
                       index={index}
                       isReadonly={false}

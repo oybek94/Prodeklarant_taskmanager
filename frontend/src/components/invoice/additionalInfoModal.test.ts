@@ -2,6 +2,7 @@
 import { act, createElement as h, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { controlName, unnamedControls } from '../../test-controls';
 import { AdditionalInfoModal } from './AdditionalInfoModal';
 import { DEFAULT_INVOICE_FORM_STATE, type Contract, type InvoiceFormData } from './types';
 
@@ -74,6 +75,15 @@ describe('Дополнительная информация oynasi', () => {
     await open({ initial: { customsAddress: "Qo'lda post" }, terms: ['CPT Moskva'], contract: { deliveryTerms: 'CPT Moskva', customsAddress: 'Moskva posti' } as Partial<Contract> });
     await act(async () => buttons('CPT Moskva')[0].click());
     expect(form).toMatchObject({ deliveryTerms: 'CPT Moskva', customsAddress: "Qo'lda post" });
+  });
+
+  it("har bir maydon ko'rinib turgan yorlig'i bilan nomlangan, yorliq bosilsa kursor maydonga o'tadi", async () => {
+    await open({ terms: ['CPT Moskva'], contract: { deliveryTerms: 'CPT Moskva', customsAddress: 'Moskva posti' } as Partial<Contract> });
+    expect(unnamedControls()).toEqual([]);
+    const names = [...document.querySelectorAll('input')].map(controlName);
+    for (const name of ['Условия поставки:', 'Место там. очистки:', 'Номер автотранспорта:', 'TIR №:', 'SMR №:', 'Урожай:', 'Температура:', 'Datchik:', 'Seriya:']) expect(names).toContain(name);
+    const label = [...document.querySelectorAll('label')].find((el) => el.textContent?.startsWith('TIR'))!;
+    expect(controlName(label.control!)).toBe('TIR №:');
   });
 
   it("qulflangan invoysda hech narsa o'zgartirilmaydi, lekin izohlar va «Yopish» ishlaydi", async () => {

@@ -207,7 +207,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (value: boolea
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 ${
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
         on ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-slate-600'
       }`}
     >

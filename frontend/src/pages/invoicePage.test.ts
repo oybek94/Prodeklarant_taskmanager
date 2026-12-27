@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { createMemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../lib/api';
+import { controlName, unnamedControls } from '../test-controls';
 import Invoice from './Invoice';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -334,6 +335,30 @@ describe('Xato katakka o‘tish', () => {
     await click('Saqlash va chiqish');
     expect(asks()).toBe(false);
     expect(reason()).toBe('Brutto bilan teng bo‘lmasin');
+  });
+});
+
+describe('Klaviatura va ekran o‘quvchi', () => {
+  const cellNames = () => [...document.querySelectorAll('[data-nav-row]')].map(controlName);
+  afterEach(() => { window.innerWidth = 1024; });
+
+  it("sahifada nomsiz maydon va tugma yo'q; katak nomida ustun va qator bor", async () => {
+    saved = { items: [item, { ...item, unit: 'шт.', customFields: { shtCount: '3' } }], additionalInfo: { ...invoice.additionalInfo, tareRules: [{ packageType: 'Коробка', tareWeight: 1 }] } };
+    await open();
+    expect(unnamedControls()).toEqual([]);
+    expect(cellNames()).toContain('Tovar, 1-qator');
+    expect(cellNames()).toContain('Нетто, 2-qator');
+    expect(new Set(cellNames()).size).toBe(cellNames().length);
+    expect(controlName(document.querySelector('input[placeholder="Avtomatik"]')!)).toBe('Инвойс №:');
+    expect(controlName(document.querySelector('input[inputmode="numeric"]')!)).toBe('Invoys sanasi');
+  });
+
+  it("telefondagi kartalarda ham", async () => {
+    window.innerWidth = 400;
+    await open();
+    expect(document.querySelector('.invoice-item-card')).not.toBeNull();
+    expect(unnamedControls()).toEqual([]);
+    expect(cellNames()).toContain('Нетто, 1-qator');
   });
 });
 

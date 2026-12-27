@@ -36,6 +36,19 @@ describe('rang kontrasti (WCAG 4.5:1)', () => {
   });
 });
 
+it("klaviatura fokusi aniq ko'rinadi: shaffof halqa yo'q, umumiy halqa oq va kulrang fonda 3:1 dan yuqori", () => {
+  expect(Object.entries(sources).filter(([, code]) => /focus-visible:ring-[a-z]+-\d+\/\d+/.test(code)).map(([file]) => file)).toEqual([]);
+  const outline = /focus-visible \{\s*outline: 2px solid (#[0-9A-F]{6})/i.exec(css)![1];
+  for (const background of ['#FFFFFF', '#F9FAFB', token('gray-100')]) expect(contrast(outline, background)).toBeGreaterThanOrEqual(3);
+});
+
+it("«Дополнительная информация» oynasidagi matn va belgilar fondan ajraladi (3:1), yashirilgan maydonning «ko'z»i ham", () => {
+  const code = sources['../components/invoice/AdditionalInfoModal.tsx'];
+  const colors = [...code.matchAll(/(?<![\w:-])text-\[(#[0-9A-Fa-f]{6})\]/g)].map((m) => m[1]);
+  expect(colors.length).toBeGreaterThan(5);
+  expect([...new Set(colors)].filter((color) => contrast(color, '#FFFFFF') < 3)).toEqual([]);
+});
+
 it('hover ortiga yashirilgan tugmalar faqat sichqonchali qurilmada yashirinadi (telefonda hover yo‘q)', () => {
   const hiddenActions = /className="[^"]*(?<![\w:-])opacity-0 [^"]*group-hover:opacity-100[^"]*"\s*>\s*(?:\{[^}]*\(\s*)?<button/;
   expect(Object.entries(sources).filter(([, code]) => hiddenActions.test(code)).map(([file]) => file)).toEqual([]);

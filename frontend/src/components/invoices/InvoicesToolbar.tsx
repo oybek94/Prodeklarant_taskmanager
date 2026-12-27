@@ -86,7 +86,7 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
           {filterButton}
         </div>
         <div className="flex gap-2 overflow-x-auto pb-0.5">
-          {TABS.slice(0, 3).map((t) => {
+          {TABS.map((t) => {
             const active = statusTab === t.key;
             return (
               <button

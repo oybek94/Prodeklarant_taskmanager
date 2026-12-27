@@ -2,11 +2,11 @@ import { createContext, useContext, useEffect, useId, useMemo, useRef, useState 
 import InvoiceFieldHint from './InvoiceFieldHint';
 import { VehicleNumberInput } from './VehicleNumberInput';
 import type { InvoiceFieldHintKey } from '../../constants/invoiceFieldHints';
-import { motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import { twMerge } from 'tailwind-merge';
 import type { Contract, CustomField, ViewTab, InvoiceFormData } from './types';
-import { ModalOverlay } from '../common/ModalOverlay';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 import { customsAddressForTerm } from './customsAddress';
 
 interface AdditionalInfoModalProps {
@@ -54,7 +54,7 @@ function FieldInput(props: React.ComponentProps<'input'>) {
 }
 
 /**
- * Дополнительная информация modali.
+ * Qo'shimcha ma'lumotlar oynasi (hujjatda: «Дополнительная информация»).
  * Условия поставки, Transport raqam, FSS, og'irlik, custom maydonlar va boshqalar.
  */
 export function AdditionalInfoModal({
@@ -288,32 +288,29 @@ export function AdditionalInfoModal({
   };
 
   return (
-    <ModalOverlay
-      onClose={onClose}
-      label="Дополнительная информация"
+    <Modal
+      title="Qo'shimcha ma'lumotlar"
+      subtitle="Invoysda ko'rinadigan maydonlar va transport ma'lumotlari"
+      icon="solar:clipboard-list-bold-duotone"
+      size="lg"
       closeOnBackdrop={false}
-      className="invoice-additional-info-modal p-2 sm:p-4"
+      className="invoice-additional-info-modal"
+      cardClassName={canEditEffective ? undefined : 'invoice-additional-info-modal-readonly'}
+      onClose={onClose}
+      footer={
+        <>
+          {/* Bu oyna invoysning bir qismi: o'zi alohida saqlamaydi */}
+          <p className="m-0 mr-auto text-xs text-gray-600">
+            {canEditEffective
+              ? "Kiritilganlar invoys bilan birga saqlanadi: Ctrl+S yoki sahifadagi «Saqlash»."
+              : "Invoys yopiq, faqat ko'rish mumkin."}
+          </p>
+          <Button type="button" onClick={onClose} className="max-sm:flex-none">Yopish</Button>
+        </>
+      }
     >
-      <motion.div className={`bg-white rounded-2xl shadow-2xl w-full max-w-[720px] max-h-[90vh] flex flex-col overflow-hidden${!canEditEffective ? ' invoice-additional-info-modal-readonly' : ''}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
-        {/* Sticky sarlavha */}
-        <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-3.5 sm:py-[18px] border-b border-[#ECEEF4] shrink-0">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF0FB] text-indigo-600 flex items-center justify-center shrink-0">
-              <Icon icon="solar:clipboard-list-bold-duotone" className="w-5 h-5" />
-            </div>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <h2 className="m-0 text-[19px] font-semibold leading-tight tracking-tight text-[#151827]">Дополнительная информация</h2>
-              <span className="hidden sm:block text-[13px] text-[#6A7088]">Invoysda ko&apos;rinadigan maydonlar va transport ma&apos;lumotlari</span>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Yopish" className="w-9 h-9 flex items-center justify-center text-[#7A8098] hover:text-[#151827] hover:bg-gray-100 rounded-[10px] transition-colors shrink-0" title="Yopish">
-            <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Scroll qismi */}
-        <LockedContext.Provider value={!canEditEffective}>
-        <div ref={bodyRef} className="flex-1 overflow-y-auto px-4 sm:px-6 pt-2 pb-6">
+      <LockedContext.Provider value={!canEditEffective}>
+        <div ref={bodyRef}>
           {/* ===== Поставка ===== */}
           <SectionCard icon="solar:delivery-bold-duotone" title="Поставка">
             {/* Условия поставки */}
@@ -521,7 +518,7 @@ export function AdditionalInfoModal({
                   <p className="mt-1.5 text-xs text-[#6A7088]">Faqat lotin harflarida</p>
                 )}
               </FieldBlock>
-              <FieldBlock compact label="Примечание:" hint="vehicleWeight">
+              <FieldBlock compact label="Bo'sh mashina og'irligi, kg:" hint="vehicleWeight">
                 <FieldInput
                   type="number"
                   min={0}
@@ -538,7 +535,6 @@ export function AdditionalInfoModal({
                   className={inputCompactCls}
                   placeholder="Masalan: 16400"
                 />
-                <p className="mt-1.5 text-xs text-[#6A7088]">Bo&apos;sh avtotransport og&apos;irligi, kg</p>
               </FieldBlock>
             </div>
 
@@ -573,7 +569,7 @@ export function AdditionalInfoModal({
               <FieldBlock compact label="TIR №:" hint="tirNumber">
                 <FieldInput type="text" value={form.tirNumber} onChange={(e) => setForm({ ...form, tirNumber: e.target.value })} className={inputCompactCls} />
               </FieldBlock>
-              <FieldBlock compact label="SMR №:" hint="smrNumber">
+              <FieldBlock compact label="SMR (CMR) №:" hint="smrNumber">
                 <FieldInput type="text" value={form.smrNumber} onChange={(e) => setForm({ ...form, smrNumber: e.target.value })} className={inputCompactCls} />
               </FieldBlock>
             </div>
@@ -684,21 +680,8 @@ export function AdditionalInfoModal({
             </button>
           )}
         </div>
-        </LockedContext.Provider>
-
-        {/* Sticky footer. Bu oyna invoysning bir qismi: o'zi alohida saqlamaydi */}
-        <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-[#ECEEF4] shrink-0 bg-white">
-          <p className="m-0 text-xs text-[#5B6178]">
-            {canEditEffective
-              ? "Kiritilganlar invoys bilan birga saqlanadi: Ctrl+S yoki sahifadagi «Saqlash»."
-              : "Invoys yopiq, faqat ko'rish mumkin."}
-          </p>
-          <button type="button" onClick={onClose} className="h-10 shrink-0 px-[22px] bg-indigo-600 text-sm text-white font-semibold rounded-[10px] hover:bg-indigo-700 transition-colors active:scale-[0.98]">
-            Yopish
-          </button>
-        </div>
-      </motion.div>
-    </ModalOverlay>
+      </LockedContext.Provider>
+    </Modal>
   );
 }
 

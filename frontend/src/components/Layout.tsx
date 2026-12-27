@@ -9,9 +9,11 @@ import { useTheme } from '../contexts/ThemeContext';
 import toast from 'react-hot-toast';
 import { GlobalRankUpWatcher } from './GlobalRankUpWatcher';
 import apiClient from '../lib/api';
+import { loadCurrentBxmUzs } from '../lib/currentBxm';
 import { confirmAction } from '../lib/confirmAction';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import BXMModal from './tasks/BxmModal';
+import { formatMoney } from './tasks/taskHelpers';
 
 // Vaqt formatini olish
 const timeAgo = (dateStr: string): string => {
@@ -246,24 +248,19 @@ const Layout = () => {
   const [showBXMModal, setShowBXMModal] = useState(false);
   const [bxmMultiplier, setBxmMultiplier] = useState('1.5');
   const [afterHoursDeclaration, setAfterHoursDeclaration] = useState(false);
-  const [currentBxmUsd, setCurrentBxmUsd] = useState(34.4);
-  const [currentBxmUzs, setCurrentBxmUzs] = useState(412000);
+  const [currentBxmUzs, setCurrentBxmUzs] = useState<number | null>(null);
   const [pendingDeclarationNotif, setPendingDeclarationNotif] = useState<AppNotification | null>(null);
   const [pendingConfirmFn, setPendingConfirmFn] = useState<{ fn: (processId: number, data?: any) => Promise<void> } | null>(null);
 
-  const formatBxmAmountInSum = useCallback((multiplier: number) => {
-    return new Intl.NumberFormat('en-US').format(Math.round(multiplier * currentBxmUzs)).replace(/,/g, ' ').replace(/\./g, ',') + ' UZS';
-  }, [currentBxmUzs]);
-
   const handleBXMConfirm = async () => {
-    if (!pendingDeclarationNotif || !pendingConfirmFn) return;
+    if (!pendingDeclarationNotif || !pendingConfirmFn || currentBxmUzs === null) return;
     const processId = (pendingDeclarationNotif.metadata as any)?.taskProcessId;
     
     const multiplier = parseFloat(bxmMultiplier);
     const paymentAmount = multiplier * currentBxmUzs;
 
     if (multiplier > 1.0) {
-      if (!(await confirmAction({ title: `BXM ${multiplier} barobari hisoblansinmi?`, message: `To'lov: ${formatBxmAmountInSum(multiplier)}`, confirmLabel: 'Tasdiqlash', tone: 'primary' }))) return;
+      if (!(await confirmAction({ title: `BXM ${multiplier} barobari hisoblansinmi?`, message: `To'lov: ${formatMoney(paymentAmount, 'UZS')}`, confirmLabel: 'Tasdiqlash', tone: 'primary' }))) return;
     }
 
     try {
@@ -287,15 +284,12 @@ const Layout = () => {
     n: AppNotification,
     confirmFn: (processId: number, data?: any) => Promise<void>
   ) => {
-    try {
-      const bxmResponse = await apiClient.get('/bxm/current');
-      setCurrentBxmUsd(Number(bxmResponse.data.amountUsd ?? bxmResponse.data.amount ?? 34.4));
-      setCurrentBxmUzs(Number(bxmResponse.data.amountUzs ?? 412000));
-    } catch (err) {
-      // Fallback to default
-      setCurrentBxmUsd(34.4);
-      setCurrentBxmUzs(412000);
+    const bxmUzs = await loadCurrentBxmUzs();
+    if (bxmUzs === null) {
+      toast.error("Joriy BXM yuklanmadi. Summa noto'g'ri yozilmasligi uchun oyna ochilmadi, birozdan keyin qayta urinib ko'ring.");
+      return;
     }
+    setCurrentBxmUzs(bxmUzs);
     setBxmMultiplier('1.5');
     setAfterHoursDeclaration(false);
     setPendingDeclarationNotif(n);
@@ -612,7 +606,7 @@ const Layout = () => {
         setBxmMultiplier={setBxmMultiplier}
         afterHoursDeclaration={afterHoursDeclaration}
         setAfterHoursDeclaration={setAfterHoursDeclaration}
-        formatBxmAmountInSum={formatBxmAmountInSum}
+        bxmUzs={currentBxmUzs}
         onConfirm={handleBXMConfirm}
         onClose={() => {
           setShowBXMModal(false);

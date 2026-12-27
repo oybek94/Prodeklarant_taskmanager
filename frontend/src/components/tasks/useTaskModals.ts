@@ -6,7 +6,7 @@ import type { TaskStage } from './types';
  *
  * Ajratilgan state'lar:
  * - showEditModal / showTaskModal
- * - BXM modal, File upload modal, Document upload modal
+ * - BXM modal, Document upload modal
  * - Email, Error, Preview modallar
  * - Financial report panel
  */
@@ -18,20 +18,14 @@ export function useTaskModals() {
   // ---- BXM modali ----
   const [showBXMModal, setShowBXMModal] = useState(false);
   const [bxmMultiplier, setBxmMultiplier] = useState<string>('1.5');
-  const [currentBxmUsd, setCurrentBxmUsd] = useState<number>(34.4);
-  const [currentBxmUzs, setCurrentBxmUzs] = useState<number>(412000);
+  /** null — yuklanmagan: taxminiy summa ko'rsatilmaydi */
+  const [currentBxmUzs, setCurrentBxmUzs] = useState<number | null>(null);
   const [afterHoursDeclaration, setAfterHoursDeclaration] = useState(false);
   const [selectedStageForReminder, setSelectedStageForReminder] = useState<TaskStage | null>(null);
 
-  // ---- File upload modali ----
-  const [showFileUploadModal, setShowFileUploadModal] = useState(false);
-  const [fileUploadFile, setFileUploadFile] = useState<File | null>(null);
-  const [fileUploadName, setFileUploadName] = useState<string>('');
-  const [fileUploadStageName, setFileUploadStageName] = useState<string>('');
+  // ---- Document upload modali ----
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-
-  // ---- Document upload modali ----
   const [showDocumentUpload, setShowDocumentUpload] = useState(false);
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [documentNames, setDocumentNames] = useState<string[]>([]);
@@ -70,16 +64,6 @@ export function useTaskModals() {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [updatingStage, setUpdatingStage] = useState<number | null>(null);
 
-  /** File upload modalini tozalash */
-  const resetFileUpload = () => {
-    setShowFileUploadModal(false);
-    setFileUploadFile(null);
-    setFileUploadName('');
-    setFileUploadStageName('');
-    setUploadingFile(false);
-    setUploadProgress(0);
-  };
-
   /** Document upload modalini tozalash */
   const resetDocumentUpload = () => {
     setUploadFiles([]);
@@ -105,20 +89,13 @@ export function useTaskModals() {
     // BXM modal
     showBXMModal, setShowBXMModal,
     bxmMultiplier, setBxmMultiplier,
-    currentBxmUsd, setCurrentBxmUsd,
     currentBxmUzs, setCurrentBxmUzs,
     afterHoursDeclaration, setAfterHoursDeclaration,
     selectedStageForReminder, setSelectedStageForReminder,
 
-    // File upload modal
-    showFileUploadModal, setShowFileUploadModal,
-    fileUploadFile, setFileUploadFile,
-    fileUploadName, setFileUploadName,
-    fileUploadStageName, setFileUploadStageName,
+    // Document upload modal
     uploadingFile, setUploadingFile,
     uploadProgress, setUploadProgress,
-
-    // Document upload modal
     showDocumentUpload, setShowDocumentUpload,
     uploadFiles, setUploadFiles,
     documentNames, setDocumentNames,
@@ -145,7 +122,6 @@ export function useTaskModals() {
     updatingStage, setUpdatingStage,
 
     // Reset helpers
-    resetFileUpload,
     resetDocumentUpload,
     resetBXMModal,
   };

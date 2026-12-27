@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement as h } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import toast from 'react-hot-toast';
+import toast, { Toaster } from 'react-hot-toast';
 import { createMemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../lib/api';
@@ -12,6 +12,7 @@ import Invoice from './Invoice';
 vi.mock('../lib/api', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'DEKLARANT', name: 'Xodim' } }) }));
 vi.mock('../contexts/SocketContext', () => ({ useSocket: () => null }));
+vi.mock('../components/invoice/pdf/pdfFit', () => ({ renderFittedInvoicePdf: async () => new Blob(['pdf']) }));
 
 const item = { name: 'Uzum', unit: 'кг', quantity: 10, packagesCount: 10, packageType: 'Коробка', tnvedCode: '0806', grossWeight: 110, netWeight: 100, unitPrice: 2, totalPrice: 200 };
 const invoice = {
@@ -161,7 +162,7 @@ describe('Yangi invoysni saqlash', () => {
     await set('.invoice-form td select:has(option[value="Коробка"])', 'Коробка');
     await setAndLeave('input[placeholder^="7802"]', '110');
     await setAndLeave('input[placeholder^="7150"]', '100');
-    await set('.invoice-form td input[type="number"]', '2');
+    await set('.invoice-form td input[aria-label^="Цена"]', '2');
     await click('Saqlash (Ctrl+S)');
     // Avtoraqam yo'q: oyna o'zi ochiladi, kursor o'sha maydonda
     await set('input[role="combobox"]', '01A123BC');
@@ -359,6 +360,115 @@ describe('Klaviatura va ekran o‘quvchi', () => {
     expect(document.querySelector('.invoice-item-card')).not.toBeNull();
     expect(unnamedControls()).toEqual([]);
     expect(cellNames()).toContain('Нетто, 1-qator');
+  });
+});
+
+describe('Jadval qatorlari va menyular', () => {
+  const press = (key: string) => act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
+  const names = () => [...document.querySelectorAll<HTMLInputElement>('[aria-label^="Tovar, "]')].map((el) => el.value);
+
+  it("o'chirilgan qator «Qaytarish» bilan joyiga qaytadi; bo'sh qator uchun xabar chiqmaydi", async () => {
+    saved = { items: ['Uzum', 'Olma', 'Nok'].map((name) => ({ ...item, name })) };
+    await open();
+    await act(async () => root.render(h('div', null, h(RouterProvider, { router }), h(Toaster))));
+    await wait(100);
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="2-qatorni o\'chirish"]')!.click());
+    await wait(100);
+    expect(names()).toEqual(['Uzum', 'Nok']);
+    expect(document.body.textContent).toContain("«Olma» qatori o'chirildi");
+    await click('Qaytarish');
+    expect(names()).toEqual(['Uzum', 'Olma', 'Nok']);
+    await wait(2000);
+    expect(button('Qaytarish')).toBeUndefined();
+
+    await click("Yangi qator qo'shish");
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="4-qatorni o\'chirish"]')!.click());
+    await wait(100);
+    expect(names()).toEqual(['Uzum', 'Olma', 'Nok']);
+    expect(button('Qaytarish')).toBeUndefined();
+  });
+
+  it("qatorni qaytarish xabari invoysdan chiqilganda yo'qoladi", async () => {
+    saved = { items: [item, { ...item, name: 'Olma' }] };
+    const dismiss = vi.spyOn(toast, 'dismiss');
+    await open();
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="2-qatorni o\'chirish"]')!.click());
+    dismiss.mockClear();
+    await act(async () => root.render(null));
+    expect(dismiss).toHaveBeenCalledWith('invoice-row-removed');
+  });
+
+  it("narx katagida chap strelka raqam ichida yuradi, chetida qo'shni katakka o'tadi; yuqori strelka narxni o'zgartirmaydi", async () => {
+    await open();
+    const price = [...document.querySelectorAll<HTMLInputElement>('[data-nav-row="0"]')].find((el) => el.value === '2.00')!;
+    price.focus();
+    price.setSelectionRange(2, 2);
+    await press('ArrowLeft');
+    expect(document.activeElement).toBe(price);
+    price.setSelectionRange(0, 0);
+    await press('ArrowLeft');
+    expect(document.activeElement).not.toBe(price);
+    expect(price.type).toBe('text');
+  });
+
+  it('narx vergul bilan ham yoziladi, harf qabul qilinmaydi', async () => {
+    await open();
+    const price = [...document.querySelectorAll<HTMLInputElement>('[data-nav-row="0"]')].find((el) => el.value === '2.00')!;
+    price.id = 'narx';
+    await set('#narx', '1,5');
+    expect(price.value).toBe('1,5');
+    await set('#narx', '1,5a');
+    expect(price.value).toBe('1,5');
+    // Excel'dan ko'chirilgan son: minglik oralig'i tashlanadi
+    await set('#narx', '1\u00a0234,5');
+    expect(price.value).toBe('1234,5');
+    await set('#narx', '1,5');
+    await click('Saqlash (Ctrl+S)');
+    expect(vi.mocked(apiClient.post).mock.calls[0][1]).toMatchObject({ items: [{ unitPrice: 1.5, totalPrice: 150 }] });
+  });
+
+  it('hujjat menyularida fayl turi yozilgan, rasm tugmasi «Nusxa olish» emas', async () => {
+    stages = [{ name: 'Invoys', status: 'TAYYOR' }];
+    await open();
+    await click('TIR-SMR');
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent)).toEqual(['SMR (CMR) — Excel', 'SMR (CMR) — Word', 'TIR — Excel']);
+    await press('Escape');
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(button('Rasmga olish')).toBeDefined();
+    expect(button('Nusxa olish')).toBeUndefined();
+  });
+
+  it("inglizcha PDF: tarjimani AI qilgani va yuborishdan oldin tekshirish kerakligi aytiladi, ruschasida aytilmaydi", async () => {
+    stages = [{ name: 'Invoys', status: 'TAYYOR' }];
+    URL.createObjectURL ??= () => ''; URL.revokeObjectURL ??= () => {};
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const messages = () => [...success.mock.calls].map(([message]) => String(message));
+    const success = vi.spyOn(toast, 'success').mockReturnValue('');
+    const menu = async (name: string) => {
+      await act(async () => [...document.querySelectorAll<HTMLElement>('[aria-haspopup="menu"]')].find((b) => b.textContent === 'Invoys')!.click());
+      await click(name);
+      await wait(500);
+    };
+    await open();
+    await menu('Pechatsiz PDF');
+    await vi.waitFor(() => expect(messages()).toHaveLength(1));
+    expect(messages()[0]).not.toContain('intellekt');
+    await menu('Inglizcha invoys (AI)');
+    await vi.waitFor(() => expect(messages()).toHaveLength(2));
+    expect(messages()[1]).toMatch(/sun'iy intellekt[\s\S]*tekshir/i);
+  });
+
+  it('«Ustunlar» oynachasi Escape bilan yopiladi', async () => {
+    await open();
+    const details = document.querySelector('details')!;
+    await act(async () => details.querySelector('summary')!.click());
+    expect(details.open).toBe(true);
+    await act(async () => details.querySelector<HTMLElement>('input')!.focus());
+    await press('Escape');
+    expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(details.querySelector('summary'));
   });
 });
 

@@ -39,7 +39,16 @@ const type = (el: HTMLInputElement, value: string) => act(async () => {
 const isOff = (el: Element) => (el as HTMLInputElement).disabled || el.closest('fieldset[disabled]') !== null;
 const describedBy = (el: Element) => document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent ?? '';
 
-describe('Дополнительная информация oynasi', () => {
+describe("Qo'shimcha ma'lumotlar oynasi", () => {
+  it("bo'sh mashina og'irligi «Примечание» emas, o'z nomi bilan; SMR va CMR bitta hujjat ekani yozilgan", async () => {
+    await open();
+    expect(document.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe("Qo'shimcha ma'lumotlar");
+    const names = [...document.querySelectorAll('input')].map(controlName);
+    expect(names).toContain("Bo'sh mashina og'irligi, kg:");
+    expect(names).toContain('SMR (CMR) №:');
+    expect(document.body.textContent).not.toContain('Примечание');
+  });
+
   it("«Saqlash» deb aldamaydi: bitta «Yopish» va invoysni saqlash kerakligi yozilgan", async () => {
     await open();
     expect(buttons('Saqlash')).toHaveLength(0);
@@ -81,7 +90,7 @@ describe('Дополнительная информация oynasi', () => {
     await open({ terms: ['CPT Moskva'], contract: { deliveryTerms: 'CPT Moskva', customsAddress: 'Moskva posti' } as Partial<Contract> });
     expect(unnamedControls()).toEqual([]);
     const names = [...document.querySelectorAll('input')].map(controlName);
-    for (const name of ['Условия поставки:', 'Место там. очистки:', 'Номер автотранспорта:', 'TIR №:', 'SMR №:', 'Урожай:', 'Температура:', 'Datchik:', 'Seriya:']) expect(names).toContain(name);
+    for (const name of ['Условия поставки:', 'Место там. очистки:', 'Номер автотранспорта:', 'TIR №:', 'SMR (CMR) №:', 'Урожай:', 'Температура:', 'Datchik:', 'Seriya:']) expect(names).toContain(name);
     const label = [...document.querySelectorAll('label')].find((el) => el.textContent?.startsWith('TIR'))!;
     expect(controlName(label.control!)).toBe('TIR №:');
   });

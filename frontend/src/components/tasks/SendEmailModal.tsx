@@ -1,7 +1,8 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import type { TaskDetail, TaskStage } from './types';
-import { ModalOverlay } from '../common/ModalOverlay';
+import { AnimatePresence } from 'framer-motion';
+import type { TaskDetail } from './types';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface SendEmailForm {
   subject: string;
@@ -40,23 +41,27 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
     }
   };
 
+  const close = () => { onClose(); setSendEmailError(null); };
+
   return (
     <AnimatePresence>
       {show && selectedTask && (
-    <ModalOverlay
-      onClose={() => { onClose(); setSendEmailError(null); }}
-      label="Hujjatlarni elektron pochta orqali yuborish"
-      guardInput dismissible={!sendingEmail}
+    <Modal
+      title="Hujjatlarni email orqali yuborish"
       className="z-[110]"
+      guardInput
+      dismissible={!sendingEmail}
+      onClose={close}
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={close} disabled={sendingEmail}>Bekor qilish</Button>
+          <Button type="submit" form="send-email-form" isLoading={sendingEmail}>
+            {sendingEmail ? 'Yuborilmoqda...' : 'Yuborish (Ctrl+Enter)'}
+          </Button>
+        </>
+      }
     >
-      <motion.div
-        className="bg-white dark:bg-slate-900 rounded-lg shadow-2xl p-6 max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar"
-        initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">
-          Hujjatlarni elektron pochta orqali yuborish
-        </h3>
-        <form ref={formRef} onSubmit={onSubmit} onKeyDown={handleKeyDown} className="space-y-4">
+        <form id="send-email-form" ref={formRef} onSubmit={onSubmit} onKeyDown={handleKeyDown} className="space-y-4">
           {/* Subject */}
           <div>
             <label htmlFor="send-email-modal-1" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -132,27 +137,8 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
               {sendEmailError}
             </div>
           )}
-          {/* Buttons */}
-          <div className="flex gap-3 pt-2">
-            <button
-              type="submit"
-              disabled={sendingEmail}
-              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {sendingEmail ? 'Yuborilmoqda...' : 'Yuborish (Ctrl+Enter)'}
-            </button>
-            <button
-              type="button"
-              onClick={() => { onClose(); setSendEmailError(null); }}
-              disabled={sendingEmail}
-              className="flex-1 px-4 py-2 bg-gray-200 dark:bg-slate-800 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-slate-700 transition-colors font-medium disabled:opacity-50"
-            >
-              Bekor qilish
-            </button>
-          </div>
         </form>
-      </motion.div>
-    </ModalOverlay>
+    </Modal>
       )}
     </AnimatePresence>
   );

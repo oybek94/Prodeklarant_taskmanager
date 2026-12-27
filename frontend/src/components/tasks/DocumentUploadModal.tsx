@@ -1,11 +1,12 @@
 import { DOCUMENT_ACCEPT } from '../../utils/uploadRules';
 import toast from 'react-hot-toast';
 import React, { useState, useCallback, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import { getFileIcon, formatFileSize } from './taskHelpers';
 import type { TaskStage } from './types';
-import { ModalOverlay } from '../common/ModalOverlay';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface DocumentUploadModalProps {
   show: boolean;
@@ -94,44 +95,39 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     addFiles(e.dataTransfer.files);
   }, [addFiles]);
 
+  const forPochta = selectedStageForReminder?.name === 'Pochta';
+
   return (
     <AnimatePresence>
       {show && (
-    <ModalOverlay onClose={handleClose} label="Hujjat yuklash" dismissible={!uploading} className="z-[110]">
-      <motion.div
-        className={`bg-white rounded-lg shadow-2xl p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto relative transition-all duration-150 ${
-          isDragOver ? 'ring-2 ring-indigo-500 ring-offset-2' : ''
-        }`}
-        initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        onClick={(e) => e.stopPropagation()}
-        onDragEnter={handleDragEnter}
-        onDragLeave={handleDragLeave}
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-      >
-        {/* Drag overlay — modal ustida ko'rinadigan qatlam */}
-        {isDragOver && (
-          <div className="absolute inset-0 z-50 rounded-lg bg-indigo-50/90 border-2 border-dashed border-indigo-400 flex flex-col items-center justify-center gap-3 pointer-events-none">
-            <div className="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center">
-              <Icon icon="solar:file-download-bold-duotone" className="w-8 h-8 text-indigo-500" />
-            </div>
-            <p className="text-lg font-semibold text-indigo-700">Fayllarni qo'yib yuboring</p>
-            <p className="text-sm text-indigo-500">Bir nechta fayl bir vaqtda qabul qilinadi</p>
+    <Modal
+      title={forPochta ? 'Pochta jarayoni uchun hujjatlar yuklash' : 'Hujjat yuklash'}
+      size="xl"
+      className="z-[110]"
+      cardClassName={isDragOver ? 'ring-2 ring-indigo-500 ring-offset-2' : undefined}
+      dismissible={!uploading}
+      onClose={handleClose}
+      dropTarget={{ onDragEnter: handleDragEnter, onDragLeave: handleDragLeave, onDragOver: handleDragOver, onDrop: handleDrop }}
+      overlay={isDragOver && (
+        <div className="absolute inset-0 z-50 rounded-2xl bg-indigo-50/90 border-2 border-dashed border-indigo-400 flex flex-col items-center justify-center gap-3 pointer-events-none">
+          <div className="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center">
+            <Icon icon="solar:file-download-bold-duotone" className="w-8 h-8 text-indigo-500" />
           </div>
-        )}
-
-        {/* Header */}
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-gray-800">
-            {selectedStageForReminder?.name === 'Pochta'
-              ? 'Pochta jarayoni uchun hujjatlar yuklash'
-              : 'Hujjat yuklash (bir nechta fayl)'}
-          </h2>
-          <button aria-label="Yopish" onClick={handleClose} className="text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
+          <p className="text-lg font-semibold text-indigo-700">Fayllarni qo'yib yuboring</p>
+          <p className="text-sm text-indigo-500">Bir nechta fayl bir vaqtda qabul qilinadi</p>
         </div>
-
+      )}
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={handleClose} disabled={uploading}>Bekor qilish</Button>
+          <Button type="submit" form="document-upload-form" isLoading={uploading}>
+            {uploading ? `Yuklanmoqda...${uploadProgress > 0 ? ` ${uploadProgress}%` : ''}` : `Yuklash (${uploadFiles.length} fayl)`}
+          </Button>
+        </>
+      }
+    >
         {/* Pochta eslatmasi */}
-        {selectedStageForReminder?.name === 'Pochta' && (
+        {forPochta && (
           <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
             <p className="text-sm text-blue-800">
               <strong>Eslatma:</strong> Pochta jarayonini tayyor qilish uchun hujjatlarni yuklang.
@@ -141,6 +137,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         )}
 
         <form
+          id="document-upload-form"
           onSubmit={(e) => {
             e.preventDefault();
             if (uploadFiles.length === 0) {
@@ -166,7 +163,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 onChange={onFileSelect}
                 className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
               />
-              <div className="flex items-center gap-1.5 text-xs text-gray-400 whitespace-nowrap flex-shrink-0">
+              <div className="flex items-center gap-1.5 text-xs text-gray-600 whitespace-nowrap flex-shrink-0">
                 <Icon icon="solar:arrow-left-down-bold-duotone" className="w-3.5 h-3.5" />
                 yoki oynaga tashlang
               </div>
@@ -184,8 +181,10 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                       <button
                         type="button"
                         onClick={() => removeFile(index)}
-                        className="absolute top-1 right-1 w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center transition-all duration-200 shadow-md hover:shadow-lg hover:scale-110 active:scale-95 z-10"
+                        className="absolute top-1 right-1 w-7 h-7 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center transition-all duration-200 shadow-md hover:shadow-lg z-10 disabled:opacity-40"
                         title="O'chirish"
+                        aria-label={`O'chirish: ${file.name}`}
+                        disabled={uploading}
                       >
                         <Icon icon="solar:close-circle-bold-duotone" className="w-3.5 h-3.5" />
                       </button>
@@ -205,36 +204,6 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             )}
           </div>
 
-          {/* Action buttons */}
-          <div className="flex gap-3 mt-4 pt-4 border-t border-gray-200">
-            <button
-              type="submit"
-              disabled={uploading}
-              className="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-            >
-              {uploading ? (
-                <>
-                  <Icon icon="solar:refresh-bold-duotone" className="w-4 h-4 animate-spin" />
-                  Yuklanmoqda... {uploadProgress > 0 ? `${uploadProgress}%` : ''}
-                </>
-              ) : (
-                <>Yuklash ({uploadFiles.length} fayl)</>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                setUploadFiles([]);
-                setDocumentNames([]);
-                setDocumentDescriptions([]);
-              }}
-              className="px-5 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium text-sm"
-            >
-              Bekor
-            </button>
-          </div>
-
           {/* Upload Progress Bar */}
           {uploading && (
             <div className="mt-3">
@@ -251,8 +220,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             </div>
           )}
         </form>
-      </motion.div>
-    </ModalOverlay>
+    </Modal>
       )}
     </AnimatePresence>
   );

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import { useIsMobile } from '../../utils/useIsMobile';
+import { confirmAction } from '../../lib/confirmAction';
 import { useDialog } from '../common/useDialog';
 import type { Client, Contract, Branch, CreateTaskForm } from './types';
 
@@ -115,7 +116,20 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
   }, [selectedClientId, contractsPending, contracts, selectedContractId, setSelectedContractId]);
 
   const dialogRef = useRef<HTMLDivElement>(null);
-  useDialog(dialogRef, { open, onClose });
+  // Nusxadan ochilganda mijoz va shartnoma o'zi to'ladi: ular uchun so'ralmaydi
+  const dirty = (!isDuplicate && selectedClientId !== '') || createTaskForm.branchId !== '' || createTaskForm.hasPsr
+    || createTaskForm.driverPhone.trim() !== '' || createTaskForm.comments.trim() !== '';
+  /** Escape, fon va yopish belgisi: tanlanganlar tasodifan yo'qolmaydi. «Bekor qilish» so'ramaydi. */
+  const requestClose = async () => {
+    if (creatingTask) return;
+    if (dirty && !(await confirmAction({
+      title: "Kiritilgan ma'lumotlar saqlanmagan",
+      message: "Oyna yopilsa, ular yo'qoladi.",
+      confirmLabel: 'Saqlamay yopish',
+    }))) return;
+    onClose();
+  };
+  useDialog(dialogRef, { open, onClose: () => { void requestClose(); } });
 
   const client = useMemo(
     () => clients.find((c) => String(c.id) === selectedClientId) ?? null,
@@ -187,7 +201,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       </div>
       <button
         type="button"
-        onClick={onClose}
+        onClick={() => { void requestClose(); }}
         aria-label="Yopish"
         className={`w-11 h-11 flex items-center justify-center text-[#5B6472] dark:text-gray-400 hover:text-[#151A22] dark:hover:text-gray-100 transition-colors ${
           isMobile ? 'rounded-full bg-[#F3F5F8] dark:bg-slate-700' : 'rounded-[10px] -mt-1.5 -mr-2 hover:bg-[#F3F5F8] dark:hover:bg-slate-700'
@@ -539,7 +553,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) onClose();
+            if (e.target === e.currentTarget) void requestClose();
           }}
         >
           <motion.div

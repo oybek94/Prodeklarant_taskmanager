@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import {
   PDF_FONT_SECTIONS,
@@ -7,7 +6,8 @@ import {
   type PdfFontSizes,
   type PdfSectionKey,
 } from './pdf/pdfFontSizes';
-import { ModalOverlay } from '../common/ModalOverlay';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface PdfFontSizeModalProps {
   pdfFontSizes: PdfFontSizes;
@@ -44,80 +44,67 @@ export function PdfFontSizeModal({
   const hasOverrides = Object.keys(pdfFontSizes).length > 0;
 
   return (
-    <ModalOverlay onClose={onClose} label="PDF shrift o'lchamlari">
-      <motion.div className="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="text-xl font-bold text-gray-800">PDF shrift o&apos;lchamlari</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 text-2xl"
-            aria-label="Yopish"
-          >
-            ×
-          </button>
-        </div>
-
-        <p className="text-sm text-gray-500 mb-4">
-          &laquo;Avto&raquo; &mdash; shrift sahifadagi ma&apos;lumot miqdoriga qarab tanlanadi.
-          Aniq o&apos;lcham tanlansa PDF&apos;da aynan shu o&apos;lcham ishlatiladi.
-        </p>
-
-        <div className="space-y-3">
-          {PDF_FONT_SECTIONS.map((section) => (
-            <div key={section.key} className="flex items-center justify-between gap-3">
-              <label
-                htmlFor={`pdf-font-${section.key}`}
-                className="text-sm text-gray-700"
-              >
-                {section.label}
-              </label>
-              <select
-                id={`pdf-font-${section.key}`}
-                value={pdfFontSizes[section.key] ?? ''}
-                onChange={(e) => setSize(section.key, e.target.value)}
-                disabled={!canEdit}
-                className="w-28 shrink-0 px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <option value="">Avto</option>
-                {SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>{size} pt</option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
-
-        {/* Jadvalda kenglik FIZIK cheklov — ustunlar sig'masa shrift baribir
-            kichrayadi (qarang: PdfItemsTable.fitTable). Foydalanuvchi 12pt
-            tanlab, PDF'da 8pt ko'rganda buni tushunishi kerak. */}
-        {pdfFontSizes.itemsTable !== undefined && (
-          <p className="mt-4 flex items-start gap-1.5 text-xs text-amber-700">
-            <Icon icon="solar:info-circle-linear" className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              Jadval uchun tanlangan o&apos;lcham ustunlar kengligiga sig&apos;masa
-              avtomatik kichrayadi.
-            </span>
-          </p>
-        )}
-
-        <div className="flex items-center justify-between gap-3 mt-6 pt-4 border-t">
-          <button
-            type="button"
-            onClick={() => setPdfFontSizes({})}
-            disabled={!canEdit || !hasOverrides}
-            className="text-sm text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
+    <Modal
+      title="PDF shrift o'lchamlari"
+      size="sm"
+      onClose={onClose}
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={() => setPdfFontSizes({})} disabled={!canEdit || !hasOverrides}>
             Hammasini avtoga qaytarish
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-          >
-            Yopish
-          </button>
-        </div>
-      </motion.div>
-    </ModalOverlay>
+          </Button>
+          <Button type="button" onClick={onClose}>Yopish</Button>
+        </>
+      }
+    >
+      <p className="mt-0 mb-4 text-sm text-gray-600">
+        &laquo;Avto&raquo; &mdash; shrift sahifadagi ma&apos;lumot miqdoriga qarab tanlanadi.
+        Aniq o&apos;lcham tanlansa PDF&apos;da aynan shu o&apos;lcham ishlatiladi.
+      </p>
+
+      <div className="space-y-3">
+        {PDF_FONT_SECTIONS.map((section) => (
+          <div key={section.key} className="flex items-center justify-between gap-3">
+            <label
+              htmlFor={`pdf-font-${section.key}`}
+              className="text-sm text-gray-700"
+            >
+              {section.label}
+            </label>
+            <select
+              id={`pdf-font-${section.key}`}
+              value={pdfFontSizes[section.key] ?? ''}
+              onChange={(e) => setSize(section.key, e.target.value)}
+              disabled={!canEdit}
+              className="w-28 shrink-0 px-3 py-2 border border-gray-300 rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <option value="">Avto</option>
+              {SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>{size} pt</option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+
+      {/* Jadvalda kenglik FIZIK cheklov — ustunlar sig'masa shrift baribir
+          kichrayadi (qarang: PdfItemsTable.fitTable). Foydalanuvchi 12pt
+          tanlab, PDF'da 8pt ko'rganda buni tushunishi kerak. */}
+      {pdfFontSizes.itemsTable !== undefined && (
+        <p className="mt-4 flex items-start gap-1.5 text-xs text-amber-700">
+          <Icon icon="solar:info-circle-linear" className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            Jadval uchun tanlangan o&apos;lcham ustunlar kengligiga sig&apos;masa
+            avtomatik kichrayadi.
+          </span>
+        </p>
+      )}
+
+      {canEdit && (
+        <p className="mt-4 mb-0 text-xs text-gray-600">
+          Tanlangan o&apos;lchamlar invoys bilan birga saqlanadi: Ctrl+S yoki sahifadagi &laquo;Saqlash&raquo;.
+        </p>
+      )}
+    </Modal>
   );
 }

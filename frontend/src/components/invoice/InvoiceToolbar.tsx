@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ViewTab, FssFilePrefix } from './types';
 import { Icon } from '@iconify/react';
+import { MenuButton } from '../common/MenuButton';
 import { InvoiceTabs } from './InvoiceTabs';
 import type { TaskStageSummary } from './hooks/useInvoiceStages';
 
@@ -21,16 +22,6 @@ interface InvoiceToolbarProps {
   task: any;
   form: any;
   navigate: (to: any, options?: any) => void;
-  // Dropdowns
-  tirSmrDropdownRef: React.RefObject<HTMLDivElement | null>;
-  tirSmrDropdownOpen: boolean;
-  setTirSmrDropdownOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  sertifikatlarDropdownRef: React.RefObject<HTMLDivElement | null>;
-  sertifikatlarDropdownOpen: boolean;
-  setSertifikatlarDropdownOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  invoysDropdownRef: React.RefObject<HTMLDivElement | null>;
-  invoysDropdownOpen: boolean;
-  setInvoysDropdownOpen: React.Dispatch<React.SetStateAction<boolean>>;
   // Download/generation functions
   generateSmrExcel: () => void;
   generateCmrDoc: () => void;
@@ -76,24 +67,11 @@ const PRIMARY_BTN =
 const READY_BTN =
   'inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40';
 
-const MENU_PANEL =
-  'absolute left-0 top-full z-20 mt-1 w-52 rounded-lg border border-gray-200 bg-white py-1 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto';
-
-/**
- * `hover:bg-gray-100` ataylab — `hover:bg-gray-50` (#f9fafb) oq menyu fonida
- * deyarli sezilmaydi, ya'ni hover umuman yo'qdek tuyuladi. Ikkalasi ham
- * index.css'da dark mode uchun `--pd-elevated` ga o'giriladi.
- */
-const MENU_ITEM =
-  'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40';
-
-/** Dropdown bandidagi ikonka: matndan biroz xira, torayib ketmaydi */
-const MENU_ICON = 'h-4 w-4 shrink-0 text-gray-500';
-
-/** Ochiladigan menyu tugmasidagi kichik strelka */
-const Chevron: React.FC = () => (
-  <Icon icon="solar:alt-arrow-down-linear" className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
-);
+const ENGLISH_PDF_LABEL = {
+  invoice: 'Inglizcha invoys (AI)',
+  spec: 'Inglizcha spetsifikatsiya (AI)',
+  packing: 'Inglizcha upakovochniy list (AI)',
+};
 
 /** Tugma guruhlarini ajratuvchi ingichka chiziq */
 const Sep: React.FC = () => (
@@ -115,15 +93,6 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
   task,
   form,
   navigate,
-  tirSmrDropdownRef,
-  tirSmrDropdownOpen,
-  setTirSmrDropdownOpen,
-  sertifikatlarDropdownRef,
-  sertifikatlarDropdownOpen,
-  setSertifikatlarDropdownOpen,
-  invoysDropdownRef,
-  invoysDropdownOpen,
-  setInvoysDropdownOpen,
   generateSmrExcel,
   generateCmrDoc,
   generateOriginInfoDoc,
@@ -219,55 +188,18 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
 
           {/* TIR-SMR */}
           {invoysStageReady && isInvoiceTab && (
-            <div className="relative" ref={tirSmrDropdownRef as React.RefObject<HTMLDivElement>}>
-              <button
-                type="button"
-                onClick={() => setTirSmrDropdownOpen((prev) => !prev)}
-                disabled={templatesDisabled}
-                className={ACTION_BTN}
-                title="TIR yoki SMR blankasini Excel formatida yuklab olish"
-                aria-expanded={tirSmrDropdownOpen}
-                aria-haspopup="menu"
-              >
-                <Icon icon="solar:tram-linear" className="h-4 w-4" />
-                TIR-SMR
-                <Chevron />
-              </button>
-              {tirSmrDropdownOpen && (
-                <div className={MENU_PANEL} role="menu">
-                  <button
-                    type="button"
-                    onClick={() => { generateSmrExcel(); setTirSmrDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                  >
-                    <Icon icon="solar:delivery-linear" className={MENU_ICON} aria-hidden="true" />
-                    SMR
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { generateTirExcel(); setTirSmrDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                  >
-                    <Icon icon="solar:routing-linear" className={MENU_ICON} aria-hidden="true" />
-                    TIR
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { generateCmrDoc(); setTirSmrDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                  >
-                    <Icon icon="solar:document-text-linear" className={MENU_ICON} aria-hidden="true" />
-                    CMR (Docx)
-                  </button>
-                </div>
-              )}
-            </div>
+            <MenuButton
+              label="TIR-SMR"
+              icon="solar:tram-linear"
+              title="TIR yoki SMR (CMR) blankasini yuklab olish"
+              disabled={templatesDisabled}
+              className={ACTION_BTN}
+              items={[
+                { label: 'SMR (CMR) — Excel', icon: 'solar:table-linear', onSelect: generateSmrExcel },
+                { label: 'SMR (CMR) — Word', icon: 'solar:document-text-linear', onSelect: generateCmrDoc },
+                { label: 'TIR — Excel', icon: 'solar:routing-linear', onSelect: generateTirExcel, separated: true },
+              ]}
+            />
           )}
 
           {/* Tuman */}
@@ -286,142 +218,43 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
 
           {/* Sertifikatlar */}
           {invoysStageReady && isInvoiceTab && hasRegionContext && (
-            <div className="relative" ref={sertifikatlarDropdownRef as React.RefObject<HTMLDivElement>}>
-              <button
-                type="button"
-                onClick={() => setSertifikatlarDropdownOpen((prev) => !prev)}
-                disabled={templatesDisabled}
-                className={ACTION_BTN}
-                title="Sertifikatlar va blankalarni yuklab olish"
-                aria-expanded={sertifikatlarDropdownOpen}
-                aria-haspopup="menu"
-              >
-                <Icon icon="solar:diploma-linear" className="h-4 w-4" />
-                Sertifikatlar
-                <Chevron />
-              </button>
-              {sertifikatlarDropdownOpen && (
-                <div className={MENU_PANEL} role="menu">
-                  <button
-                    type="button"
-                    onClick={() => { openFssRegionPicker('Tashqi'); setSertifikatlarDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                  >
-                    <Icon icon="solar:shield-check-linear" className={MENU_ICON} aria-hidden="true" />
-                    Tashqi
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { generateST1GoodsExcel(); setSertifikatlarDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                    title="ST-1 dasturiga tovarlarni import qilish uchun ro'yxat"
-                  >
-                    <Icon icon="solar:box-linear" className={MENU_ICON} aria-hidden="true" />
-                    ST-1 tovarlar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { generateOriginInfoDoc(); setSertifikatlarDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                    title="Информация о происхождении товара (ПКМ № 994) — PDF"
-                  >
-                    <Icon icon="solar:letter-linear" className={MENU_ICON} aria-hidden="true" />
-                    Kelib chiqish xati
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { generatePowerOfAttorneyDoc(); setSertifikatlarDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                    title="Haydovchiga ishonchnoma (firma blankasida, imzo va muhr bilan) — PDF"
-                  >
-                    <Icon icon="solar:user-id-linear" className={MENU_ICON} aria-hidden="true" />
-                    Ishonchnoma (haydovchi)
-                  </button>
-                </div>
-              )}
-            </div>
+            <MenuButton
+              label="Sertifikatlar"
+              icon="solar:diploma-linear"
+              title="Sertifikatlar va blankalarni yuklab olish"
+              disabled={templatesDisabled}
+              className={ACTION_BTN}
+              items={[
+                { label: 'Tashqi', icon: 'solar:shield-check-linear', onSelect: () => openFssRegionPicker('Tashqi') },
+                { label: 'ST-1 tovarlar', icon: 'solar:box-linear', title: "ST-1 dasturiga tovarlarni import qilish uchun ro'yxat", onSelect: generateST1GoodsExcel },
+                { label: 'Kelib chiqish xati', icon: 'solar:letter-linear', title: 'Информация о происхождении товара (ПКМ № 994) — PDF', onSelect: generateOriginInfoDoc },
+                { label: 'Ishonchnoma (haydovchi)', icon: 'solar:user-id-linear', title: 'Haydovchiga ishonchnoma (firma blankasida, imzo va muhr bilan) — PDF', onSelect: generatePowerOfAttorneyDoc },
+              ]}
+            />
           )}
 
           {/* Invoys yuklab olish */}
           {invoysStageReady && (
-            <div className="relative" ref={invoysDropdownRef as React.RefObject<HTMLDivElement>}>
-              <button
-                type="button"
-                onClick={() => setInvoysDropdownOpen((prev) => !prev)}
-                disabled={templatesDisabled}
-                className={ACTION_BTN}
-                title="Invoysni Excel yoki PDF formatida yuklab olish"
-                aria-expanded={invoysDropdownOpen}
-                aria-haspopup="menu"
-              >
-                <Icon icon="solar:file-download-linear" className="h-4 w-4" />
-                Invoys
-                <Chevron />
-              </button>
-              {invoysDropdownOpen && (
-                <div className={MENU_PANEL} role="menu">
-                  <button
-                    type="button"
-                    onClick={() => { generateInvoiceExcel(); setInvoysDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                  >
-                    <Icon icon="solar:table-linear" className={MENU_ICON} aria-hidden="true" />
-                    Invoys Excel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { generatePdf(false); setInvoysDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                  >
-                    <Icon icon="solar:file-text-linear" className={MENU_ICON} aria-hidden="true" />
-                    Pechatsiz PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { generatePdf(true); setInvoysDropdownOpen(false); }}
-                    disabled={templatesDisabled}
-                    className={MENU_ITEM}
-                    role="menuitem"
-                  >
-                    <Icon icon="solar:verified-check-linear" className={MENU_ICON} aria-hidden="true" />
-                    Pechatli PDF
-                  </button>
-                  {/* Prays-list rasmga aylantirilib chiziladi (html2canvas) —
-                      inglizcha varianti yo'q */}
-                  {viewTab !== 'pricelist' && (
-                    <>
-                      <div className="my-1 border-t border-gray-200" />
-                      <button
-                        type="button"
-                        onClick={() => { generatePdfEn(); setInvoysDropdownOpen(false); }}
-                        disabled={templatesDisabled}
-                        className={`${MENU_ITEM} font-medium text-emerald-700`}
-                        role="menuitem"
-                      >
-                        <Icon icon="solar:translation-linear" className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        {viewTab === 'packing'
-                          ? 'English Packing List (AI)'
-                          : viewTab === 'spec'
-                            ? 'English Specification (AI)'
-                            : 'Inglizcha invoys (AI)'}
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+            <MenuButton
+              label="Invoys"
+              icon="solar:file-download-linear"
+              title="Invoysni Excel yoki PDF formatida yuklab olish"
+              disabled={templatesDisabled}
+              className={ACTION_BTN}
+              items={[
+                { label: 'Invoys Excel', icon: 'solar:table-linear', onSelect: generateInvoiceExcel },
+                { label: 'Pechatsiz PDF', icon: 'solar:file-text-linear', onSelect: () => generatePdf(false) },
+                { label: 'Pechatli PDF', icon: 'solar:verified-check-linear', onSelect: () => generatePdf(true) },
+                // Prays-list rasmga aylantirilib chiziladi (html2canvas) — inglizcha varianti yo'q
+                ...(viewTab === 'pricelist' ? [] : [{
+                  label: ENGLISH_PDF_LABEL[viewTab],
+                  icon: 'solar:translation-linear',
+                  title: "Matnni sun'iy intellekt tarjima qiladi: yuborishdan oldin tekshiring",
+                  onSelect: generatePdfEn,
+                  separated: true,
+                }]),
+              ]}
+            />
           )}
 
           {/* Deklaratsiya */}

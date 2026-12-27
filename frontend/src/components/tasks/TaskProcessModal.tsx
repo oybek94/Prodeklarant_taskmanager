@@ -5,7 +5,6 @@ import apiClient from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useIsMobile } from '../../utils/useIsMobile';
 import BXMModal from './BxmModal';
-import FileUploadModal from './FileUploadModal';
 import SendEmailModal from './SendEmailModal';
 import EditTaskModal, { taskToEditForm, type EditForm } from './EditTaskModal';
 import DocumentUploadModal from './DocumentUploadModal';
@@ -18,7 +17,6 @@ import { useTaskActions } from './useTaskActions';
 import {
   handleTelegramClick as handleTelegramClickHelper,
   formatInvoiceExtractedText,
-  formatBxmAmountInSum as formatBxmAmountInSumHelper,
 } from './taskBusinessHelpers';
 import { LazyTaskDetailPanel as TaskDetailPanel } from './taskDetailPanelLoader';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
@@ -92,9 +90,6 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
   const handleTelegramClick = () => {
     if (selectedTask) handleTelegramClickHelper(selectedTask, branches);
   };
-
-  const formatBxmAmountInSum = (multiplier: number) =>
-    formatBxmAmountInSumHelper(multiplier, modals.currentBxmUzs);
 
   if (!modals.showTaskModal) {
     return (
@@ -182,7 +177,6 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
             }
           }}
           formatInvoiceExtractedText={formatInvoiceExtractedText}
-          formatBxmAmountInSum={formatBxmAmountInSum}
         />
         </Suspense>
       )}
@@ -193,44 +187,11 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
         setBxmMultiplier={modals.setBxmMultiplier}
         afterHoursDeclaration={modals.afterHoursDeclaration}
         setAfterHoursDeclaration={modals.setAfterHoursDeclaration}
-        formatBxmAmountInSum={formatBxmAmountInSum}
+        bxmUzs={modals.currentBxmUzs}
         onConfirm={taskActions.handleBXMConfirm}
         onClose={() => {
           modals.setShowBXMModal(false);
           modals.setAfterHoursDeclaration(false);
-          modals.setSelectedStageForReminder(null);
-        }}
-      />
-
-      <FileUploadModal
-        show={modals.showFileUploadModal && !!selectedTask}
-        stageName={modals.fileUploadStageName}
-        fileName={modals.fileUploadName}
-        file={modals.fileUploadFile}
-        uploading={modals.uploadingFile}
-        uploadProgress={modals.uploadProgress}
-        selectedStageForReminder={modals.selectedStageForReminder}
-        onFileNameChange={modals.setFileUploadName}
-        onFileChange={modals.setFileUploadFile}
-        onUpload={taskActions.handleFileUpload}
-        onSkipValidation={async () => {
-          try {
-            if (modals.selectedStageForReminder) {
-              await taskActions.updateStageToReady(modals.selectedStageForReminder, undefined, true);
-            }
-            modals.setShowFileUploadModal(false);
-            modals.setFileUploadFile(null);
-            modals.setFileUploadName('');
-            modals.setFileUploadStageName('');
-          } catch (error) {
-            console.error('Error skipping validation:', error);
-          }
-        }}
-        onClose={() => {
-          modals.setShowFileUploadModal(false);
-          modals.setFileUploadFile(null);
-          modals.setFileUploadName('');
-          modals.setFileUploadStageName('');
           modals.setSelectedStageForReminder(null);
         }}
       />
@@ -256,7 +217,6 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
         branches={branches}
         hasInvoice={!!selectedTask?.invoice}
         initialClientId={selectedTask?.client?.id != null ? String(selectedTask.client.id) : ''}
-        isMobile={isMobile}
         onClose={() => modals.setShowEditModal(false)}
         onSubmit={(e: React.FormEvent) => taskActions.handleEditSubmit(e, editForm)}
       />

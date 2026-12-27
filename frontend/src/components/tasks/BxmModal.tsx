@@ -1,7 +1,8 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { Button } from '../common/Button';
-import { ModalOverlay } from '../common/ModalOverlay';
+import { Modal } from '../common/Modal';
+import { formatMoney } from './taskHelpers';
 
 interface BXMModalProps {
   show: boolean;
@@ -9,76 +10,66 @@ interface BXMModalProps {
   setBxmMultiplier: (val: string) => void;
   afterHoursDeclaration: boolean;
   setAfterHoursDeclaration: (val: boolean) => void;
-  formatBxmAmountInSum: (multiplier: number) => string;
+  /** Joriy BXM (so'm). null — yuklanmadi: summa ko'rsatilmaydi, to'lovni server joriy BXM bilan o'zi hisoblaydi */
+  bxmUzs: number | null;
   onConfirm: () => void;
   onClose: () => void;
 }
+
+const MULTIPLIERS = [1, 1.5, 2.5, 4];
 
 const BXMModal: React.FC<BXMModalProps> = ({
   show,
   bxmMultiplier, setBxmMultiplier,
   afterHoursDeclaration, setAfterHoursDeclaration,
-  formatBxmAmountInSum,
+  bxmUzs,
   onConfirm, onClose,
 }) => {
   return (
     <AnimatePresence>
       {show && (
-    <ModalOverlay onClose={onClose} label="Deklaratsiya to'lovi" compact className="z-[120]">
-      <motion.div
-        className="bg-white dark:bg-slate-900 dark:text-gray-100 rounded-lg shadow-2xl p-6 max-w-md w-full mx-4"
-        initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">
-          Deklaratsiya To'lovi
-        </h3>
-
-        {/* BXM multiplier select */}
-        <div className="mb-4">
-          <label htmlFor="bxm-multiplier" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Bojxona to'lovi miqdori</label>
+        <Modal
+          title="Deklaratsiya to'lovi"
+          size="sm"
+          compact
+          className="z-[120]"
+          onClose={onClose}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={onClose}>Bekor qilish</Button>
+              <Button type="button" onClick={onConfirm}>Tasdiqlash</Button>
+            </>
+          }
+        >
+          <label htmlFor="bxm-multiplier" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Bojxona to&apos;lovi miqdori</label>
           <select
             id="bxm-multiplier"
             value={bxmMultiplier}
             onChange={(e) => setBxmMultiplier(e.target.value)}
-            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 dark:bg-slate-800 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none transition-colors focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
           >
-            <option value="1">BXM 1 barobari ({formatBxmAmountInSum(1)})</option>
-            <option value="1.5">BXM 1.5 barobari ({formatBxmAmountInSum(1.5)})</option>
-            <option value="2.5">BXM 2.5 barobari ({formatBxmAmountInSum(2.5)})</option>
-            <option value="4">BXM 4 barobari ({formatBxmAmountInSum(4)})</option>
+            {MULTIPLIERS.map((multiplier) => (
+              <option key={multiplier} value={multiplier}>
+                BXM {multiplier} barobari{bxmUzs !== null && ` (${formatMoney(bxmUzs * multiplier, 'UZS')})`}
+              </option>
+            ))}
           </select>
-        </div>
+          {bxmUzs === null && (
+            <p role="status" className="mt-2 mb-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              Joriy BXM miqdori yuklanmadi, shuning uchun summalar ko&apos;rsatilmayapti. Tasdiqlasangiz, to&apos;lov serverdagi joriy BXM bo&apos;yicha hisoblanadi.
+            </p>
+          )}
 
-        {/* After hours checkbox */}
-        <label className="mb-4 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={afterHoursDeclaration}
-            onChange={(e) => setAfterHoursDeclaration(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-indigo-500"
-          />
-          Ish vaqtidan tashqari rasmiylashtiruv
-        </label>
-
-        {/* Buttons */}
-        <div className="flex gap-3">
-          <Button
-            onClick={onConfirm}
-            variant="primary"
-            className="flex-1"
-          >
-            Tasdiqlash
-          </Button>
-          <Button
-            onClick={onClose}
-            variant="secondary"
-            className="flex-1"
-          >
-            Bekor qilish
-          </Button>
-        </div>
-      </motion.div>
-    </ModalOverlay>
+          <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <input
+              type="checkbox"
+              checked={afterHoursDeclaration}
+              onChange={(e) => setAfterHoursDeclaration(e.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-indigo-500"
+            />
+            Ish vaqtidan tashqari rasmiylashtiruv
+          </label>
+        </Modal>
       )}
     </AnimatePresence>
   );

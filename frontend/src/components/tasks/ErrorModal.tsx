@@ -1,15 +1,15 @@
 import toast from 'react-hot-toast';
 import { Icon } from '@iconify/react';
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 import apiClient from '../../lib/api';
 import DateInput from '../DateInput';
 import { formatMoney } from './taskHelpers';
 import type { TaskDetail, TaskError, TaskStage } from './types';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { confirmAction } from '../../lib/confirmAction';
-import { ModalOverlay } from '../common/ModalOverlay';
 
 export interface ErrorForm {
   workerId: string;
@@ -77,13 +77,12 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
           date: new Date(errorForm.date),
         });
       }
-      onClose();
-      setEditingErrorId(null);
+      close();
       setErrorForm({ workerId: '', stageName: '', amount: '', comment: '', date: new Date().toISOString().split('T')[0] });
       const response = await apiClient.get(`/tasks/${selectedTask.id}`);
       setSelectedTask(response.data);
       onSuccess?.();
-      toast.success("Xato muvaffaqiyatli qo'shildi");
+      toast.success(editingErrorId ? 'Xato yozuvi yangilandi' : "Xato yozuvi qo'shildi");
     } catch (error: any) {
       toast.error(apiErrorMessage(error, "Xato saqlanmadi"));
     }
@@ -107,22 +106,24 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
     }
   };
 
+  const close = () => { setEditingErrorId(null); onClose(); };
+
   return (
     <AnimatePresence>
       {show && selectedTask && (
-    <ModalOverlay onClose={onClose} label="Xatolar" guardInput className="z-[110]">
-      <motion.div
-        className="flex max-h-[90vh] w-full max-w-2xl mx-4 flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
-        initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
-          <h2 className="text-xl font-semibold text-gray-800">Xatolar</h2>
-          <button aria-label="Yopish" onClick={() => { setEditingErrorId(null); onClose(); }} className="text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
-        </div>
-
-        {/* Faqat shu qism aylanadi: xatolar ko'paysa ham pastdagi tugmalar ekranda qoladi */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+    <Modal
+      title="Xatolar"
+      size="lg"
+      className="z-[110]"
+      guardInput
+      onClose={close}
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={close}>Bekor qilish</Button>
+          <Button type="submit" form="error-modal-form">Saqlash</Button>
+        </>
+      }
+    >
         {/* Mavjud xatolar ro'yxati */}
         {selectedTask.errors && selectedTask.errors.length > 0 ? (
           <div className="mb-4 space-y-2">
@@ -150,7 +151,7 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
                         {ratingErrorId === error.id ? (
                           <div className="flex items-center gap-2 mt-1">
                             <span className="text-[11px] text-gray-500 font-bold uppercase">Baho:</span>
-                            <input type="number" min="0" max="10" value={ratingValue} onChange={(e) => setRatingValue(Number(e.target.value))} className="w-14 px-2 py-1 text-xs border rounded focus:ring-1 focus:ring-yellow-400 focus:outline-none" />
+                            <input type="number" min="0" max="10" aria-label="Baho (0–10)" value={ratingValue} onChange={(e) => setRatingValue(Number(e.target.value))} className="w-14 px-2 py-1 text-xs border rounded focus:ring-1 focus:ring-yellow-400 focus:outline-none" />
                             <button onClick={() => handleRateError(error.id)} className="px-2 py-1 bg-indigo-600 text-white text-xs rounded hover:bg-indigo-700 shadow-sm font-medium">Saqlash</button>
                             <button onClick={() => setRatingErrorId(null)} className="text-gray-400 hover:text-gray-600 text-xs font-medium">Bekor</button>
                           </div>
@@ -214,6 +215,9 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
 
         {/* Yangi xato qo'shish formi */}
         <form id="error-modal-form" onSubmit={handleSubmit} className="space-y-4">
+          <h3 className="m-0 border-t border-gray-200 pt-4 text-base font-semibold text-gray-900">
+            {editingErrorId ? 'Xatoni tahrirlash' : 'Yangi xato'}
+          </h3>
           <div>
             <label htmlFor="error-modal-1" className="block text-sm font-medium text-gray-700 mb-1">Vazifa nomi</label>
             <input id="error-modal-1" type="text" value={selectedTask.title} disabled className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600" />
@@ -221,7 +225,7 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
           <div>
             <label htmlFor="error-modal-2" className="block text-sm font-medium text-gray-700 mb-1">Ishchi <span className="text-red-500">*</span></label>
             <select id="error-modal-2" required value={errorForm.workerId} onChange={(e) => setErrorForm({ ...errorForm, workerId: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500">
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="">Ishchini tanlang</option>
               <option value="CUSTOMER">Mijoz talabi bo'yicha</option>
               {workers.map((w) => <option key={w.id} value={w.id.toString()}>{w.name}</option>)}
@@ -230,7 +234,7 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
           <div>
             <label htmlFor="error-modal-3" className="block text-sm font-medium text-gray-700 mb-1">Bosqich <span className="text-red-500">*</span></label>
             <select id="error-modal-3" required value={errorForm.stageName} onChange={(e) => setErrorForm({ ...errorForm, stageName: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500">
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="">Bosqichni tanlang</option>
               {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -239,33 +243,22 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
             <label htmlFor="error-modal-4" className="block text-sm font-medium text-gray-700 mb-1">Summa (UZS) <span className="text-red-500">*</span></label>
             <input id="error-modal-4" type="text" inputMode="numeric" required value={errorForm.amount}
               onChange={(e) => { const v = e.target.value; if (v === '' || /^\d{0,15}$/.test(v)) setErrorForm({ ...errorForm, amount: v }); }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               placeholder="0" />
           </div>
           <div>
             <label htmlFor="error-modal-5" className="block text-sm font-medium text-gray-700 mb-1">Tavsif</label>
             <textarea id="error-modal-5" value={errorForm.comment} onChange={(e) => setErrorForm({ ...errorForm, comment: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               rows={3} placeholder="Xato haqida batafsil ma'lumot" />
           </div>
           <div>
             <label htmlFor="error-modal-6" className="block text-sm font-medium text-gray-700 mb-1">Sana <span className="text-red-500">*</span></label>
             <DateInput id="error-modal-6" required value={errorForm.date} onChange={(value) => setErrorForm({ ...errorForm, date: value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </form>
-        </div>
-
-        <div className="flex shrink-0 gap-3 border-t border-gray-200 px-6 py-4">
-          <Button type="button" onClick={() => onClose()} variant="secondary" className="flex-1">
-            Bekor qilish
-          </Button>
-          <Button type="submit" form="error-modal-form" variant="primary" className="flex-1">
-            Saqlash
-          </Button>
-        </div>
-      </motion.div>
-    </ModalOverlay>
+    </Modal>
       )}
     </AnimatePresence>
   );

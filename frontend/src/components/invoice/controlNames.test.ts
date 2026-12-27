@@ -39,7 +39,7 @@ describe('invoys oynalarida nomsiz maydon va tugma yo‘q', () => {
   });
 
   it('BXM, tuman, PDF shrifti, yangi maydon', async () => {
-    await render(h(BXMModal, { show: true, bxmMultiplier: '1', setBxmMultiplier: noop, afterHoursDeclaration: false, setAfterHoursDeclaration: noop, formatBxmAmountInSum: () => '1', onConfirm: noop, onClose: noop }));
+    await render(h(BXMModal, { show: true, bxmMultiplier: '1', setBxmMultiplier: noop, afterHoursDeclaration: false, setAfterHoursDeclaration: noop, bxmUzs: 1, onConfirm: noop, onClose: noop }));
     expect(unnamedControls()).toEqual([]);
     await render(h(FssRegionModal, { regionCodes: [], regionCodesLoading: false, regionSearch: '', setRegionSearch: noop, currentRegionName: '', currentRegionInternalCode: '', onSelect: noop, onClose: noop, onReload: noop }));
     expect(unnamedControls()).toEqual([]);

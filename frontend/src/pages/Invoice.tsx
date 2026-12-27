@@ -32,6 +32,7 @@ import { InvoiceWeightSummary } from '../components/invoice/InvoiceWeightSummary
 import { TareWarningModal } from '../components/invoice/TareWarningModal';
 import { InvoiceSignatures, SpecSignatures } from '../components/invoice/InvoiceSignatures';
 import { InvoiceModals } from '../components/invoice/InvoiceModals';
+import { dismissRowRemovedToast } from '../components/invoice/rowRemovedToast';
 import { InvoiceToolbar } from '../components/invoice/InvoiceToolbar';
 import { InvoiceParties } from '../components/invoice/InvoiceParties';
 import { InvoiceAdditionalInfoDisplay } from '../components/invoice/InvoiceAdditionalInfoDisplay';
@@ -217,16 +218,6 @@ const Invoice = () => {
     invoiceAdditionalInfo: invoice?.additionalInfo && typeof invoice.additionalInfo === 'object' ? invoice.additionalInfo as Record<string, unknown> : undefined,
     duplicateInvoiceIdFromState,
   });
-
-  const [tirSmrDropdownOpen, setTirSmrDropdownOpen] = useState(false);
-  const tirSmrDropdownRef = useRef<HTMLDivElement>(null);
-  const [sertifikatlarDropdownOpen, setSertifikatlarDropdownOpen] = useState(false);
-  const sertifikatlarDropdownRef = useRef<HTMLDivElement>(null);
-  const [invoysDropdownOpen, setInvoysDropdownOpen] = useState(false);
-  const invoysDropdownRef = useRef<HTMLDivElement>(null);
-  useClickOutside(tirSmrDropdownRef, tirSmrDropdownOpen, useCallback(() => setTirSmrDropdownOpen(false), []));
-  useClickOutside(sertifikatlarDropdownRef, sertifikatlarDropdownOpen, useCallback(() => setSertifikatlarDropdownOpen(false), []));
-  useClickOutside(invoysDropdownRef, invoysDropdownOpen, useCallback(() => setInvoysDropdownOpen(false), []));
 
   const [form, setForm] = useState<InvoiceFormData>({ ...DEFAULT_INVOICE_FORM_STATE });
 
@@ -538,6 +529,8 @@ const Invoice = () => {
     [columnOrder, effectiveColumns, items]
   );
 
+  useEffect(() => dismissRowRemovedToast, [invoice?.id, canEditEffective]);
+
   /**
    * Inglizcha PDF uchun matn tarjimalari. Hujjat RUSCHA PDF bilan aynan bir xil
    * komponentlardan chiziladi (qarang: `pdf/pdfI18n.ts`) — bu yerdan faqat
@@ -680,7 +673,11 @@ const Invoice = () => {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      toast.success("PDF muvaffaqiyatli yuklab olindi", { id: toastId });
+      if (lang === 'en') {
+        toast.success("Inglizcha PDF yuklab olindi. Matnni sun'iy intellekt tarjima qilgan: yuborishdan oldin tekshiring.", { id: toastId, duration: 10000 });
+      } else {
+        toast.success("PDF muvaffaqiyatli yuklab olindi", { id: toastId });
+      }
     } catch (err) {
       console.error(err);
       // Hujjatda shriftda chiqmaydigan belgi bor — bunday PDF'da harf JIMGINA
@@ -829,15 +826,6 @@ const Invoice = () => {
           task={task}
           form={form}
           navigate={navigate}
-          tirSmrDropdownRef={tirSmrDropdownRef}
-          tirSmrDropdownOpen={tirSmrDropdownOpen}
-          setTirSmrDropdownOpen={setTirSmrDropdownOpen}
-          sertifikatlarDropdownRef={sertifikatlarDropdownRef}
-          sertifikatlarDropdownOpen={sertifikatlarDropdownOpen}
-          setSertifikatlarDropdownOpen={setSertifikatlarDropdownOpen}
-          invoysDropdownRef={invoysDropdownRef}
-          invoysDropdownOpen={invoysDropdownOpen}
-          setInvoysDropdownOpen={setInvoysDropdownOpen}
           generateSmrExcel={generateSmrExcel}
           generateCmrDoc={generateCmrDoc}
           generateOriginInfoDoc={generateOriginInfoDoc}

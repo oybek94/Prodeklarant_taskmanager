@@ -2,6 +2,7 @@ import { documentUploadError } from '../../utils/uploadRules';
 import { useCallback } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
+import { loadCurrentBxmUzs } from '../../lib/currentBxm';
 import { useFileHelpers } from './useFileHelpers';
 import { getClientCurrency, formatMoney } from './taskHelpers';
 import { playNotificationSound } from '../../utils/sound';
@@ -70,7 +71,6 @@ export function useTaskActions(params: UseTaskActionsParams) {
       await loadTaskDetail(selectedTask.id);
       modals.setShowBXMModal(false);
       modals.setAfterHoursDeclaration(false);
-      modals.resetFileUpload();
       modals.setSelectedStageForReminder(null);
     } catch (error: any) {
       console.error('Error updating stage:', error);
@@ -137,20 +137,10 @@ export function useTaskActions(params: UseTaskActionsParams) {
       if (stage.name === 'Pochta') {
         await updateStageToReady(stage);
       } else if (stage.name === 'Deklaratsiya') {
-        try {
-          const bxmResponse = await apiClient.get('/bxm/current');
-          modals.setCurrentBxmUsd(Number(bxmResponse.data.amountUsd ?? bxmResponse.data.amount ?? 34.4));
-          modals.setCurrentBxmUzs(Number(bxmResponse.data.amountUzs ?? 412000));
-          modals.setBxmMultiplier('1.5');
-          modals.setAfterHoursDeclaration(false);
-          modals.setShowBXMModal(true);
-        } catch {
-          modals.setCurrentBxmUsd(34.4);
-          modals.setCurrentBxmUzs(412000);
-          modals.setBxmMultiplier('1.5');
-          modals.setAfterHoursDeclaration(false);
-          modals.setShowBXMModal(true);
-        }
+        modals.setCurrentBxmUzs(await loadCurrentBxmUzs());
+        modals.setBxmMultiplier('1.5');
+        modals.setAfterHoursDeclaration(false);
+        modals.setShowBXMModal(true);
       } else {
         await updateStageToReady(stage);
       }
@@ -164,14 +154,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
   // ==================================================================
 
   const handleBXMEdit = useCallback(async (stage: TaskStage) => {
-    try {
-      const bxmResponse = await apiClient.get('/bxm/current');
-      modals.setCurrentBxmUsd(Number(bxmResponse.data.amountUsd ?? bxmResponse.data.amount ?? 34.4));
-      modals.setCurrentBxmUzs(Number(bxmResponse.data.amountUzs ?? 412000));
-    } catch {
-      modals.setCurrentBxmUsd(34.4);
-      modals.setCurrentBxmUzs(412000);
-    }
+    modals.setCurrentBxmUzs(await loadCurrentBxmUzs());
     const current = selectedTask?.customsPaymentMultiplier;
     modals.setBxmMultiplier(current != null ? String(current) : '1.5');
     modals.setAfterHoursDeclaration(Boolean(selectedTask?.afterHoursDeclaration));
@@ -196,60 +179,6 @@ export function useTaskActions(params: UseTaskActionsParams) {
   // ==================================================================
   // File / Document Upload Handlerlari
   // ==================================================================
-
-  const handleFileUpload = useCallback(async () => {
-    if (!selectedTask || !modals.fileUploadFile || !modals.fileUploadStageName) {
-      toast.error('Faylni tanlang');
-      return;
-    }
-
-    try {
-      modals.setUploadingFile(true);
-      modals.setUploadProgress(0);
-
-      const formData = new FormData();
-      formData.append('file', modals.fileUploadFile);
-      formData.append('name', modals.fileUploadName);
-
-      let documentType = 'OTHER';
-      if (modals.fileUploadStageName === 'Invoys') {
-        documentType = 'INVOICE';
-      } else if (modals.fileUploadStageName === 'Sertifikat olib chiqish') {
-        documentType = modals.fileUploadName === 'Fito' ? 'FITO' : 'ST';
-      } else if (modals.fileUploadStageName === 'ST') {
-        documentType = 'ST';
-      } else if (modals.fileUploadStageName === 'Fito' || modals.fileUploadStageName === 'FITO') {
-        documentType = 'FITO';
-      } else if (modals.fileUploadStageName === 'TIR-SMR') {
-        documentType = /tir/i.test(modals.fileUploadName) ? 'TIR' : 'CMR';
-      }
-      formData.append('documentType', documentType);
-
-      await apiClient.post(`/tasks/${selectedTask.id}/documents`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        onUploadProgress: (progressEvent) => {
-          if (progressEvent.total) {
-            modals.setUploadProgress(Math.round((progressEvent.loaded * 100) / progressEvent.total));
-          }
-        },
-      });
-
-      modals.resetFileUpload();
-
-      if (modals.selectedStageForReminder) {
-        await updateStageToReady(modals.selectedStageForReminder);
-      } else {
-        await loadTaskDetail(selectedTask.id);
-        await loadTaskDocuments(selectedTask.id);
-      }
-    } catch (error: any) {
-      console.error('Error uploading file:', error);
-      toast.error(apiErrorMessage(error, `${modals.fileUploadStageName || 'Fayl'} yuklashda xatolik yuz berdi`));
-    } finally {
-      modals.setUploadingFile(false);
-      modals.setUploadProgress(0);
-    }
-  }, [selectedTask, modals, updateStageToReady, loadTaskDetail, loadTaskDocuments]);
 
   const handleDocumentUpload = useCallback(async () => {
     if (!selectedTask || modals.uploadFiles.length === 0) {
@@ -509,7 +438,6 @@ export function useTaskActions(params: UseTaskActionsParams) {
     handleBXMEdit,
     handleBXMConfirm,
     // File/Document
-    handleFileUpload,
     handleDocumentUpload,
     handleFileSelect,
     // Document preview/delete/download

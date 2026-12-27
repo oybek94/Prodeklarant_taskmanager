@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import apiClient from '../../lib/api';
 import type { TaskDetail } from './types';
-import { ModalOverlay } from '../common/ModalOverlay';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 export interface EditForm {
   title: string;
@@ -43,15 +44,13 @@ interface EditTaskModalProps {
   hasInvoice: boolean;
   /** Vazifaning saqlangan mijozi — mijoz almashtirilsa shartnoma majburiy */
   initialClientId: string;
-  /** Mobilda forma butun ekranni egallaydi */
-  isMobile: boolean;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
 }
 
 const EditTaskModal: React.FC<EditTaskModalProps> = ({
   show, editForm, setEditForm, clients, branches, hasInvoice, initialClientId,
-  isMobile, onClose, onSubmit,
+  onClose, onSubmit,
 }) => {
   const [contracts, setContracts] = useState<ContractOption[]>([]);
   const [contractsLoading, setContractsLoading] = useState(false);
@@ -87,24 +86,19 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
   return (
     <AnimatePresence>
       {show && (
-    <ModalOverlay
-      onClose={onClose}
-      label="Vazifani tahrirlash"
+    <Modal
+      title="Vazifani tahrirlash"
+      className="z-[110]"
       guardInput
-      className={isMobile ? 'z-[110] items-start bg-white dark:bg-slate-900 backdrop-blur-none' : 'z-[110]'}
+      onClose={onClose}
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>Bekor qilish</Button>
+          <Button type="submit" form="edit-task-form">Saqlash</Button>
+        </>
+      }
     >
-      <motion.div
-        className={isMobile
-          ? 'bg-white dark:bg-slate-900 w-full h-full px-6 py-6 overflow-y-auto'
-          : 'bg-white dark:bg-slate-900 rounded-lg shadow-2xl px-8 py-6 max-w-lg w-full mx-4 max-h-[85vh] overflow-y-auto'}
-        initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">Vazifani tahrirlash</h2>
-          <button aria-label="Yopish" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl font-bold leading-none">×</button>
-        </div>
-
-        <form onSubmit={onSubmit}>
+        <form id="edit-task-form" onSubmit={onSubmit}>
           <div className="space-y-3">
             {/* 1. Task name */}
             <div>
@@ -193,61 +187,29 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
               </div>
             </div>
 
-            {/* 5. After Hours Payer - hidden as per request */}
-            {false && (
-              <div>
-                <div id="edit-task-modal-g6" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
-                  <Icon icon="solar:hand-shake-bold-duotone" className="w-4 h-4 text-blue-600" />
-                  Qo'shimcha to'lov kelishuvi
-                </div>
-                <div role="group" aria-labelledby="edit-task-modal-g6" className="flex gap-2">
-                  <button type="button" onClick={() => setEditForm({ ...editForm, afterHoursPayer: 'CLIENT' })}
-                    className={`flex-1 px-3 py-2 border-2 rounded-lg font-medium transition-colors text-sm ${editForm.afterHoursPayer === 'CLIENT' ? btnActive : btnInactive}`}>
-                    Mijoz to'laydi
-                  </button>
-                  <button type="button" onClick={() => setEditForm({ ...editForm, afterHoursPayer: 'COMPANY' })}
-                    className={`flex-1 px-3 py-2 border-2 rounded-lg font-medium transition-colors text-sm ${editForm.afterHoursPayer === 'COMPANY' ? btnActive : btnInactive}`}>
-                    Kompaniya to'laydi
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* 6. Driver Phone */}
+            {/* 5. Driver Phone */}
             <div>
-              <label htmlFor="edit-task-modal-7" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <label htmlFor="edit-task-modal-6" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:phone-bold-duotone" className="w-4 h-4 text-blue-600" />
                 Haydovchi tel raqami
               </label>
-              <input id="edit-task-modal-7" type="tel" value={editForm.driverPhone} onChange={(e) => setEditForm({ ...editForm, driverPhone: e.target.value })}
+              <input id="edit-task-modal-6" type="tel" value={editForm.driverPhone} onChange={(e) => setEditForm({ ...editForm, driverPhone: e.target.value })}
                 className={inputStyle} placeholder="+998" />
             </div>
 
-            {/* 7. Comments */}
+            {/* 6. Comments */}
             <div>
-              <label htmlFor="edit-task-modal-8" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <label htmlFor="edit-task-modal-7" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:chat-square-bold-duotone" className="w-4 h-4 text-blue-600" />
                 Izohlar
               </label>
-              <textarea id="edit-task-modal-8" value={editForm.comments} onChange={(e) => setEditForm({ ...editForm, comments: e.target.value })}
+              <textarea id="edit-task-modal-7" value={editForm.comments} onChange={(e) => setEditForm({ ...editForm, comments: e.target.value })}
                 className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none text-sm resize-none bg-white dark:bg-slate-800 dark:text-white dark:placeholder-gray-500"
                 rows={4} placeholder="Vazifa haqida qo'shimcha ma'lumotlar" />
             </div>
           </div>
-
-          {/* Buttons */}
-          <div className="flex gap-3 mt-4 pt-4 border-t border-gray-200 dark:border-slate-700">
-            <button type="submit" className="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm">
-              Saqlash
-            </button>
-            <button type="button" onClick={() => onClose()}
-              className="px-5 py-2 bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-slate-600 transition-colors font-medium text-sm">
-              Bekor
-            </button>
-          </div>
         </form>
-      </motion.div>
-    </ModalOverlay>
+    </Modal>
       )}
     </AnimatePresence>
   );

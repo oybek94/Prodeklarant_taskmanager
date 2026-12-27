@@ -40,7 +40,7 @@ export function ContractRequirementsNote({
   // Boshlang'ich joylashuv — o'ng yuqori burchak, toolbar ostida. Lazy
   // initializer: aks holda birinchi kadrda panel (0,0) da chaqnab ketadi.
   const [position, setPosition] = useState<{ x: number; y: number }>(() => ({
-    x: Math.max(12, window.innerWidth - 300),
+    x: Math.max(12, window.innerWidth - 316),
     y: 84,
   }));
   const [isDragging, setIsDragging] = useState(false);
@@ -198,7 +198,7 @@ export function ContractRequirementsNote({
     >
       <div className="requirements-header" onMouseDown={handleMouseDown}>
         <span className="requirements-icon" aria-hidden="true">
-          <Icon icon="solar:notes-bold-duotone" className="h-3.5 w-3.5" />
+          <Icon icon="solar:notes-bold-duotone" className="h-4 w-4" />
         </span>
         <span className="requirements-title">Eslatma</span>
         <div className="requirements-actions">
@@ -210,7 +210,7 @@ export function ContractRequirementsNote({
               title="Tahrirlash"
               aria-label="Eslatmani tahrirlash"
             >
-              <Icon icon="solar:pen-2-linear" className="h-3.5 w-3.5" />
+              <Icon icon="solar:pen-2-linear" className="h-4 w-4" />
             </button>
           )}
           <button
@@ -220,7 +220,7 @@ export function ContractRequirementsNote({
             title="Yashirish"
             aria-label="Eslatmani yashirish"
           >
-            <Icon icon="solar:close-circle-linear" className="h-3.5 w-3.5" />
+            <Icon icon="solar:close-circle-linear" className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -231,6 +231,7 @@ export function ContractRequirementsNote({
             <textarea
               value={editValue}
               onChange={(e) => setEditValue(e.target.value)}
+              aria-label="Shartnoma eslatmasi"
               className="requirements-textarea"
               rows={5}
               placeholder={'Shartnoma eslatmasi...\nMasalan:\n- Invoysga pechat shart\n- Yuk faqat dushanba kunlari'}

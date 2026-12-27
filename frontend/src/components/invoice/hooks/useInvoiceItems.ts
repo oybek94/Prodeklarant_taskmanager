@@ -1,7 +1,13 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { InvoiceItem, SpecRow } from '../types';
 import { createDefaultItem } from '../types';
 import { round2 } from '../invoiceUtils';
+import { showRowRemovedToast } from '../rowRemovedToast';
+
+/** Hali hech narsa yozilmagan qator: o'chirilganda yo'qoladigan narsa yo'q */
+const isBlankItem = (item: InvoiceItem): boolean =>
+  !item.name?.trim() && !item.tnvedCode && !item.packagesCount && !item.grossWeight && !item.netWeight && !item.unitPrice
+  && !Object.values(item.customFields ?? {}).some(Boolean);
 
 /** Qator faktura qiymati — matematik qoida bo'yicha 2 kasrgacha yaxlitlanadi */
 export function calculateTotalPrice(item: InvoiceItem): number {
@@ -403,8 +409,19 @@ export function useInvoiceItems({ selectedContractSpec, invoiceProductOptions, g
     ]);
   }, []);
 
+  // removeItem har harfda yangilanmasin: aks holda jadvalning hamma qatori qayta chiziladi
+  const latestItems = useRef(items);
+  useEffect(() => { latestItems.current = items; }, [items]);
+
   const removeItem = useCallback((index: number) => {
+    const removed = latestItems.current[index];
+    if (!removed || latestItems.current.length <= 1) return;
     setItems((prev) => prev.length > 1 ? prev.filter((_, i) => i !== index) : prev);
+    if (isBlankItem(removed)) return;
+    showRowRemovedToast(
+      removed.name?.trim() ? `«${removed.name.trim()}» qatori o'chirildi` : `${index + 1}-qator o'chirildi`,
+      () => setItems((prev) => [...prev.slice(0, index), removed, ...prev.slice(index)]),
+    );
   }, []);
 
   const handleCustomFieldChange = useCallback((index: number, key: string, value: string) => {

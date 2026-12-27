@@ -159,7 +159,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
     }
     
     try {
-      const toastId = toast.loading("Nusxa olinmoqda...");
+      const toastId = toast.loading("Rasmga olinmoqda...");
       // html2canvas-pro: Tailwind v4 oklch()/color-mix() ranglarini qo'llab-quvvatlaydi
       const { default: html2canvas } = await import('html2canvas-pro');
       
@@ -247,7 +247,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
           await navigator.clipboard.write([
             new ClipboardItem({ 'image/png': blob })
           ]);
-          toast.success("Skrinshot nusxalandi! CTRL+V orqali joylashingiz mumkin.", { id: toastId, duration: 4000 });
+          toast.success("Rasm nusxalandi. Kerakli joyga Ctrl+V bilan qo'ying.", { id: toastId, duration: 4000 });
         } catch (err) {
           console.error("Clipboard xatoligi:", err);
           toast.error("Nusxalashda xatolik. Brauzer ruxsat bermagan bo'lishi mumkin.", { id: toastId });
@@ -585,14 +585,25 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
               type="button"
               onClick={handleTakeScreenshot}
               className="px-3 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors text-sm flex items-center gap-1 font-medium no-screenshot"
-              title="Invoys ma'lumotlarini rasmga olib nusxalash"
+              title="Invoysni rasmga olib, xotiraga nusxalash (Ctrl+V bilan qo'yiladi)"
             >
               <Icon icon="solar:camera-bold-duotone" className="w-4 h-4" />
-              Nusxa olish
+              Rasmga olish
             </button>
             {canEditEffective && (
               <>
-                <details ref={columnsDropdownRef} open={columnsDropdownOpen} className="relative no-screenshot">
+                <details
+                  ref={columnsDropdownRef}
+                  open={columnsDropdownOpen}
+                  className="relative no-screenshot"
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Escape' || !columnsDropdownOpen) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.currentTarget.querySelector('summary')?.focus();
+                    setColumnsDropdownOpen(false);
+                  }}
+                >
                   <summary
                     className="list-none cursor-pointer px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50"
                     onClick={(e) => { e.preventDefault(); setColumnsDropdownOpen((prev) => !prev); }}

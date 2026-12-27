@@ -50,7 +50,7 @@ describe('qulflangan invoys (faqat ko‘rish)', () => {
     await render(table(false));
     expect(editable()).toEqual([]);
     const active = [...host.querySelectorAll('button')].filter((b) => !isOff(b)).map((b) => b.getAttribute('title') ?? b.textContent);
-    expect(active.filter((name) => name !== 'Bu maydon haqida')).toEqual(["Invoys ma'lumotlarini rasmga olib nusxalash"]);
+    expect(active.filter((name) => name !== 'Bu maydon haqida')).toEqual(["Invoysni rasmga olib, xotiraga nusxalash (Ctrl+V bilan qo'yiladi)"]);
     expect(host.textContent).toContain('Коробка');
   });
 

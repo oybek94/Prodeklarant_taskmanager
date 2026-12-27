@@ -24,17 +24,20 @@ export const InvoicesHeader: React.FC<InvoicesHeaderProps> = ({
       </div>
 
       <div className="flex flex-wrap gap-2.5">
-        {!isMobile && (
-          <button
-            type="button"
-            onClick={onReport}
-            disabled={reportLoading}
-            className="h-11 px-4 rounded-[10px] border border-[#D5D9E0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100 text-sm font-semibold flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-60"
-          >
-            <Icon icon="solar:download-minimalistic-bold-duotone" className="w-[18px] h-[18px]" />
-            {reportLoading ? 'Tayyorlanmoqda...' : 'Hisobot'}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onReport}
+          disabled={reportLoading}
+          aria-label={isMobile ? 'Hisobot' : undefined}
+          title="Ro'yxatni Excel qilib yuklab olish"
+          className={`h-11 ${isMobile ? 'w-11 justify-center' : 'px-4'} rounded-[10px] border border-[#D5D9E0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100 text-sm font-semibold flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-60`}
+        >
+          <Icon
+            icon={isMobile && reportLoading ? 'solar:refresh-bold-duotone' : 'solar:download-minimalistic-bold-duotone'}
+            className={`w-[18px] h-[18px] ${isMobile && reportLoading ? 'animate-spin' : ''}`}
+          />
+          {!isMobile && (reportLoading ? 'Tayyorlanmoqda...' : 'Hisobot')}
+        </button>
         {canEdit && (
           <button
             type="button"

@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
-import { motion } from 'framer-motion';
-import type { RegionCode, FssFilePrefix } from './types';
-import { ModalOverlay } from '../common/ModalOverlay';
+import { useEffect, useMemo, useRef } from 'react';
+import { Icon } from '@iconify/react';
+import type { RegionCode } from './types';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 
 interface FssRegionModalProps {
   regionCodes: RegionCode[];
@@ -16,7 +17,7 @@ interface FssRegionModalProps {
 }
 
 /**
- * FSS (Fitosanitar sertifikat) hudud kodi tanlash modali.
+ * Tuman tanlash oynasi (FSS — fitosanitar sertifikat kodi shu tumandan olinadi).
  */
 export function FssRegionModal({
   regionCodes,
@@ -40,82 +41,80 @@ export function FssRegionModal({
     );
   }, [regionCodes, regionSearch]);
 
+  const isCurrent = (region: RegionCode) =>
+    region.name === currentRegionName && (!currentRegionInternalCode || region.internalCode === currentRegionInternalCode);
+  const currentRef = useRef<HTMLButtonElement>(null);
+  // Ro'yxat uzun: hozirgi tuman ochilishi bilan ko'rinib tursin
+  useEffect(() => {
+    if (!regionCodesLoading) currentRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [regionCodesLoading]);
+
   return (
-    <ModalOverlay onClose={onClose} label="Hudud kodini tanlang">
-      <motion.div className="bg-white rounded-lg shadow-xl p-6 max-w-xl w-full mx-4 max-h-[85vh] overflow-y-auto" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-gray-800">Hudud kodini tanlang</h2>
-          <button aria-label="Yopish"
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 text-2xl"
-          >
-            ×
-          </button>
+    <Modal
+      title="Tumanni tanlang"
+      size="md"
+      onClose={onClose}
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onReload}>Qayta yuklash</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Bekor qilish</Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <div>
+          <label htmlFor="fss-region-modal-1" className="mb-1 block text-sm font-medium text-gray-700">
+            Qidirish
+          </label>
+          <input id="fss-region-modal-1"
+            type="text"
+            autoFocus
+            value={regionSearch}
+            onChange={(e) => setRegionSearch(e.target.value)}
+            placeholder="Tuman nomi yoki kodi"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          />
         </div>
 
-        <div className="space-y-4">
-          <div>
-            <label htmlFor="fss-region-modal-1" className="block text-sm font-medium text-gray-700 mb-1">
-              Qidirish
-            </label>
-            <input id="fss-region-modal-1"
-              type="text"
-              value={regionSearch}
-              onChange={(e) => setRegionSearch(e.target.value)}
-              placeholder="Hudud nomi yoki kod bo'yicha qidiring"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-            />
-          </div>
+        <div className="text-sm text-gray-600">
+          Tanlangan: {currentRegionName || '—'}
+          {currentRegionInternalCode ? ` (${currentRegionInternalCode})` : ''}
+        </div>
 
-          <div className="text-sm text-gray-600">
-            Tanlangan: {currentRegionName || '—'}
-            {currentRegionInternalCode ? ` (${currentRegionInternalCode})` : ''}
-          </div>
-
-          <div className="border border-gray-200 rounded-lg max-h-[45vh] overflow-y-auto">
-            {regionCodesLoading ? (
-              <div className="p-4 text-sm text-gray-500">Yuklanmoqda...</div>
-            ) : filteredRegionCodes.length === 0 ? (
-              <div className="p-4 text-sm text-gray-500">Natija topilmadi</div>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {filteredRegionCodes.map((region) => (
+        <div className="max-h-[45vh] overflow-y-auto rounded-lg border border-gray-200">
+          {regionCodesLoading ? (
+            <div className="p-4 text-sm text-gray-500">Yuklanmoqda...</div>
+          ) : filteredRegionCodes.length === 0 ? (
+            <div className="p-4 text-sm text-gray-500">Natija topilmadi</div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {filteredRegionCodes.map((region) => {
+                const current = isCurrent(region);
+                return (
                   <button
                     key={region.id}
+                    ref={current ? currentRef : undefined}
                     type="button"
                     onClick={() => onSelect(region)}
-                    className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors"
+                    aria-current={current || undefined}
+                    className={`flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors ${
+                      current ? 'bg-indigo-50 dark:bg-indigo-500/15' : 'hover:bg-gray-50'
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="text-sm font-medium text-gray-800">{region.name}</div>
-                      <div className="text-xs text-gray-500 whitespace-nowrap">
-                        {region.internalCode} / {region.externalCode}
-                      </div>
-                    </div>
+                    <span className={`flex items-center gap-1.5 text-sm text-gray-800 ${current ? 'font-semibold' : 'font-medium'}`}>
+                      {current && <Icon icon="solar:check-circle-bold-duotone" className="h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" />}
+                      {region.name}
+                    </span>
+                    <span className="whitespace-nowrap text-xs text-gray-600">
+                      {region.internalCode} / {region.externalCode}
+                    </span>
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onReload}
-              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm"
-            >
-              Qayta yuklash
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm"
-            >
-              Bekor qilish
-            </button>
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-      </motion.div>
-    </ModalOverlay>
+      </div>
+    </Modal>
   );
 }

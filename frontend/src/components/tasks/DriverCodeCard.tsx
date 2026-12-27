@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
+import { confirmAction } from '../../lib/confirmAction';
 import { CopyIconButton } from '../CopyIconButton';
 
 interface DriverCodeStatus {
@@ -63,6 +64,13 @@ export default function DriverCodeCard({ taskId, className = '' }: { taskId: num
   };
 
   const revoke = async () => {
+    if (!(await confirmAction({
+      title: "Haydovchi kodi o'chirilsinmi?",
+      message: status?.driverBound
+        ? "Haydovchi botdan uziladi: joylashuvi kuzatilmaydi, hujjatlarni ham ko'rmaydi. Qayta ulash uchun yangi kod berish kerak."
+        : "Kod haydovchiga berilgan bo'lsa, endi ishlamaydi. Unga yangi kod berish kerak bo'ladi.",
+      confirmLabel: "O'chirish",
+    }))) return;
     setBusy(true);
     try {
       await apiClient.delete(`/tasks/${taskId}/driver-code`);

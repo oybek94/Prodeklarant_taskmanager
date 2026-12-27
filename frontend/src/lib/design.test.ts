@@ -68,6 +68,29 @@ it("asosiy tugma hamma bo'limda bitta rangda (indigo-600 = #004E98)", () => {
   expect(Object.entries(code).filter(([file, text]) => !allowed.includes(file) && other.test(text)).map(([file]) => file)).toEqual([]);
 });
 
+it("invoys va jarayon oynalari bitta ramkada (Modal), yopish belgisi hamma joyda bir xil", () => {
+  const windows = Object.entries(sources).filter(([file]) => /\/components\/(invoice|invoices|tasks)\//.test(file));
+  // Bular ramkali oyna emas: qisqa savol, yuklanish va Jarayonlar kartochkasi
+  const own = ['TareWarningModal', 'LeaveInvoiceGuard', 'TaskProcessModal', 'TaskDetailPanel'];
+  expect(windows.filter(([file, code]) => code.includes('<ModalOverlay') && !own.some((name) => file.includes(name))).map(([file]) => file)).toEqual([]);
+  expect(windows.filter(([, code]) => /^\s*[×✕]\s*$|>[×✕]</m.test(code)).map(([file]) => file)).toEqual([]);
+});
+
+it("eslatma paneli o'qiladi va ochiq oynalarning ustiga chiqmaydi", () => {
+  const invoiceCss = readFileSync(resolve(process.cwd(), 'src/components/invoice/invoice.css'), 'utf8');
+  const panel = invoiceCss.slice(invoiceCss.indexOf('.contract-requirements-note {'), invoiceCss.indexOf('/* ── Dark mode'));
+  const rule = (selector: string) => new RegExp(`\\.${selector} \\{([^}]*)\\}`).exec(panel)![1];
+  expect(Number(/z-index: (\d+)/.exec(rule('contract-requirements-note'))![1])).toBeLessThan(50);
+  expect([...panel.matchAll(/font-size: ([\d.]+)px/g)].map((m) => Number(m[1])).filter((size) => size < 11)).toEqual([]);
+  const color = (selector: string) => /(?:^|[^-])color: (#[0-9a-f]{6})/i.exec(rule(selector))![1];
+  for (const selector of ['requirements-action-btn', 'requirements-section-label', 'requirements-hint', 'requirements-line', 'requirements-title', 'requirements-btn-ghost']) {
+    expect(contrast(color(selector), '#fdedb8'), selector).toBeGreaterThanOrEqual(4.5);
+    expect(rule(selector), selector).not.toContain('opacity');
+  }
+  const primary = invoiceCss.slice(invoiceCss.indexOf('.requirements-btn-primary {'));
+  expect(contrast(/background: (#[0-9a-f]{6})/i.exec(primary)![1], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+});
+
 it('dasturda 11px dan mayda matn yo‘q', () => {
   const small = Object.entries(sources).filter(([file, text]) => !file.includes('/portal/') && /text-\[(?:\d|10)(?:\.\d+)?px\]/.test(text)).map(([file]) => file);
   expect(small).toEqual([]);

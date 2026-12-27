@@ -15,6 +15,7 @@ vi.mock('../../utils/sound', () => ({ playNotificationSound: vi.fn() }));
 
 const stage = (patch: Partial<TaskStage> = {}): TaskStage => ({ id: 4, name: 'ST', status: 'TAYYOR', assignedTo: { id: 3, name: 'Vali' }, ...patch });
 let click: (stage: TaskStage) => Promise<void>;
+let bxm: { shown: boolean; uzs: number | null };
 let root: Root;
 let asked: ConfirmRequest[];
 let answer: boolean;
@@ -26,6 +27,7 @@ const Harness = ({ user, report }: { user: { id: number; role: string }; report:
     setSelectedTask: () => {}, loadTaskDetail: async () => {}, loadTaskDocuments: async () => {},
   });
   useEffect(() => report(handleStageClick), [handleStageClick, report]);
+  useEffect(() => { bxm = { shown: modals.showBXMModal, uzs: modals.currentBxmUzs }; });
   return null;
 };
 const render = async (user: { id: number; role: string }) => {
@@ -95,5 +97,22 @@ describe('tayyor bosqichni qaytarish', () => {
     await act(async () => click(stage({ status: 'BOSHLANMAGAN', assignedTo: undefined })));
     expect(asked).toHaveLength(0);
     expect(vi.mocked(apiClient.patch).mock.calls).toEqual([['/tasks/7/stages/4', { status: 'TAYYOR' }]]);
+  });
+});
+
+describe('Deklaratsiya bosqichi va BXM', () => {
+  const declaration = stage({ name: 'Deklaratsiya', status: 'BOSHLANMAGAN', assignedTo: undefined });
+  it("joriy BXM oynada ko'rinadi", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { amountUzs: '440000' } });
+    await render({ id: 5, role: 'DEKLARANT' });
+    await act(async () => click(declaration));
+    expect(bxm).toEqual({ shown: true, uzs: 440000 });
+  });
+
+  it("yuklanmasa oyna ochiladi, lekin eski summa o'rniga bo'sh", async () => {
+    vi.mocked(apiClient.get).mockRejectedValue(new Error('tarmoq'));
+    await render({ id: 5, role: 'DEKLARANT' });
+    await act(async () => click(declaration));
+    expect(bxm).toEqual({ shown: true, uzs: null });
   });
 });

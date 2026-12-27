@@ -55,7 +55,6 @@ interface TaskDetailPanelProps {
   onLoadAiChecks: (taskId: number) => void;
   onDropFiles: (files: File[]) => Promise<void>;
   formatInvoiceExtractedText: (text: string, documentType?: string) => string;
-  formatBxmAmountInSum: (multiplier: number) => string;
 }
 
 // Ko'rsatish uchun kengaytmani olib tashlash ("Инвойс.PDF" → "Инвойс")
@@ -133,7 +132,6 @@ const TaskDetailPanel: React.FC<TaskDetailPanelProps> = ({
   onLoadAiChecks: loadAiChecks,
   onDropFiles,
   formatInvoiceExtractedText,
-  formatBxmAmountInSum,
 }) => {
   const { downloadBlob } = useFileHelpers();
 

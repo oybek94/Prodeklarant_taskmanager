@@ -1,8 +1,12 @@
 import React from 'react';
+import { Icon } from '@iconify/react';
 import { formatNumber, formatNumberFixed, formatUnitPrice, formatPriceInputValue } from './invoiceUtils';
 import { getItemErrors, type ItemErrors } from './invoiceErrors';
 
 const UNIT_OPTIONS = ['кг', 'шт.', 'л', 'пог.м', 'м2', 'м3', 'компл', 'пар', 'кор.', 'упак.'];
+
+/** Narx: butun qism va vergul yoki nuqtadan keyingi kasr */
+const PRICE_INPUT = /^\d*[.,]?\d*$/;
 
 interface InvoiceItemRowProps {
   item: any;
@@ -113,6 +117,7 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
   }
 
   const errors: ItemErrors = showItemErrors && !locked ? getItemErrors(item) : {};
+  const removeLabel = `${index + 1}-qatorni o'chirish`;
   const errorId = (key: string) => `invoice-item-${index}-${key}-error`;
   const border = (key: keyof ItemErrors, normal = 'border-gray-300') => (errors[key] ? 'border-red-500 bg-red-50' : normal);
   /** Katak nomi ("Нетто, 2-qator") va xato bo'lsa sababi — ekran o'quvchi uchun */
@@ -196,7 +201,7 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
         );
       case 'unitPrice':
         return (
-        <input type="number" onWheel={(e) => (e.target as HTMLInputElement).blur()} value={('_unitPriceStr' in item && (item as any)._unitPriceStr !== undefined) ? (item as any)._unitPriceStr : formatPriceInputValue(item.unitPrice)} onChange={(e) => { const raw = e.target.value; handleItemChange(index, '_unitPriceStr' as any, raw); const num = parseFloat(String(raw).replace(',', '.')); handleItemChange(index, 'unitPrice', Number.isFinite(num) ? num : 0); }} onBlur={() => handleItemChange(index, '_unitPriceStr' as any, undefined)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('unitPrice')}`} {...a11y('unitPrice')} min="0" step="any" required placeholder="" data-nav-row={index} data-nav-col={colIndexMap.unitPrice} onKeyDown={handleCellKeyDown} />
+        <input type="text" inputMode="decimal" value={('_unitPriceStr' in item && (item as any)._unitPriceStr !== undefined) ? (item as any)._unitPriceStr : formatPriceInputValue(item.unitPrice)} onChange={(e) => { const raw = e.target.value.replace(/\s/g, ""); if (!PRICE_INPUT.test(raw)) return; handleItemChange(index, '_unitPriceStr' as any, raw); const num = parseFloat(String(raw).replace(',', '.')); handleItemChange(index, 'unitPrice', Number.isFinite(num) ? num : 0); }} onBlur={() => handleItemChange(index, '_unitPriceStr' as any, undefined)} className={`w-full px-2 py-1 border rounded text-xs text-right ${border('unitPrice')}`} {...a11y('unitPrice')} required placeholder="" data-nav-row={index} data-nav-col={colIndexMap.unitPrice} onKeyDown={handleCellKeyDown} />
         );
       case 'total':
         return (
@@ -230,7 +235,9 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm font-semibold text-gray-700">№ {index + 1}</span>
           {showRemoveButton && (
-            <button type="button" onClick={() => removeItem(index)} aria-label="Qatorni o'chirish" className="flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50">✕</button>
+            <button type="button" onClick={() => removeItem(index)} aria-label={removeLabel} className="flex h-11 w-11 items-center justify-center rounded-lg text-red-600 hover:bg-red-50">
+              <Icon icon="solar:trash-bin-trash-bold-duotone" className="h-5 w-5" aria-hidden="true" />
+            </button>
           )}
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">
@@ -257,7 +264,9 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
           return (
             <td key={key} className="px-2 py-2 text-center no-screenshot">
               {showRemoveButton && (
-                <button aria-label="Qatorni o'chirish" type="button" onClick={() => removeItem(index)} className="text-red-600 hover:text-red-800 text-sm">✕</button>
+                <button aria-label={removeLabel} title="Qatorni o'chirish" type="button" onClick={() => removeItem(index)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50 hover:text-red-800">
+                  <Icon icon="solar:trash-bin-trash-bold-duotone" className="h-4 w-4" aria-hidden="true" />
+                </button>
               )}
             </td>
           );

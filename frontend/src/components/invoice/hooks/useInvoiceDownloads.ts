@@ -83,7 +83,7 @@ export function useInvoiceDownloads({
       return data;
     } catch (error) {
       console.error('Error loading region codes:', error);
-      toast.error('Hudud kodlarini yuklashda xatolik yuz berdi');
+      toast.error('Tumanlar ro\'yxati yuklanmadi');
       return [];
     } finally {
       setRegionCodesLoading(false);

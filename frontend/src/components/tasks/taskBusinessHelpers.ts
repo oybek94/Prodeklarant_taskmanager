@@ -250,22 +250,6 @@ export const getBranchPaymentsDisplay = (
   return base + extra;
 };
 
-/** BXM summasi formatlash */
-export const formatBxmAmount = (
-  multiplier: number,
-  currentBxmUsd: number,
-  currentBxmUzs: number,
-  client: TaskDetail['client'] | undefined,
-) => {
-  const currency = getClientCurrency(client);
-  const baseAmount = currency === 'USD' ? currentBxmUsd : currentBxmUzs;
-  return formatMoney(baseAmount * multiplier, currency);
-};
-
-/** BXM summasi so'mda formatlash */
-export const formatBxmAmountInSum = (multiplier: number, currentBxmUzs: number) =>
-  formatMoney(currentBxmUzs * multiplier, 'UZS');
-
 // ==================================================================
 // Excel Export
 // ==================================================================

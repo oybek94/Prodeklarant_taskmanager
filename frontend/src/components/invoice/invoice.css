@@ -129,8 +129,9 @@ form.invoice-form,
    ============================================================ */
 .contract-requirements-note {
   position: fixed;
-  z-index: 1000;
-  width: 272px;
+  /* Ochiq oynalardan (z-50+) pastda */
+  z-index: 45;
+  width: 288px;
   background: #fffdf6;
   border: 1px solid rgba(217, 119, 6, 0.22);
   border-radius: 12px;
@@ -138,7 +139,7 @@ form.invoice-form,
     0 1px 2px rgba(120, 53, 15, 0.06),
     0 8px 24px -6px rgba(120, 53, 15, 0.18),
     0 24px 48px -24px rgba(120, 53, 15, 0.28);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   color: #422006;
   overflow: hidden;
@@ -202,7 +203,7 @@ form.invoice-form,
   flex: 1;
   min-width: 0;
   font-weight: 700;
-  font-size: 10.5px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #92400e;
@@ -220,17 +221,17 @@ form.invoice-form,
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 3px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: none;
   border-radius: 5px;
   background: transparent;
-  color: #a16207;
-  opacity: 0.65;
+  color: #92400e;
   cursor: pointer;
-  transition: opacity 0.15s, background 0.15s;
+  transition: background 0.15s;
 }
 .requirements-action-btn:hover {
-  opacity: 1;
   background: rgba(217, 119, 6, 0.14);
 }
 
@@ -256,22 +257,22 @@ form.invoice-form,
   justify-content: space-between;
   gap: 6px;
   margin-bottom: 4px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: rgba(146, 64, 14, 0.6);
+  color: #92400e;
 }
 
 .requirements-badge {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   background: rgba(253, 230, 138, 0.55);
   color: #78350f;
   padding: 1px 5px;
   border-radius: 4px;
   border: 1px solid rgba(217, 119, 6, 0.18);
-  max-width: 110px;
+  max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -289,7 +290,7 @@ form.invoice-form,
 }
 
 .requirements-line {
-  font-size: 11.5px;
+  font-size: 13px;
   color: #451a03;
   word-break: break-word;
 }
@@ -302,11 +303,11 @@ form.invoice-form,
 
 /* Chiziqcha o'rniga kichik doira — ro'yxat tozaroq ko'rinadi.
    margin-top: birinchi satr o'rtasiga tushirish uchun
-   (11.5px * 1.5 = ~17px satr, 4px doira => (17 - 4) / 2). */
+   (13px * 1.5 = ~19.5px satr, 4px doira => (19.5 - 4) / 2). */
 .requirements-bullet {
   width: 4px;
   height: 4px;
-  margin-top: 6.5px;
+  margin-top: 7.5px;
   flex-shrink: 0;
   border-radius: 50%;
   background: #d97706;
@@ -322,7 +323,7 @@ form.invoice-form,
 .requirements-textarea {
   width: 100%;
   padding: 7px 8px;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: #451a03;
   background: #fffef9;
@@ -333,7 +334,7 @@ form.invoice-form,
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .requirements-textarea::placeholder {
-  color: rgba(146, 64, 14, 0.38);
+  color: rgba(146, 64, 14, 0.75);
 }
 .requirements-textarea:focus {
   border-color: #d97706;
@@ -341,9 +342,9 @@ form.invoice-form,
 }
 
 .requirements-hint {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
-  color: rgba(146, 64, 14, 0.65);
+  color: #92400e;
 }
 
 .requirements-edit-actions {
@@ -354,8 +355,9 @@ form.invoice-form,
 
 .requirements-btn-ghost,
 .requirements-btn-primary {
-  padding: 4px 10px;
-  font-size: 11px;
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 12px;
   font-weight: 600;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -371,10 +373,10 @@ form.invoice-form,
 }
 .requirements-btn-primary {
   color: #fff;
-  background: #d97706;
+  background: #b45309;
 }
 .requirements-btn-primary:hover:not(:disabled) {
-  background: #b45309;
+  background: #92400e;
 }
 .requirements-btn-ghost:disabled,
 .requirements-btn-primary:disabled {
@@ -425,7 +427,7 @@ form.invoice-form,
 .dark .requirements-title { color: #fcd34d; }
 .dark .requirements-action-btn { color: #fbbf24; }
 .dark .requirements-action-btn:hover { background: rgba(245, 158, 11, 0.18); }
-.dark .requirements-section-label { color: rgba(252, 211, 77, 0.6); }
+.dark .requirements-section-label { color: rgba(252, 211, 77, 0.8); }
 .dark .requirements-badge {
   background: rgba(245, 158, 11, 0.14);
   border-color: rgba(245, 158, 11, 0.24);
@@ -439,12 +441,12 @@ form.invoice-form,
   border-color: rgba(245, 158, 11, 0.26);
   color: #f4e7cd;
 }
-.dark .requirements-textarea::placeholder { color: rgba(252, 211, 77, 0.35); }
+.dark .requirements-textarea::placeholder { color: rgba(252, 211, 77, 0.65); }
 .dark .requirements-textarea:focus {
   border-color: #f59e0b;
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
 }
-.dark .requirements-hint { color: rgba(252, 211, 77, 0.55); }
+.dark .requirements-hint { color: rgba(252, 211, 77, 0.8); }
 .dark .requirements-btn-ghost { color: #fcd34d; }
 .dark .requirements-btn-ghost:hover:not(:disabled) { background: rgba(245, 158, 11, 0.16); }
 .dark .requirements-btn-primary { background: #b45309; }

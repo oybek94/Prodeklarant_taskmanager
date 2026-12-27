@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { twMerge } from 'tailwind-merge';
 import { confirmAction } from '../../lib/confirmAction';
+import { ModalCloseContext } from './modalClose';
 import { useDialog } from './useDialog';
 
 interface ModalOverlayProps {
@@ -38,7 +39,8 @@ export function ModalOverlay({
     }))) return;
     onClose();
   };
-  useDialog(ref, { onClose: () => { void requestClose(); }, dismissible, opener });
+  const close = () => { void requestClose(); };
+  useDialog(ref, { onClose: close, dismissible, opener });
 
   return (
     <motion.div
@@ -57,10 +59,10 @@ export function ModalOverlay({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
       // mousedown: matnni belgilab sichqonchani oyna tashqarisida qo'yib yuborish oynani yopmasin
-      onMouseDown={(e) => { if (closeOnBackdrop && dismissible && e.target === e.currentTarget) void requestClose(); }}
+      onMouseDown={(e) => { if (closeOnBackdrop && dismissible && e.target === e.currentTarget) close(); }}
       onInput={() => { touched.current = true; }}
     >
-      {children}
+      <ModalCloseContext value={close}>{children}</ModalCloseContext>
     </motion.div>
   );
 }

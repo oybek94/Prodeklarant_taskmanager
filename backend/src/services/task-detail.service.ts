@@ -41,7 +41,7 @@ export function getTaskLight(id: number) {
         },
       },
       stages: { select: { name: true, status: true }, orderBy: { stageOrder: 'asc' } },
-      errors: { select: { id: true } },
+      errors: { select: { id: true, createdAt: true } },
     },
   });
 }

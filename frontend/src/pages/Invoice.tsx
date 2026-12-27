@@ -26,6 +26,7 @@ import { useInvoiceStages } from '../components/invoice/hooks/useInvoiceStages';
 import { useInvoiceModalsState } from '../components/invoice/hooks/useInvoiceModalsState';
 import { useInvoiceCalculations } from '../components/invoice/hooks/useInvoiceCalculations';
 import { InvoiceChangeLog } from '../components/invoice/InvoiceChangeLog';
+import { changesAfterError } from '../components/invoice/changeLogVisibility';
 import { InvoiceWeightSummary } from '../components/invoice/InvoiceWeightSummary';
 import { TareWarningModal } from '../components/invoice/TareWarningModal';
 import { InvoiceSignatures, SpecSignatures } from '../components/invoice/InvoiceSignatures';
@@ -844,8 +845,13 @@ const Invoice = () => {
             ))}
           </datalist>
 
-          {user?.role === 'ADMIN' && invoice?.additionalInfo && typeof invoice.additionalInfo === 'object' && Array.isArray((invoice.additionalInfo as any).changeLog) && (invoice.additionalInfo as any).changeLog.length > 0 && (
-            <InvoiceChangeLog changeLog={(invoice.additionalInfo as any).changeLog} />
+          {user?.role === 'ADMIN' && (
+            <InvoiceChangeLog
+              changeLog={changesAfterError(
+                (invoice?.additionalInfo as { changeLog?: unknown } | null | undefined)?.changeLog,
+                (task as { errors?: { createdAt?: string }[] } | null)?.errors,
+              )}
+            />
           )}
 
           <div

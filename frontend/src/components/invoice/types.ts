@@ -167,6 +167,8 @@ export type ChangeLogEntry = {
   oldValue: string;
   newValue: string;
   changedAt?: string;
+  /** Tahrir boshlangan vaqt, ISO (2026-12-26 dan) */
+  at?: string;
   /** Kim o'zgartirgan (2026-12-26 dan; server yozadi) */
   by?: string;
 };

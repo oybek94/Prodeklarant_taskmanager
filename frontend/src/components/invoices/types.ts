@@ -64,12 +64,6 @@ export interface Branch {
   regionText?: string | null;
 }
 
-export interface Worker {
-  id: number;
-  name: string;
-  role?: string;
-}
-
 export interface InvoicesFilters {
   branchId: string;
   clientId: string;

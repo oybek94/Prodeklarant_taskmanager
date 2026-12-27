@@ -1,13 +1,12 @@
 import { useState, useCallback, useRef } from 'react';
 import apiClient from '../lib/api';
-import type { Invoice, Client, Branch, Worker, Contract, InvoicesFilters, InvoiceStatusTab, InvoiceStats } from '../components/invoices/types';
+import type { Invoice, Client, Branch, Contract, InvoicesFilters, InvoiceStatusTab, InvoiceStats } from '../components/invoices/types';
 
-export const useInvoiceData = (userRole: string | undefined) => {
+export const useInvoiceData = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [clients, setClients] = useState<Client[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [workers, setWorkers] = useState<Worker[]>([]);
   
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loadingContracts, setLoadingContracts] = useState(false);
@@ -89,21 +88,6 @@ export const useInvoiceData = (userRole: string | undefined) => {
     }
   }, []);
 
-  const loadWorkers = useCallback(async () => {
-    try {
-      if (userRole === 'ADMIN') {
-        const response = await apiClient.get('/users');
-        setWorkers(Array.isArray(response.data) ? response.data : []);
-      } else {
-        const response = await apiClient.get('/workers');
-        setWorkers(Array.isArray(response.data) ? response.data : []);
-      }
-    } catch (error) {
-      console.error('Error loading workers:', error);
-      setWorkers([]);
-    }
-  }, [userRole]);
-
   const loadContracts = useCallback(async (clientId: number) => {
     try {
       setLoadingContracts(true);
@@ -128,7 +112,6 @@ export const useInvoiceData = (userRole: string | undefined) => {
     loading,
     clients,
     branches,
-    workers,
     contracts,
     setContracts,
     loadingContracts,
@@ -138,7 +121,6 @@ export const useInvoiceData = (userRole: string | undefined) => {
     loadInvoices,
     loadClients,
     loadBranches,
-    loadWorkers,
     loadContracts,
   };
 };

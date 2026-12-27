@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import { act, createElement as h, createRef } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { InvoiceHeader } from './InvoiceHeader';
+import { InvoiceItemsTable } from './InvoiceItemsTable';
+import { InvoiceLockedNotice } from './InvoiceLockedNotice';
+import { InvoiceNotes } from './InvoiceNotes';
+import { DEFAULT_COLUMN_LABELS, DEFAULT_COLUMN_ORDER, DEFAULT_INVOICE_FORM_STATE, DEFAULT_VISIBLE_COLUMNS, type InvoiceItem } from './types';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+let host: HTMLDivElement;
+beforeEach(() => { host = document.body.appendChild(document.createElement('div')); root = createRoot(host); });
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+
+const render = (node: React.ReactNode) => act(async () => root.render(node));
+const isOff = (el: Element) => (el as HTMLInputElement).disabled || el.closest('fieldset[disabled]') !== null;
+const editable = () => [...host.querySelectorAll('input, select, textarea')].filter((el) => !isOff(el));
+const noop = () => {};
+
+const header = (canEdit: boolean) => h(InvoiceHeader, {
+  viewTab: 'invoice', isPdfMode: false, form: { ...DEFAULT_INVOICE_FORM_STATE, date: '2026-12-01' }, setForm: noop, invoice: null, invoiceNumberWarning: null,
+  selectedContractId: '', selectedContract: undefined, contracts: [], contractIdFromQuery: null, handleContractSelect: noop, canEditEffective: canEdit,
+});
+const items: InvoiceItem[] = ['Uzum', 'Olma'].map((name) => ({ name, unit: 'кг', quantity: 1, unitPrice: 1, totalPrice: 1 }) as InvoiceItem);
+const table = (canEdit: boolean) => h(InvoiceItemsTable, {
+  viewTab: 'invoice', isPdfMode: false, canEditEffective: canEdit, items, effectiveColumns: DEFAULT_VISIBLE_COLUMNS, visibleColumns: DEFAULT_VISIBLE_COLUMNS,
+  columnLabels: DEFAULT_COLUMN_LABELS, columnOrder: DEFAULT_COLUMN_ORDER, customColumns: [], moveColumn: noop, onAddCustomColumn: noop, onRemoveCustomColumn: noop,
+  totalColumnLabel: 'Jami', leadingColumnsCount: 1, invoiceCurrency: 'USD', columnsDropdownRef: createRef<HTMLDetailsElement>(), columnsDropdownOpen: false,
+  setColumnsDropdownOpen: noop, setVisibleColumnsAndPersist: noop, setColumnLabels: noop, addItem: noop, removeItem: noop, handleItemChange: noop,
+  handleCustomFieldChange: noop, handleNameChange: noop, handleNameEnChange: noop, handleGrossWeightChange: noop, handleNetWeightChange: noop,
+  applyGrossWeightFormula: noop, applyNetWeightFormula: noop, getGrossWeightDisplayValue: () => '', getNetWeightDisplayValue: () => '', handlePackagesCountChange: noop,
+  applyPackagesCountFormula: noop, getPackagesCountDisplayValue: () => '', packagingTypes: [], applyMassNetWeightFormula: noop,
+  form: { ...DEFAULT_INVOICE_FORM_STATE, additionalInfo: { tareRules: [{ packageType: 'Коробка', tareWeight: 1 }] } }, setForm: noop,
+});
+
+describe('qulflangan invoys (faqat ko‘rish)', () => {
+  it('raqam, sana va shartnoma maydonlari haqiqatan yopiq (Tab bilan ham)', async () => {
+    await render(header(true));
+    expect(editable().length).toBeGreaterThan(2);
+    await render(header(false));
+    expect(editable()).toEqual([]);
+  });
+
+  it("jadval kataklari yopiq, qatorni va tara qoidasini o'chirib bo'lmaydi", async () => {
+    await render(table(true));
+    expect(editable().length).toBeGreaterThan(5);
+    await render(table(false));
+    expect(editable()).toEqual([]);
+    const active = [...host.querySelectorAll('button')].filter((b) => !isOff(b)).map((b) => b.getAttribute('title') ?? b.textContent);
+    expect(active.filter((name) => name !== 'Bu maydon haqida')).toEqual(["Invoys ma'lumotlarini rasmga olib nusxalash"]);
+    expect(host.textContent).toContain('Коробка');
+  });
+
+  it('eslatma maydoni yopiq', async () => {
+    const notes = (canEdit: boolean) => h(InvoiceNotes, { viewTab: 'invoice', isPdfMode: false, notes: 'x', setNotes: noop, canEditEffective: canEdit });
+    await render(notes(true));
+    expect(editable()).toHaveLength(1);
+    await render(notes(false));
+    expect(editable()).toEqual([]);
+  });
+
+  it('nega yopiqligi va nima qilish kerakligi yozilgan', async () => {
+    const onReportError = vi.fn();
+    await render(h(InvoiceLockedNotice, { onReportError }));
+    expect(host.textContent).toContain('Sertifikat');
+    await act(async () => host.querySelector('button')!.click());
+    expect(onReportError).toHaveBeenCalledTimes(1);
+    await render(h(InvoiceLockedNotice, {}));
+    expect(host.querySelector('button')).toBeNull();
+    expect(host.textContent).toContain("faqat ko'rish");
+  });
+});

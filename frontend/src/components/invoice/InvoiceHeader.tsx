@@ -18,6 +18,7 @@ interface InvoiceHeaderProps {
   contractIdFromQuery: string | null | undefined;
   handleContractSelect: (contractId: string) => void;
   showItemErrors?: boolean;
+  canEditEffective: boolean;
 }
 
 export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
@@ -33,6 +34,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
   contractIdFromQuery,
   handleContractSelect,
   showItemErrors,
+  canEditEffective,
 }) => {
   const dateWarning = getInvoiceDateError(form.date, invoice?.date);
   return (
@@ -106,6 +108,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                     onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })}
                     className={`w-24 md:w-28 px-2 py-1 border rounded text-base md:text-lg font-semibold ${invoiceNumberWarning || (showItemErrors && !String(form.invoiceNumber !== undefined ? form.invoiceNumber : (invoice?.invoiceNumber || '')).trim()) ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
                     placeholder="Avtomatik"
+                    disabled={!canEditEffective}
                   />
                   {invoiceNumberWarning && (
                     <span className="text-xs text-red-500 mt-0.5">{invoiceNumberWarning}</span>
@@ -119,6 +122,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                     onChange={(value: any) => setForm({ ...form, date: value })}
                     className={`w-28 md:w-36 px-2 py-1 border rounded text-base md:text-lg font-semibold ${dateWarning ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
                     required
+                    disabled={!canEditEffective}
                   />
                   {dateWarning && (
                     <span className="text-xs text-red-500 mt-0.5">Sana noto'g'ri</span>
@@ -145,6 +149,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                 <select
                   value={selectedContractId}
                   onChange={(e) => handleContractSelect(e.target.value)}
+                  disabled={!canEditEffective}
                   className="flex-1 min-w-0 px-2 py-1 border border-gray-300 rounded text-base md:text-lg font-semibold"
                 >
                   <option value="">Shartnoma tanlang...</option>

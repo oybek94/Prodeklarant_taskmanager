@@ -110,17 +110,19 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
   return (
     <AnimatePresence>
       {show && selectedTask && (
-    <ModalOverlay onClose={onClose} label="Xatolar" className="z-[110]">
+    <ModalOverlay onClose={onClose} label="Xatolar" guardInput className="z-[110]">
       <motion.div
-        className="bg-white rounded-lg shadow-2xl p-6 max-w-2xl w-full mx-4"
+        className="flex max-h-[90vh] w-full max-w-2xl mx-4 flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
         initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
           <h2 className="text-xl font-semibold text-gray-800">Xatolar</h2>
           <button aria-label="Yopish" onClick={() => { setEditingErrorId(null); onClose(); }} className="text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
         </div>
 
+        {/* Faqat shu qism aylanadi: xatolar ko'paysa ham pastdagi tugmalar ekranda qoladi */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         {/* Mavjud xatolar ro'yxati */}
         {selectedTask.errors && selectedTask.errors.length > 0 ? (
           <div className="mb-4 space-y-2">
@@ -211,7 +213,7 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
         )}
 
         {/* Yangi xato qo'shish formi */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form id="error-modal-form" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="error-modal-1" className="block text-sm font-medium text-gray-700 mb-1">Vazifa nomi</label>
             <input id="error-modal-1" type="text" value={selectedTask.title} disabled className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600" />
@@ -251,24 +253,17 @@ const ErrorModal: React.FC<ErrorModalProps> = ({
             <DateInput id="error-modal-6" required value={errorForm.date} onChange={(value) => setErrorForm({ ...errorForm, date: value })}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500" />
           </div>
-          <div className="flex gap-3 pt-4">
-            <Button
-              type="button"
-              onClick={() => onClose()}
-              variant="secondary"
-              className="flex-1"
-            >
-              Bekor qilish
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              className="flex-1"
-            >
-              Saqlash
-            </Button>
-          </div>
         </form>
+        </div>
+
+        <div className="flex shrink-0 gap-3 border-t border-gray-200 px-6 py-4">
+          <Button type="button" onClick={() => onClose()} variant="secondary" className="flex-1">
+            Bekor qilish
+          </Button>
+          <Button type="submit" form="error-modal-form" variant="primary" className="flex-1">
+            Saqlash
+          </Button>
+        </div>
       </motion.div>
     </ModalOverlay>
       )}

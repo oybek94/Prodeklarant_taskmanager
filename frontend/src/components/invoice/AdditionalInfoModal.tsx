@@ -1,11 +1,13 @@
-import { useMemo, useState, useId } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import InvoiceFieldHint from './InvoiceFieldHint';
 import { VehicleNumberInput } from './VehicleNumberInput';
 import type { InvoiceFieldHintKey } from '../../constants/invoiceFieldHints';
 import { motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
+import { twMerge } from 'tailwind-merge';
 import type { Contract, CustomField, ViewTab, InvoiceFormData } from './types';
 import { ModalOverlay } from '../common/ModalOverlay';
+import { customsAddressForTerm } from './customsAddress';
 
 interface AdditionalInfoModalProps {
   form: InvoiceFormData;
@@ -39,6 +41,9 @@ const inputCls =
 const inputCompactCls =
   'w-full h-8 px-2.5 border border-[#E3E5EE] rounded-lg text-sm text-[#151827] bg-[#F9FAFC] placeholder:text-[#9AA0B8] focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all';
 
+/** Invoys qulflangan: maydonlar haqiqatan yopiladi (Tab bilan ham), CSS pointer-events yetarli emas */
+const LockedContext = createContext(false);
+
 /**
  * Дополнительная информация modali.
  * Условия поставки, Transport raqam, FSS, og'irlik, custom maydonlar va boshqalar.
@@ -66,6 +71,16 @@ export function AdditionalInfoModal({
   const [draggedFieldIdx, setDraggedFieldIdx] = useState<number | null>(null);
   const [dragOverFieldIdx, setDragOverFieldIdx] = useState<number | null>(null);
   const [vehicleNumberCyrillicWarning, setVehicleNumberCyrillicWarning] = useState(false);
+
+  // Saqlash shu ikki maydon sababli to'xtagan bo'lsa, xato maydonning yonida ko'rinadi
+  const termsErrorId = useId();
+  const vehicleErrorId = useId();
+  const termsMissing = additionalInfoError !== null && !form.deliveryTerms.trim();
+  const vehicleMissing = additionalInfoError !== null && !form.vehicleNumber.trim();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (additionalInfoError !== null) bodyRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [additionalInfoError]);
 
   const fieldOrder = useMemo(() => {
     const order = [...additionalFieldsOrder];
@@ -287,7 +302,8 @@ export function AdditionalInfoModal({
         </div>
 
         {/* Scroll qismi */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-2 pb-6">
+        <LockedContext.Provider value={!canEditEffective}>
+        <div ref={bodyRef} className="flex-1 overflow-y-auto px-4 sm:px-6 pt-2 pb-6">
           {/* ===== Поставка ===== */}
           <SectionCard icon="solar:delivery-bold-duotone" title="Поставка">
             {/* Условия поставки */}
@@ -306,19 +322,7 @@ export function AdditionalInfoModal({
                         type="button"
                         onClick={() => {
                           const newDeliveryTerms = term;
-                          let newCustomsAddress = '';
-                          if (selectedContract && newDeliveryTerms) {
-                            const dtArr = (selectedContract.deliveryTerms || '').split('\n').map((s: string) => s.trim());
-                            const caArr = (selectedContract.customsAddress || '').split('\n').map((s: string) => s.trim());
-                            const maxLen = Math.max(dtArr.length, caArr.length);
-                            while (dtArr.length < maxLen) dtArr.push('');
-                            while (caArr.length < maxLen) caArr.push('');
-                            const idx = dtArr.indexOf(newDeliveryTerms);
-                            if (idx >= 0 && caArr[idx]?.trim()) {
-                              newCustomsAddress = caArr[idx].trim();
-                            }
-                          }
-                          setForm({ ...form, deliveryTerms: newDeliveryTerms, customsAddress: newCustomsAddress });
+                          setForm({ ...form, deliveryTerms: newDeliveryTerms, customsAddress: customsAddressForTerm(selectedContract, newDeliveryTerms, form.customsAddress) });
                           if (additionalInfoError && newDeliveryTerms.trim() && form.vehicleNumber.trim()) {
                             setAdditionalInfoError(null);
                           }
@@ -358,7 +362,10 @@ export function AdditionalInfoModal({
                           }
                         }}
                         placeholder="Условия поставки ni qo'lda kiriting"
-                        className={inputCls + ' flex-1'}
+                        aria-label="Условия поставки"
+                        aria-invalid={termsMissing || undefined}
+                        aria-describedby={termsMissing ? termsErrorId : undefined}
+                        className={twMerge(inputCls, 'flex-1', termsMissing && 'border-red-500')}
                       />
                       {canEditEffective && (
                         <button
@@ -383,27 +390,23 @@ export function AdditionalInfoModal({
                   value={form.deliveryTerms}
                   onChange={(e) => {
                     const value = e.target.value;
-                    let newCustomsAddress = '';
-                    if (selectedContract && value.trim()) {
-                      const dtArr = (selectedContract.deliveryTerms || '').split('\n').map((s: string) => s.trim());
-                      const caArr = (selectedContract.customsAddress || '').split('\n').map((s: string) => s.trim());
-                      const maxLen = Math.max(dtArr.length, caArr.length);
-                      while (dtArr.length < maxLen) dtArr.push('');
-                      while (caArr.length < maxLen) caArr.push('');
-                      const idx = dtArr.indexOf(value.trim());
-                      if (idx >= 0 && caArr[idx]?.trim()) {
-                        newCustomsAddress = caArr[idx].trim();
-                      }
-                    }
-                    setForm({ ...form, deliveryTerms: value, customsAddress: newCustomsAddress });
+                    setForm({ ...form, deliveryTerms: value, customsAddress: customsAddressForTerm(selectedContract, value, form.customsAddress) });
                     if (additionalInfoError && value.trim() && form.vehicleNumber.trim()) {
                       setAdditionalInfoError(null);
                     }
                   }}
                   required
-                  className={inputCls}
+                  aria-label="Условия поставки"
+                  aria-invalid={termsMissing || undefined}
+                  aria-describedby={termsMissing ? termsErrorId : undefined}
+                  className={twMerge(inputCls, termsMissing && 'border-red-500')}
                   placeholder="Условия поставки ni qo'lda kiriting (shartnomada kiritilmagan)"
                 />
+              )}
+              {termsMissing && (
+                <p id={termsErrorId} className="mt-1.5 text-xs font-medium text-red-600">
+                  Условия поставки to&apos;ldirilmagan. Usiz invoys saqlanmaydi.
+                </p>
               )}
             </FieldBlock>
 
@@ -491,10 +494,17 @@ export function AdditionalInfoModal({
                     }
                   }}
                   onBlur={() => setVehicleNumberCyrillicWarning(false)}
-                  className={inputCompactCls}
+                  className={twMerge(inputCompactCls, vehicleMissing && 'border-red-500')}
+                  invalid={vehicleMissing}
+                  describedBy={vehicleMissing ? vehicleErrorId : undefined}
                 />
+                {vehicleMissing && (
+                  <p id={vehicleErrorId} className="mt-1.5 text-xs font-medium text-red-600">
+                    Avtomobil raqami to&apos;ldirilmagan. Usiz invoys saqlanmaydi.
+                  </p>
+                )}
                 {vehicleNumberCyrillicWarning ? (
-                  <p className="mt-1.5 text-xs text-red-500">
+                  <p className="mt-1.5 text-xs text-red-600">
                     Faqat lotin alifbosida yozing — kirill harflari qabul qilinmaydi
                   </p>
                 ) : (
@@ -664,17 +674,18 @@ export function AdditionalInfoModal({
             </button>
           )}
         </div>
+        </LockedContext.Provider>
 
-        {/* Sticky footer */}
-        <div className="flex items-center justify-end gap-2.5 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-[#ECEEF4] shrink-0 bg-white">
-          <button type="button" onClick={onClose} className="h-10 px-[18px] border border-[#D5D8E6] bg-white text-sm text-[#151827] font-semibold rounded-[10px] hover:bg-gray-50 transition-colors">
+        {/* Sticky footer. Bu oyna invoysning bir qismi: o'zi alohida saqlamaydi */}
+        <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-[#ECEEF4] shrink-0 bg-white">
+          <p className="m-0 text-xs text-[#5B6178]">
+            {canEditEffective
+              ? "Kiritilganlar invoys bilan birga saqlanadi: Ctrl+S yoki sahifadagi «Saqlash»."
+              : "Invoys yopiq, faqat ko'rish mumkin."}
+          </p>
+          <button type="button" onClick={onClose} className="h-10 shrink-0 px-[22px] bg-indigo-600 text-sm text-white font-semibold rounded-[10px] hover:bg-indigo-700 transition-colors active:scale-[0.98]">
             Yopish
           </button>
-          {canEditEffective && (
-            <button type="button" onClick={onClose} className="h-10 px-[22px] bg-indigo-600 text-sm text-white font-semibold rounded-[10px] hover:bg-indigo-700 transition-colors active:scale-[0.98]">
-              Saqlash
-            </button>
-          )}
         </div>
       </motion.div>
     </ModalOverlay>
@@ -750,6 +761,7 @@ function FieldBlock({
   hint?: InvoiceFieldHintKey;
 }) {
   const labelId = useId();
+  const locked = useContext(LockedContext);
   if (inline) {
     return (
       <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:flex-nowrap">
@@ -760,11 +772,11 @@ function FieldBlock({
           </span>
           {hint && <InvoiceFieldHint field={hint} />}
         </div>
-        <div className="flex-1 min-w-0">{children}</div>
+        <fieldset role="presentation" disabled={locked} className="flex-1 min-w-0">{children}</fieldset>
         {actions && (
-          <div className="flex items-center gap-1 shrink-0">
+          <fieldset role="presentation" disabled={locked} className="flex items-center gap-1 shrink-0">
             {actions}
-          </div>
+          </fieldset>
         )}
       </div>
     );
@@ -781,12 +793,12 @@ function FieldBlock({
           {hint && <InvoiceFieldHint field={hint} />}
         </div>
         {actions && (
-          <div className="flex items-center gap-1 shrink-0">
+          <fieldset role="presentation" disabled={locked} className="flex items-center gap-1 shrink-0">
             {actions}
-          </div>
+          </fieldset>
         )}
       </div>
-      {children}
+      <fieldset role="presentation" disabled={locked} className="min-w-0">{children}</fieldset>
     </div>
   );
 }

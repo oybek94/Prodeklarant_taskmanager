@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { SocketProvider, useSocket } from './contexts/SocketContext';
@@ -376,6 +376,33 @@ const AppRoutes = () => {
 
 import { ThemeProvider } from './contexts/ThemeContext';
 
+const AppShell = () => (
+  <SocketProvider>
+    <AppRoutes />
+    <LeadWonAnimation />
+    <MedalAnimation />
+    <XpAnimation />
+    <PasswordPromptHost />
+    <ConfirmHost />
+    {/* Xato xabari o'qib ulgurish uchun uzoqroq turadi; bir nechta qatorli izoh qatorma-qator chiqadi */}
+    <Toaster position="top-right" toastOptions={{ style: { whiteSpace: 'pre-line' }, error: { duration: 7000 } }} />
+  </SocketProvider>
+);
+
+/** Kutilmagan xato: router'ning inglizcha texnik sahifasi o'rniga */
+const AppCrash = () => (
+  <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+    <p className="text-base font-medium text-gray-800">Sahifa ochilmadi. Yangilab ko'ring.</p>
+    <button type="button" onClick={() => window.location.reload()} className="min-h-10 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+      Sahifani yangilash
+    </button>
+  </div>
+);
+
+// "Data router" kerak: useBlocker (saqlanmagan invoysdan chiqishda so'rash) BrowserRouter'da ishlamaydi.
+// Sahifalar ro'yxati avvalgidek AppRoutes ichidagi <Routes> da.
+const router = createBrowserRouter([{ path: '*', element: <AppShell />, errorElement: <AppCrash /> }]);
+
 function App() {
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
@@ -394,18 +421,7 @@ function App() {
       <AuthProvider>
         {/* Tizimda "harakatni kamaytirish" yoqilgan bo'lsa, siljish va kattalashish o'rniga faqat fade */}
         <MotionConfig reducedMotion="user">
-        <BrowserRouter>
-          <SocketProvider>
-            <AppRoutes />
-            <LeadWonAnimation />
-            <MedalAnimation />
-            <XpAnimation />
-            <PasswordPromptHost />
-            <ConfirmHost />
-            {/* Xato xabari o'qib ulgurish uchun uzoqroq turadi; bir nechta qatorli izoh qatorma-qator chiqadi */}
-            <Toaster position="top-right" toastOptions={{ style: { whiteSpace: 'pre-line' }, error: { duration: 7000 } }} />
-          </SocketProvider>
-        </BrowserRouter>
+          <RouterProvider router={router} />
         </MotionConfig>
       </AuthProvider>
     </ThemeProvider>

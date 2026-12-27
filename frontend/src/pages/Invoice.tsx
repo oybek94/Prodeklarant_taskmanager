@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
 
-import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useLocation, type NavigateOptions, type To } from 'react-router-dom';
 
 import { useAuth } from '../contexts/AuthContext';
 import apiClient from '../lib/api';
@@ -40,6 +40,9 @@ import { InvoiceItemsTable } from '../components/invoice/InvoiceItemsTable';
 import { InvoiceBottomActions } from '../components/invoice/InvoiceBottomActions';
 import { InvoiceNotes } from '../components/invoice/InvoiceNotes';
 import { InvoiceConflictWarning } from '../components/invoice/InvoiceConflictWarning';
+import { InvoiceErrorReport } from '../components/invoice/InvoiceErrorReport';
+import { InvoiceLockedNotice } from '../components/invoice/InvoiceLockedNotice';
+import { LeaveInvoiceGuard } from '../components/invoice/LeaveInvoiceGuard';
 import { ContractRequirementsNote } from '../components/invoice/ContractRequirementsNote';
 import { InvoicePriceList } from '../components/invoice/InvoicePriceList';
 import { sizePriceListPrintImages } from '../components/invoice/priceListPrintSizes';
@@ -119,6 +122,7 @@ const Invoice = () => {
   const [saving, setSaving] = useState(false);
   const [markingReady, setMarkingReady] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
+  const [showErrorReport, setShowErrorReport] = useState(false);
   const [taskModalMounted, setTaskModalMounted] = useState(false);
 
   useEffect(() => {
@@ -316,11 +320,11 @@ const Invoice = () => {
     setShowFssRegionModal,
   });
 
-  const {
-    markSnapshotAfterSave, setMarkSnapshotAfterSave,
-    isDirty, templatesDisabled
-  } = useInvoiceSnapshot({
-    form, items, selectedContractId, customFields, specCustomFields, packingCustomFields, invoiceId: invoice?.id, saving, loading
+  const { setMarkSnapshotAfterSave, isDirty, templatesDisabled } = useInvoiceSnapshot({
+    form, items, selectedContractId, customFields, specCustomFields, packingCustomFields,
+    layout: { visibleColumns, columnLabels, columnOrder, additionalInfoVisible, additionalFieldsOrder, pdfFontSizes },
+    editable: canEditEffective,
+    saving, loading,
   });
 
   const [showCargoImportModal, setShowCargoImportModal] = useState(false);
@@ -425,6 +429,12 @@ const Invoice = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId, clientId, contractIdFromQuery]);
 
+  // "Saqlash va chiqish": yangi invoys saqlangach o'z sahifasiga o'tmasin, tanlangan joyga chiqsin
+  const leavingRef = useRef(false);
+  const redirectAfterSave = useCallback((to: To, options?: NavigateOptions) => {
+    if (!leavingRef.current) navigate(to, options);
+  }, [navigate]);
+
   const { handleSubmit, showItemErrors, tareWarnings, dismissTareWarnings, confirmTareAndSave } = useInvoiceSave({
     form,
     setForm,
@@ -458,9 +468,18 @@ const Invoice = () => {
     saving,
     setSaving,
     setMarkSnapshotAfterSave,
-    navigate,
+    navigate: redirectAfterSave,
     newInvoiceTaskForm,
   });
+
+  const saveBeforeLeaving = async () => {
+    leavingRef.current = true;
+    try {
+      return await handleSubmit();
+    } finally {
+      leavingRef.current = false;
+    }
+  };
 
   const handleAddCustomColumn = useCallback((label: string) => {
     addCustomColumn(label, setColumnLabels);
@@ -486,7 +505,7 @@ const Invoice = () => {
     columnLabels,
     viewTab,
     isPdfMode,
-    viewOnly,
+    viewOnly: !canEditEffective,
     getLeadingColumnsCount,
     getEffectiveColumns,
   });
@@ -822,12 +841,15 @@ const Invoice = () => {
           onOpenCargoImport={handleOpenCargoImport}
           onOpenPdfFontSizes={() => setShowPdfFontSizeModal(true)}
           canEditEffective={canEditEffective}
-          needsErrorReport={sertifikatStageCompleted && canEdit && !taskHasErrors}
           hasReminder={hasReminder}
           reminderOpen={reminderOpen}
           onToggleReminder={handleToggleReminder}
           reminderAvailable={hasReminder || canEditReminder}
         />
+
+        {!canEditEffective && (
+          <InvoiceLockedNotice onReportError={canEdit && !viewOnly && task ? () => setShowErrorReport(true) : undefined} />
+        )}
 
         {/* Invoice form + Requirements note side panel */}
         <div className="flex gap-6 items-start">
@@ -886,6 +908,7 @@ const Invoice = () => {
                   contractIdFromQuery={contractIdFromQuery}
                   handleContractSelect={handleContractSelect}
                   showItemErrors={showItemErrors}
+                  canEditEffective={canEditEffective}
                 />
 
                 {/* Ajratuvchi chiziq */}
@@ -975,6 +998,7 @@ const Invoice = () => {
                   isPdfMode={isPdfMode}
                   notes={form.notes}
                   setNotes={handleSetNotes}
+                  canEditEffective={canEditEffective}
                 />
 
                 {/* Руководитель Поставщика va Товар отпустил */}
@@ -1088,6 +1112,21 @@ const Invoice = () => {
         setShowCargoImportModal={setShowCargoImportModal}
         cargoImport={cargoImport}
       />
+      <LeaveInvoiceGuard dirty={isDirty} onSave={saveBeforeLeaving} />
+
+      {task && (
+        <InvoiceErrorReport
+          taskId={task.id}
+          user={user}
+          open={showErrorReport}
+          onClose={() => setShowErrorReport(false)}
+          onTaskChange={({ stages, errors }) => {
+            // Faqat bosqich va xatolar: to'liq javobda filialning standart tumani yo'q
+            const patch = { stages, errors };
+            setTask((prev) => (prev ? { ...prev, ...patch } : prev));
+          }}
+        />
+      )}
       {taskModalMounted && taskId && (
         <div style={{ display: showTaskModal ? undefined : 'none' }}>
           <TaskProcessModal taskId={Number(taskId)} onClose={() => setShowTaskModal(false)} />

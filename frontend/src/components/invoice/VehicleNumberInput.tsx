@@ -13,10 +13,13 @@ interface VehicleNumberInputProps {
   onChange: (value: string) => void;
   onBlur?: () => void;
   className?: string;
+  invalid?: boolean;
+  /** Xato matnining id'si */
+  describedBy?: string;
 }
 
 /** Avtoraqam maydoni: 6 ta belgidan keyin oldingi invoyslardagi mos raqamlarni tanlash uchun chiqaradi. */
-export function VehicleNumberInput({ value, onChange, onBlur, className }: VehicleNumberInputProps) {
+export function VehicleNumberInput({ value, onChange, onBlur, className, invalid, describedBy }: VehicleNumberInputProps) {
   const listId = useId();
   // Faqat foydalanuvchi yozganda to'ladi: modal ochilganda yoki tanlangandan keyin ro'yxat chiqmaydi
   const [query, setQuery] = useState('');
@@ -93,6 +96,8 @@ export function VehicleNumberInput({ value, onChange, onBlur, className }: Vehic
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={activeIdx >= 0 ? `${listId}-${activeIdx}` : undefined}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         autoComplete="off"
         value={value}
         onChange={(e) => handleType(e.target.value)}

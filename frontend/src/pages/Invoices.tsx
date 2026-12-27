@@ -37,7 +37,6 @@ const Invoices = () => {
     loading,
     clients,
     branches,
-    workers,
     contracts,
     setContracts,
     loadingContracts,
@@ -47,9 +46,8 @@ const Invoices = () => {
     loadInvoices,
     loadClients,
     loadBranches,
-    loadWorkers,
     loadContracts,
-  } = useInvoiceData(user?.role);
+  } = useInvoiceData();
 
   const {
     currentPage,
@@ -75,8 +73,7 @@ const Invoices = () => {
   useEffect(() => {
     loadClients();
     loadBranches();
-    loadWorkers();
-  }, [loadClients, loadBranches, loadWorkers]);
+  }, [loadClients, loadBranches]);
 
   // Load invoices with debounce
   const loadInvoicesDebounced = useCallback((isBackground = false) => {
@@ -113,16 +110,6 @@ const Invoices = () => {
   });
   const [creatingTask, setCreatingTask] = useState(false);
 
-  const [showErrorModal, setShowErrorModal] = useState(false);
-  const [invoiceForErrorModal, setInvoiceForErrorModal] = useState<Invoice | null>(null);
-  const [errorForm, setErrorForm] = useState({
-    workerId: '',
-    stageName: '',
-    amount: '',
-    comment: '',
-    date: new Date().toISOString().split('T')[0],
-  });
-
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false);
   const [invoiceToDelete, setInvoiceToDelete] = useState<Invoice | null>(null);
   const [deletingInvoiceId, setDeletingInvoiceId] = useState<number | null>(null);
@@ -151,19 +138,6 @@ const Invoices = () => {
     if (Number.isInteger(id) && id > 0) setShowTaskModalId(id);
     navigate('/invoices', { replace: true });
   }, [taskIdFromQuery, navigate]);
-
-  // Error modal from location state (from invoice page)
-  const openErrorModalForTaskId = (location.state as { openErrorModalForTaskId?: number })?.openErrorModalForTaskId;
-  useEffect(() => {
-    if (!openErrorModalForTaskId || invoices.length === 0) return;
-    const inv = invoices.find((i) => i.taskId === openErrorModalForTaskId);
-    if (inv) {
-      setInvoiceForErrorModal(inv);
-      setErrorForm({ workerId: '', stageName: '', amount: '', comment: '', date: new Date().toISOString().split('T')[0] });
-      setShowErrorModal(true);
-    }
-    navigate('/invoices', { replace: true, state: {} });
-  }, [openErrorModalForTaskId, invoices, navigate]);
 
   // Load contracts when client is selected
   useEffect(() => {
@@ -230,34 +204,6 @@ const Invoices = () => {
     }
   };
 
-  const handleSubmitErrorForm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!invoiceForErrorModal) return;
-    try {
-      const amountValue = errorForm.amount.trim();
-      if (!/^\d{1,15}$/.test(amountValue)) {
-        toast.error('Summa faqat raqamlardan iborat va 15 xonagacha bo\'lishi kerak');
-        return;
-      }
-      const taskId = invoiceForErrorModal.taskId;
-      await apiClient.post(`/tasks/${taskId}/errors`, {
-        taskTitle: invoiceForErrorModal.task?.title ?? `#${invoiceForErrorModal.invoiceNumber}`,
-        workerId: errorForm.workerId === 'CUSTOMER' ? null : parseInt(errorForm.workerId),
-        stageName: errorForm.stageName,
-        amount: parseFloat(amountValue),
-        comment: errorForm.comment || undefined,
-        date: new Date(errorForm.date),
-      });
-      setShowErrorModal(false);
-      setInvoiceForErrorModal(null);
-      setErrorForm({ workerId: '', stageName: '', amount: '', comment: '', date: new Date().toISOString().split('T')[0] });
-      navigate(`/invoices/task/${taskId}`);
-    } catch (err: unknown) {
-      const errObj = err as { response?: { data?: { error?: string } } };
-      toast.error(apiErrorMessage(errObj, "Xatolik so'rovi yuborilmadi"));
-    }
-  };
-
   const handleDeleteInvoice = async () => {
     if (!invoiceToDelete) return;
     setDeletingInvoiceId(invoiceToDelete.id);
@@ -312,14 +258,6 @@ const Invoices = () => {
         creatingTask={creatingTask}
         handleCreateInvoice={handleCreateInvoice}
         setContracts={setContracts}
-        showErrorModal={showErrorModal}
-        setShowErrorModal={setShowErrorModal}
-        invoiceForErrorModal={invoiceForErrorModal}
-        setInvoiceForErrorModal={setInvoiceForErrorModal}
-        errorForm={errorForm}
-        setErrorForm={setErrorForm}
-        workers={workers}
-        handleSubmitErrorForm={handleSubmitErrorForm}
         showDeleteConfirmModal={showDeleteConfirmModal}
         setShowDeleteConfirmModal={setShowDeleteConfirmModal}
         invoiceToDelete={invoiceToDelete}

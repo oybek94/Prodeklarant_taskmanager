@@ -521,16 +521,19 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
             <div key={idx} className="flex items-center gap-2 bg-blue-50/80 dark:bg-blue-900/30 px-2 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 shadow-sm text-sm w-max">
               <span className="font-semibold text-blue-800 dark:text-blue-300">{rule.packageType}:</span>
               <span className="text-gray-700 dark:text-gray-300 font-medium">{rule.tareWeight} kg</span>
-              <button
-                type="button"
-                onClick={() => handleRemoveTareRule(idx)}
-                className="text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 p-0.5 rounded transition-colors ml-1"
-                title="O'chirish"
-              >
-                <Icon icon="solar:close-circle-bold-duotone" className="w-4 h-4" />
-              </button>
+              {canEditEffective && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveTareRule(idx)}
+                  className="text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 p-0.5 rounded transition-colors ml-1"
+                  title="O'chirish"
+                >
+                  <Icon icon="solar:close-circle-bold-duotone" className="w-4 h-4" />
+                </button>
+              )}
             </div>
           ))}
+          {canEditEffective && (
           <div className="flex flex-wrap items-center gap-2 bg-blue-50/50 dark:bg-blue-900/20 p-1.5 rounded-lg border border-blue-100 dark:border-blue-800 shadow-sm no-screenshot w-full sm:w-auto">
             <span className="text-xs font-semibold text-blue-800 dark:text-blue-300 ml-1 whitespace-nowrap hidden md:inline">Ommaviy Tara:</span>
             <select
@@ -567,6 +570,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
               Qo'llash
             </button>
           </div>
+          )}
         </div>
         {viewTab === 'invoice' && (
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -777,7 +781,8 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                     handleCustomFieldChange={handleCustomFieldChange}
                     removeItem={removeItem}
                     handleCellKeyDown={handleCellKeyDown}
-                    showRemoveButton={items.length > 1}
+                    showRemoveButton={canEditEffective && items.length > 1}
+                    locked={!canEditEffective}
                     packagingTypes={packagingTypes}
                   />
                 ))}
@@ -821,7 +826,8 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                       handleCustomFieldChange={handleCustomFieldChange}
                       removeItem={removeItem}
                       handleCellKeyDown={handleCellKeyDown}
-                      showRemoveButton={items.length > 1}
+                      showRemoveButton={canEditEffective && items.length > 1}
+                      locked={!canEditEffective}
                       packagingTypes={packagingTypes}
                     />
                   ))}

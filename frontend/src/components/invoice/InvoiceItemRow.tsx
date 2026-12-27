@@ -26,6 +26,8 @@ interface InvoiceItemRowProps {
   removeItem: (index: number) => void;
   handleCellKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => void;
   showRemoveButton: boolean;
+  /** Invoys qulflangan: kataklar ko'rinadi, lekin yopiq */
+  locked?: boolean;
   /** 'card' — mobil ko'rinish: har bir qator alohida karta (faqat tahrirlash rejimida) */
   variant?: 'row' | 'card';
   /** Karta maydonlari sarlavhalari (ustun kaliti → yorliq) */
@@ -54,6 +56,7 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
   removeItem,
   handleCellKeyDown,
   showRemoveButton,
+  locked = false,
   packagingTypes,
   variant = 'row',
   labels,
@@ -110,6 +113,11 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
 
   /** Tahrirlash rejimidagi bitta ustun uchun kiritish elementi (jadval va karta uchun umumiy) */
   const renderControl = (key: string): React.ReactNode => {
+    const control = renderField(key);
+    return locked && control !== null ? <fieldset role="presentation" disabled className="min-w-0">{control}</fieldset> : control;
+  };
+
+  const renderField = (key: string): React.ReactNode => {
     switch (key) {
       case 'tnved':
         return (

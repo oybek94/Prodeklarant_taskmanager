@@ -1,17 +1,57 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import type { InvoiceFormData, InvoiceItem } from '../types';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import type { ColumnLabels, CustomField, InvoiceFormData, InvoiceItem, VisibleColumns } from '../types';
+import type { PdfFontSizes } from '../pdf/pdfFontSizes';
+
+/** Hujjat ko'rinishi: ustunlar, "ko'z" belgilari, maydonlar tartibi, PDF shrifti. Invoys bilan birga saqlanadi. */
+interface InvoiceLayout {
+  visibleColumns: VisibleColumns;
+  columnLabels: ColumnLabels;
+  columnOrder: string[];
+  additionalInfoVisible: Record<string, boolean>;
+  additionalFieldsOrder: string[];
+  pdfFontSizes: PdfFontSizes;
+}
 
 interface UseInvoiceSnapshotProps {
   form: InvoiceFormData;
   items: InvoiceItem[];
   selectedContractId: string;
-  customFields: Array<{ id: string; label: string; value: string }>;
-  specCustomFields: Array<{ id: string; label: string; value: string }>;
-  packingCustomFields: Array<{ id: string; label: string; value: string }>;
-  invoiceId?: number;
+  customFields: CustomField[];
+  specCustomFields: CustomField[];
+  packingCustomFields: CustomField[];
+  layout: InvoiceLayout;
+  /** false — invoys qulflangan: saqlab bo'lmaydi, demak saqlanmagan o'zgarish ham yo'q */
+  editable: boolean;
   saving?: boolean;
   loading?: boolean;
 }
+
+interface Snapshot {
+  data: string;
+  layout: string;
+}
+
+/** Yuklangandan keyin avtomatik to'ldirish (shartnoma, yorliqlar) tinchishi uchun kutiladi */
+const SETTLE_MS = 1500;
+/** Shundan keyin ham kechikkan avtomatik o'zgarishlar shuncha vaqt "saqlangan" holatga qo'shiladi */
+const LATE_AUTOFILL_MS = 5000;
+
+const sameSnapshot = (a: Snapshot, b: Snapshot) => a.data === b.data && a.layout === b.layout;
+
+/** Belgi olib qayta qo'yilsa yozuv {} dan {a: true} ga aylanadi, ma'no esa o'sha: faqat ma'no solishtiriladi */
+const layoutKey = ({ visibleColumns, columnLabels, columnOrder, additionalInfoVisible, additionalFieldsOrder, pdfFontSizes }: InvoiceLayout) =>
+  JSON.stringify([
+    columnOrder.map((key) => [key, Boolean(visibleColumns[key]), columnLabels[key] ?? '']),
+    Object.keys(additionalInfoVisible).filter((key) => additionalInfoVisible[key] === false).sort(),
+    additionalFieldsOrder,
+    Object.entries(pdfFontSizes).sort(([a], [b]) => a.localeCompare(b)),
+  ]);
+
+/** Foydalanuvchining o'zi biror narsani o'zgartirdimi (dastur to'ldirgani emas) */
+const isUserEdit = (event: Event): boolean => {
+  if (!(event.target instanceof Element) || !event.target.closest('.invoice-form, [role="dialog"]')) return false;
+  return event.type !== 'click' || event.target.closest('button, input[type="checkbox"]') !== null;
+};
 
 export const useInvoiceSnapshot = ({
   form,
@@ -20,87 +60,77 @@ export const useInvoiceSnapshot = ({
   customFields,
   specCustomFields,
   packingCustomFields,
-  invoiceId,
-  saving,
+  layout,
+  editable,
+  saving = false,
   loading = false,
 }: UseInvoiceSnapshotProps) => {
-  const [savedSnapshot, setSavedSnapshot] = useState<string>('');
+  const [saved, setSaved] = useState<Snapshot | null>(null);
   const [markSnapshotAfterSave, setMarkSnapshotAfterSave] = useState(false);
-  const initialSnapshotSet = useRef(false);
-  const stabilizationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const currentSnapshot = useMemo(
+  const data = useMemo(
     () => JSON.stringify({ form, items, selectedContractId, customFields, specCustomFields, packingCustomFields }),
     [form, items, selectedContractId, customFields, specCustomFields, packingCustomFields]
   );
-  
-  // isDirty faqat boshlang'ich snapshot o'rnatilgandan keyin tekshiriladi.
-  // Snapshot hali o'rnatilmagan bo'lsa — isDirty = false (shablonlar ishlaydi).
-  const isDirty = savedSnapshot === '' ? false : currentSnapshot !== savedSnapshot;
-  const templatesDisabled = Boolean(saving) || isDirty;
+  const layoutText = layoutKey(layout);
+  const current = useMemo<Snapshot>(() => ({ data, layout: layoutText }), [data, layoutText]);
 
-  // Saqlashdan keyin snapshotni yangilash
-  useEffect(() => {
-    if (markSnapshotAfterSave) {
-      setSavedSnapshot(currentSnapshot);
-      setMarkSnapshotAfterSave(false);
-      initialSnapshotSet.current = true;
-    }
-  }, [markSnapshotAfterSave, currentSnapshot]);
+  const latest = useRef(current);
+  useEffect(() => { latest.current = current; }, [current]);
 
-  // Boshlang'ich snapshotni loading tugagandan keyin olish.
-  // 1500ms kutib turamiz — chunki contract selection va boshqa
-  // side-effect'lar loading tugagandan keyin ham form'ni o'zgartirishi mumkin.
-  // Shu vaqt ichida barcha avtomatik o'zgarishlar tugab bo'ladi.
+  const userEdited = useRef(false);
+  const absorbUntil = useRef(0);
+
+  // Boshqa invoys yuklanyapti (yoki yangi invoys saqlangach o'z sahifasiga o'tdi): hisob yangidan
   useEffect(() => {
-    if (!loading && !initialSnapshotSet.current) {
-      // Oldingi timerni bekor qilish
-      if (stabilizationTimer.current) {
-        clearTimeout(stabilizationTimer.current);
-      }
-      stabilizationTimer.current = setTimeout(() => {
-        setSavedSnapshot(currentSnapshot);
-        initialSnapshotSet.current = true;
-      }, 1500);
-    }
-    return () => {
-      if (stabilizationTimer.current) {
-        clearTimeout(stabilizationTimer.current);
-      }
+    if (!loading) return;
+    setSaved(null);
+    userEdited.current = false;
+  }, [loading]);
+
+  useEffect(() => {
+    if (loading) return;
+    // Capture: maydon qiymati React holatiga tushishidan OLDIN — `latest` hali o'zgarishsiz
+    const onEdit = (event: Event) => {
+      if (userEdited.current || !isUserEdit(event)) return;
+      userEdited.current = true;
+      setSaved((prev) => prev ?? latest.current);
     };
-  }, [loading, currentSnapshot]);
-
-  // Agar snapshot o'rnatilgandan keyin ham form o'zgarib ketsa (late side-effect),
-  // snapshotni yangilash — faqat birinchi 5 soniya ichida
-  const snapshotSetTime = useRef<number>(0);
-  useEffect(() => {
-    if (initialSnapshotSet.current && savedSnapshot !== '' && snapshotSetTime.current === 0) {
-      snapshotSetTime.current = Date.now();
-    }
-  }, [savedSnapshot]);
+    const events = ['input', 'click', 'drop'] as const;
+    events.forEach((name) => document.addEventListener(name, onEdit, true));
+    return () => events.forEach((name) => document.removeEventListener(name, onEdit, true));
+  }, [loading]);
 
   useEffect(() => {
-    if (
-      initialSnapshotSet.current && 
-      savedSnapshot !== '' && 
-      currentSnapshot !== savedSnapshot &&
-      snapshotSetTime.current > 0 &&
-      Date.now() - snapshotSetTime.current < 5000 &&
-      !markSnapshotAfterSave
-    ) {
-      // 5 soniya ichidagi avtomatik o'zgarishlarni snapshot'ga kiritamiz
-      setSavedSnapshot(currentSnapshot);
-      snapshotSetTime.current = Date.now();
-    }
-  }, [currentSnapshot, savedSnapshot, markSnapshotAfterSave]);
+    if (!markSnapshotAfterSave) return;
+    setSaved(current);
+    setMarkSnapshotAfterSave(false);
+  }, [markSnapshotAfterSave, current]);
+
+  useEffect(() => {
+    if (loading || saved) return;
+    const timer = setTimeout(() => {
+      if (userEdited.current) return;
+      setSaved(current);
+      absorbUntil.current = Date.now() + LATE_AUTOFILL_MS;
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [loading, saved, current]);
+
+  useEffect(() => {
+    if (!saved || userEdited.current || markSnapshotAfterSave || sameSnapshot(saved, current) || Date.now() >= absorbUntil.current) return;
+    setSaved(current);
+    absorbUntil.current = Date.now() + LATE_AUTOFILL_MS;
+  }, [saved, current, markSnapshotAfterSave]);
+
+  const comparable = editable && saved !== null;
+  const dataDirty = comparable && saved.data !== current.data;
 
   return {
-    savedSnapshot,
-    setSavedSnapshot,
-    markSnapshotAfterSave,
     setMarkSnapshotAfterSave,
-    isDirty,
-    templatesDisabled,
-    currentSnapshot
+    /** Chiqib ketsa yo'qoladigan biror narsa bor */
+    isDirty: dataDirty || (comparable && saved.layout !== current.layout),
+    /** Hujjatlar bazadagi ma'lumotdan yasaladi. Ko'rinish sozlamasi ularni to'xtatmaydi. */
+    templatesDisabled: saving || dataDirty,
   };
 };

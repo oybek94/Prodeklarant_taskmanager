@@ -90,15 +90,16 @@ export function useInvoiceSave({
   /** Qadoq turi shubhali qatorlar — bo'sh bo'lmasa tasdiqlash modali ochiladi */
   const [tareWarnings, setTareWarnings] = useState<TareWarning[]>([]);
 
-  const handleSubmit = useCallback(async (e?: React.FormEvent, overrideForm?: typeof form, silent: boolean = false, skipTareConfirm: boolean = false) => {
+  /** Saqlansa true. Maydon to'ldirilmagan, tara tasdiqlanmagan yoki server rad etgan bo'lsa false. */
+  const handleSubmit = useCallback(async (e?: React.FormEvent, overrideForm?: typeof form, silent: boolean = false, skipTareConfirm: boolean = false): Promise<boolean> => {
     if (e) e.preventDefault();
-    if (!canEditEffective) return;
+    if (!canEditEffective) return false;
 
     const currentForm = overrideForm || form;
     if (!currentForm.deliveryTerms.trim() || !currentForm.vehicleNumber.trim()) {
       setAdditionalInfoError('Iltimos, "Условия поставки" va "Номер avtotransport" maydonlarini to\'ldiring');
       setShowAdditionalInfoModal(true);
-      return;
+      return false;
     }
 
     if (additionalInfoError) {
@@ -107,27 +108,27 @@ export function useInvoiceSave({
 
     if (invoiceNumberWarning) {
       toast.error('Invoys raqamini o\'zgartiring. ' + invoiceNumberWarning);
-      return;
+      return false;
     }
 
     const currentInvoiceNumber = currentForm.invoiceNumber !== undefined ? currentForm.invoiceNumber : invoice?.invoiceNumber;
     if (!currentInvoiceNumber || !currentInvoiceNumber.trim()) {
       setShowItemErrors(true);
       toast.error('Iltimos, Инвойс № (invoys raqami) ni kiriting!');
-      return;
+      return false;
     }
 
     const dateError = getInvoiceDateError(currentForm.date, invoice?.date);
     if (dateError) {
       toast.error(dateError);
-      return;
+      return false;
     }
 
     const missingPackageType = items.some(item => !item.packageType?.trim());
     if (missingPackageType) {
       setShowItemErrors(true);
       toast.error('Iltimos, barcha tovarlar uchun "Вид упаковки" ni tanlang.');
-      return;
+      return false;
     }
 
     // Fizik imkonsiz holatlar — bloklanadi (backendda ham xuddi shu tekshiruv bor)
@@ -144,18 +145,18 @@ export function useInvoiceSave({
         if (net > gross + eps) {
           setShowItemErrors(true);
           toast.error(`${prefix}Навалом qadoq turida netto og‘irligi brutto og‘irligidan katta bo‘lishi mumkin emas.`);
-          return;
+          return false;
         }
       } else {
         if (Math.abs(net - gross) < eps) {
           setShowItemErrors(true);
           toast.error(`${prefix}Навалом bo‘lmagan qadoq turida netto va brutto og‘irligi teng bo‘lishi mumkin emas.`);
-          return;
+          return false;
         }
         if (net > gross + eps) {
           setShowItemErrors(true);
           toast.error(`${prefix}Netto og‘irligi brutto og‘irligidan kichik bo‘lishi kerak.`);
-          return;
+          return false;
         }
       }
     }
@@ -175,7 +176,7 @@ export function useInvoiceSave({
     if (!hasValidItems) {
       setShowItemErrors(true);
       toast.error('Iltimos, barcha tovarlarni to\'liq to\'ldiring (Код ТН ВЭД, Наименование товара, Вид упаковки, Нетто (кг), Цена за ед.изм., Общая сумма)');
-      return;
+      return false;
     }
 
     // Reset item errors if valid
@@ -188,7 +189,7 @@ export function useInvoiceSave({
       const warnings = checkItemsTare(items, packagingTypes);
       if (warnings.length > 0) {
         setTareWarnings(warnings);
-        return;
+        return false;
       }
     }
     setTareWarnings([]);
@@ -219,7 +220,7 @@ export function useInvoiceSave({
       if (!currentTaskId) {
         toast.error('Yangi invoys uchun filial tanlangan bo\'lishi kerak. Iltimos, Invoyslar sahifasidan "Yangi invoys" orqali kirishni urinib ko\'ring.');
         setSaving(false);
-        return;
+        return false;
       }
 
       const normalizedItems = items.map(toSaveItem);
@@ -337,6 +338,7 @@ export function useInvoiceSave({
       if (!taskId && currentTaskId) {
         navigate(`/invoices/task/${currentTaskId}${selectedContractId ? `?contractId=${selectedContractId}` : ''}`, { replace: true });
       }
+      return true;
     } catch (error) {
       console.error('Error saving invoice:', error);
       const errMsg = (axios.isAxiosError(error) && error.response?.data?.error) ? error.response.data.error : "Invoys saqlanmadi. Qayta urinib ko'ring.";
@@ -344,10 +346,11 @@ export function useInvoiceSave({
         setInvoiceNumberWarning('Bu raqam allaqachon mavjud. Ozgartirish kerak');
       }
       toast.error(String(errMsg));
+      return false;
     } finally {
       setSaving(false);
     }
-  }, [form, items, invoice, task, taskId, clientId, selectedContractId, canEditEffective, invoiceNumberWarning, additionalInfoError, customFields, specCustomFields, packingCustomFields, additionalInfoVisible, visibleColumns, columnLabels, columnOrder, customColumns, packagingTypes, newInvoiceTaskForm, setForm, setItems, setInvoice, setTask, setSelectedContractId, setAdditionalInfoError, setShowAdditionalInfoModal, setSaving, setMarkSnapshotAfterSave, setInvoiceNumberWarning, navigate]);
+  }, [form, items, invoice, task, taskId, clientId, selectedContractId, canEditEffective, invoiceNumberWarning, additionalInfoError, customFields, specCustomFields, packingCustomFields, additionalInfoVisible, visibleColumns, columnLabels, columnOrder, customColumns, additionalFieldsOrder, pdfFontSizes, packagingTypes, newInvoiceTaskForm, setForm, setItems, setInvoice, setTask, setSelectedContractId, setAdditionalInfoError, setShowAdditionalInfoModal, setSaving, setMarkSnapshotAfterSave, setInvoiceNumberWarning, navigate]);
 
   /** "Tuzatish" — modalni yopadi va xato qatorlarni ajratib ko'rsatadi */
   const dismissTareWarnings = useCallback(() => {

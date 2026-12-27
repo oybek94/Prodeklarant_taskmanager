@@ -38,7 +38,7 @@ interface InvoiceModalsProps {
   setRegionSearch: (search: string) => void;
   fssAutoDownload: boolean;
   fssFilePrefix: FssFilePrefix;
-  handleSubmit: (e?: React.FormEvent, submitForm?: any, fastSave?: boolean) => Promise<void>;
+  handleSubmit: (e?: React.FormEvent, submitForm?: any, fastSave?: boolean) => Promise<boolean>;
   generateFssExcel: (opts: { internalCode: string; name: string; externalCode: string; filePrefix: FssFilePrefix; templateType: 'ichki' | 'tashqi' }) => void;
   loadRegionCodes: () => void;
 

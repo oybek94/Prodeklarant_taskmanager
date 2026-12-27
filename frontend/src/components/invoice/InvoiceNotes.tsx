@@ -7,6 +7,7 @@ interface InvoiceNotesProps {
   isPdfMode: boolean;
   notes: string;
   setNotes: (notes: string) => void;
+  canEditEffective: boolean;
 }
 
 export const InvoiceNotes: React.FC<InvoiceNotesProps> = React.memo(({
@@ -14,6 +15,7 @@ export const InvoiceNotes: React.FC<InvoiceNotesProps> = React.memo(({
   isPdfMode,
   notes,
   setNotes,
+  canEditEffective,
 }) => {
   if (viewTab === 'spec') return null;
 
@@ -35,6 +37,7 @@ export const InvoiceNotes: React.FC<InvoiceNotesProps> = React.memo(({
           id="invoice-notes"
           value={notes ? notes.replace(/^\s+/, '') : ''}
           onChange={(e) => setNotes(e.target.value)}
+          disabled={!canEditEffective}
           className="w-full px-4 py-2 border border-gray-300 rounded-lg text-base"
           rows={3}
           placeholder="Qo'shimcha eslatmalar..."

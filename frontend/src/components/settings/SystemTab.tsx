@@ -3,6 +3,7 @@ import axios from 'axios';
 import apiClient from '../../lib/api';
 import { Icon } from '@iconify/react';
 import { PasswordConfirmDialog } from './PasswordConfirmDialog';
+import { confirmAction } from '../../lib/confirmAction';
 
 /** responseType: 'blob' so'rovida xato matni ham Blob bo'lib keladi */
 const readError = async (e: unknown, fallback: string): Promise<string> => {
@@ -65,7 +66,14 @@ export const SystemTab = () => {
         // Tiklash bitta tranzaksiyada bir necha daqiqa olishi mumkin (backend: 10 daq)
         timeout: 10 * 60 * 1000,
       });
-      alert(res.data.message || "Ma'lumotlar muvaffaqiyatli tiklandi!");
+      // Sahifa yangilanadi, shuning uchun toast emas: xodim natijani o'qib, o'zi davom etadi
+      await confirmAction({
+        title: "Ma'lumotlar tiklandi",
+        message: res.data.message || "Yangi ma'lumotlar ko'rinishi uchun sahifa yangilanadi.",
+        confirmLabel: 'Sahifani yangilash',
+        tone: 'primary',
+        hideCancel: true,
+      });
       window.location.reload();
     } catch (e) {
       setError(await readError(e, 'Tiklashda xatolik yuz berdi'));
@@ -126,7 +134,7 @@ export const SystemTab = () => {
             />
             <button
               disabled={isBackingUp || isRestoring}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl font-medium transition-colors shadow-sm w-full"
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl font-medium transition-colors shadow-sm w-full"
             >
               {isRestoring ? (
                 <>

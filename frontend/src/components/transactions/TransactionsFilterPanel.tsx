@@ -19,7 +19,7 @@ const TYPES: { value: TransactionFilters['type']; label: string }[] = [
   { value: 'SALARY', label: 'Ish haqi' },
 ];
 
-const field = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
+const field = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20';
 
 export function TransactionsFilterPanel({ filters, onChange, onReset, isAdmin, workers, clients }: TransactionsFilterPanelProps) {
   return (
@@ -31,7 +31,7 @@ export function TransactionsFilterPanel({ filters, onChange, onReset, isAdmin, w
               key={t.label}
               type="button"
               onClick={() => onChange('type', t.value)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${filters.type === t.value ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium ${filters.type === t.value ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}
             >
               {t.label}
             </button>

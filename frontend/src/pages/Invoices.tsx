@@ -17,6 +17,8 @@ import { InvoicesFilterPanel } from '../components/invoices/InvoicesFilterPanel'
 import { InvoicesModalsManager } from '../components/invoices/InvoicesModalsManager';
 import { InvoicesView } from '../components/invoices/InvoicesView';
 import type { Invoice } from '../components/invoices/types';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 
 const canEditInvoices = (role: string | undefined) => role === 'ADMIN' || role === 'MANAGER' || role === 'DEKLARANT';
 
@@ -175,9 +177,9 @@ const Invoices = () => {
 
   // Handlers
   const handleCreateInvoice = async () => {
-    if (!selectedClientId) return alert('Iltimos, mijozni tanlang');
-    if (!selectedContractId) return alert('Iltimos, shartnomani tanlang');
-    if (!createTaskForm.branchId) return alert('Iltimos, filialni tanlang');
+    if (!selectedClientId) return void toast.error('Iltimos, mijozni tanlang');
+    if (!selectedContractId) return void toast.error('Iltimos, shartnomani tanlang');
+    if (!createTaskForm.branchId) return void toast.error('Iltimos, filialni tanlang');
 
     try {
       setCreatingTask(true);
@@ -205,7 +207,7 @@ const Invoices = () => {
       setDuplicateInvoiceId(null);
     } catch (error: any) {
       console.error('Error loading contract:', error);
-      alert(error.response?.data?.error || 'Shartnoma ma\'lumotlarini yuklashda xatolik');
+      toast.error(apiErrorMessage(error, "Shartnoma ma'lumotlari yuklanmadi"));
     } finally {
       setCreatingTask(false);
     }
@@ -222,8 +224,7 @@ const Invoices = () => {
       setDuplicateInvoiceId(invoice.id);
       setShowCreateModal(true);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : (err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Invoice ma\'lumotlarini yuklashda xatolik';
-      alert(msg);
+      toast.error(apiErrorMessage(err, "Invoys ma'lumotlari yuklanmadi"));
     } finally {
       setDuplicatingInvoiceId(null);
     }
@@ -235,7 +236,7 @@ const Invoices = () => {
     try {
       const amountValue = errorForm.amount.trim();
       if (!/^\d{1,15}$/.test(amountValue)) {
-        alert('Summa faqat raqamlardan iborat va 15 xonagacha bo\'lishi kerak');
+        toast.error('Summa faqat raqamlardan iborat va 15 xonagacha bo\'lishi kerak');
         return;
       }
       const taskId = invoiceForErrorModal.taskId;
@@ -253,7 +254,7 @@ const Invoices = () => {
       navigate(`/invoices/task/${taskId}`);
     } catch (err: unknown) {
       const errObj = err as { response?: { data?: { error?: string } } };
-      alert(errObj.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(errObj, "Xatolik so'rovi yuborilmadi"));
     }
   };
 
@@ -267,7 +268,7 @@ const Invoices = () => {
       setInvoiceToDelete(null);
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } };
-      alert(e.response?.data?.error || 'Invoice o\'chirishda xatolik');
+      toast.error(apiErrorMessage(e, "Invoys o'chirilmadi"));
     } finally {
       setDeletingInvoiceId(null);
     }

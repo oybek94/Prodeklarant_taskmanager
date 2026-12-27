@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
 import apiClient from '../../../lib/api';
 import type { SpecRow } from '../types';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../../../utils/apiErrorMessage';
 
 type DeliveryTermsHook = {
   getDeliveryTermsContractKey: () => string;
@@ -111,14 +113,14 @@ export function useInvoiceContract({
       }
     } catch (error) {
       console.error('Error loading contract:', error);
-      alert('Shartnoma ma\'lumotlarini yuklashda xatolik yuz berdi');
+      toast.error('Shartnoma ma\'lumotlarini yuklashda xatolik yuz berdi');
     }
   }, [setSelectedContractId, setSelectedContractSpec, setSelectedContractCurrency, setSelectedContractFrequentProducts, setItems, setContractDeliveryTerms, setForm, setDeliveryTermsOptions, getDeliveryTermsContractKey, mergeDeliveryTerms, loadDeliveryTerms, setContracts]);
 
   const handleMarkInvoysReady = useCallback(async () => {
     const tid = taskId || invoice?.taskId;
     if (!tid) {
-      alert('Task topilmadi');
+      toast.error('Vazifa topilmadi');
       return;
     }
     try {
@@ -127,19 +129,19 @@ export function useInvoiceContract({
       const stages = stagesRes.data as Array<{ id: number; name: string; status: string }>;
       const invoysStage = stages.find((s) => s.name === 'Invoys');
       if (!invoysStage) {
-        alert('Invoys jarayoni topilmadi');
+        toast.error('Invoys jarayoni topilmadi');
         return;
       }
       if (invoysStage.status === 'TAYYOR') {
-        alert('Invoys jarayoni allaqachon tayyor');
+        toast.error('Invoys jarayoni allaqachon tayyor');
         return;
       }
       await apiClient.patch(`/tasks/${tid}/stages/${invoysStage.id}`, { status: 'TAYYOR' });
       setInvoysStageReady(true);
-      alert('Invoys jarayoni tayyor qilindi');
+      toast.success('Invoys jarayoni tayyor qilindi');
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } };
-      alert(e.response?.data?.error || 'Invoys jarayonini tayyor qilishda xatolik');
+      toast.error(apiErrorMessage(e, 'Invoys jarayonini tayyor qilishda xatolik'));
     } finally {
       setMarkingReady(false);
     }

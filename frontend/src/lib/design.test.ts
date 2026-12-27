@@ -40,3 +40,29 @@ it('hover ortiga yashirilgan tugmalar faqat sichqonchali qurilmada yashirinadi (
   const hiddenActions = /className="[^"]*(?<![\w:-])opacity-0 [^"]*group-hover:opacity-100[^"]*"\s*>\s*(?:\{[^}]*\(\s*)?<button/;
   expect(Object.entries(sources).filter(([, code]) => hiddenActions.test(code)).map(([file]) => file)).toEqual([]);
 });
+
+it("brauzerning alert()/confirm() oynasi ishlatilmaydi: xabar — toast, savol — confirmAction", () => {
+  const code = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.ts', '!../portal/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const native = /(?<![\w.])(?:window\.)?(?:alert|confirm)\((?!\))/;
+  expect(Object.entries(code).filter(([, text]) => text.split('\n').some((line) => !/^\s*(\/\/|\*|\/\*)/.test(line) && native.test(line))).map(([file]) => file)).toEqual([]);
+});
+
+it("asosiy tugma hamma bo'limda bitta rangda (indigo-600 = #004E98)", () => {
+  const code = import.meta.glob(['../**/*.tsx', '!../portal/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  // Yashil — "Tayyor" holatini qo'yadigan tugma: bu bosqich holati rangi, asosiy amal emas
+  const allowed = ['../components/invoice/InvoiceToolbar.tsx', '../components/invoice/InvoiceBottomActions.tsx'];
+  const other = /(?<![\w:-])bg-(?:blue|green|emerald|teal|violet|purple|sky|orange|amber|yellow)-[67]00(?![\w/])[^"'`\n]*hover:bg-/;
+  expect(Object.entries(code).filter(([file, text]) => !allowed.includes(file) && other.test(text)).map(([file]) => file)).toEqual([]);
+});
+
+it('dasturda 11px dan mayda matn yo‘q', () => {
+  const small = Object.entries(sources).filter(([file, text]) => !file.includes('/portal/') && /text-\[(?:\d|10)(?:\.\d+)?px\]/.test(text)).map(([file]) => file);
+  expect(small).toEqual([]);
+});
+
+it("har bir modal parda ModalOverlay yoki useDialog orqali: Escape va fokus o'zi ishlaydi", () => {
+  // Bular oyna emas: menyu va filtr orqasidagi parda, yuklanish holatlari
+  const backdrops = ['../components/Layout.tsx', '../components/invoices/InvoicesFilterPanel.tsx', '../components/tasks/TaskProcessModal.tsx', '../pages/Exam.tsx'];
+  const raw = Object.entries(sources).filter(([file, text]) => !file.includes('/portal/') && !backdrops.includes(file) && text.includes('fixed inset-0') && !text.includes('useDialog(')).map(([file]) => file);
+  expect(raw).toEqual([]);
+});

@@ -39,7 +39,7 @@ export const InvoicesHeader: React.FC<InvoicesHeaderProps> = ({
           <button
             type="button"
             onClick={onOpenCreateModal}
-            className="h-11 px-4 sm:px-[18px] rounded-[10px] bg-[#0B6E6E] hover:bg-[#095c5c] text-white text-sm font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors"
+            className="h-11 px-4 sm:px-[18px] rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-1.5 sm:gap-2 transition-colors"
           >
             <Icon icon="solar:add-circle-bold-duotone" className="w-[18px] h-[18px]" />
             {isMobile ? 'Yangi' : 'Yangi invoys'}

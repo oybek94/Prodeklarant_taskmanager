@@ -71,7 +71,7 @@ export default function WorkerReport() {
 
   const donutOpts: any = {
     labels: stageStats.map((s: any) => s.name),
-    chart: { type: 'donut', fontFamily: 'Inter, sans-serif' },
+    chart: { type: 'donut', fontFamily: 'inherit' },
     plotOptions: { pie: { donut: { size: '68%', labels: { show: true, total: { show: true, label: 'Jami', formatter: () => stageStats.reduce((s: number, x: any) => s + x.count, 0) + ' ta' } } } } },
     dataLabels: { enabled: false },
     legend: { position: 'bottom', fontSize: '12px' },
@@ -80,8 +80,8 @@ export default function WorkerReport() {
   const donutSeries = stageStats.map((s: any) => s.count);
 
   const areaOpts: any = {
-    chart: { type: 'area', fontFamily: 'Inter, sans-serif', toolbar: { show: false }, sparkline: { enabled: false } },
-    xaxis: { categories: dailyStats.map((d: any) => d.date.slice(5)), labels: { style: { fontSize: '10px' } } },
+    chart: { type: 'area', fontFamily: 'inherit', toolbar: { show: false }, sparkline: { enabled: false } },
+    xaxis: { categories: dailyStats.map((d: any) => d.date.slice(5)), labels: { style: { fontSize: '11px' } } },
     yaxis: { labels: { formatter: (v: number) => fmt(v) } },
     dataLabels: { enabled: false },
     stroke: { curve: 'smooth', width: 2.5 },
@@ -94,7 +94,7 @@ export default function WorkerReport() {
 
   // Stage bar chart
   const barOpts: any = {
-    chart: { type: 'bar', fontFamily: 'Inter, sans-serif', toolbar: { show: false } },
+    chart: { type: 'bar', fontFamily: 'inherit', toolbar: { show: false } },
     plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '60%' } },
     xaxis: { categories: stageStats.map((s: any) => s.name), labels: { formatter: (v: number) => fmt(v) } },
     colors: ['#10b981'],
@@ -108,7 +108,7 @@ export default function WorkerReport() {
   const currentPaidPct = current.earned > 0 ? Math.min(100, (current.paid / current.earned) * 100) : 0;
   const currentErrorsPct = current.earned > 0 ? Math.min(100, (current.errors / current.earned) * 100) : 0;
   const radialOpts: any = {
-    chart: { type: 'radialBar', fontFamily: 'Inter, sans-serif' },
+    chart: { type: 'radialBar', fontFamily: 'inherit' },
     plotOptions: { radialBar: { hollow: { size: '45%' }, track: { background: '#e2e8f0' }, dataLabels: { name: { fontSize: '12px', color: '#64748b' }, value: { fontSize: '18px', fontWeight: 700, color: '#1e293b', formatter: (v: number) => v.toFixed(0) + '%' }, total: { show: true, label: 'Umumiy', formatter: () => Math.round(currentPaidPct + currentErrorsPct) + '%' } } } },
     labels: ["To'langan", 'Xatoliklar'],
     colors: ['#8b5cf6', '#ef4444'],
@@ -119,7 +119,7 @@ export default function WorkerReport() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/70 backdrop-blur-xl p-5 rounded-2xl shadow-sm border border-white/80 ring-1 ring-black/5">
         <div className="flex items-center gap-4">
-          <button onClick={() => navigate('/workers')} className="p-2.5 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
+          <button aria-label="Xodimlarga qaytish" onClick={() => navigate('/workers')} className="p-2.5 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
             <Icon icon="solar:arrow-left-bold-duotone" className="w-5 h-5 text-gray-600" />
           </button>
           <div>
@@ -140,42 +140,39 @@ export default function WorkerReport() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
 
         {/* Current Earned */}
-        <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl shadow-sm border border-emerald-100/80 p-5 relative overflow-hidden">
-          <div className="absolute -right-4 -top-4 w-20 h-20 bg-emerald-200/20 rounded-full blur-2xl"></div>
+        <div className="bg-white rounded-2xl border border-gray-200 p-5">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-emerald-500/15 rounded-xl flex items-center justify-center border border-emerald-200/50">
               <Icon icon="solar:graph-up-bold-duotone" className="w-5 h-5 text-emerald-600" />
             </div>
-            <span className="text-xs font-bold text-emerald-600/80 uppercase tracking-wider">Ishlab topilgan</span>
+            <span className="text-sm font-semibold text-gray-700">Ishlab topilgan</span>
           </div>
-          <p className="text-2xl font-black text-emerald-900 tracking-tight">{fmt(current.earned)} <small className="text-sm font-bold opacity-60">so'm</small></p>
-          <p className="text-xs text-emerald-600/70 mt-1">Joriy mavsum daromadi</p>
+          <p className="text-2xl font-black text-gray-900 tracking-tight">{fmt(current.earned)} <small className="text-sm font-bold text-gray-600">so'm</small></p>
+          <p className="text-xs text-gray-600 mt-1">Joriy mavsum daromadi</p>
         </div>
 
         {/* Current Paid */}
-        <div className="bg-gradient-to-br from-purple-50 to-violet-50 rounded-2xl shadow-sm border border-purple-100/80 p-5 relative overflow-hidden">
-          <div className="absolute -right-4 -top-4 w-20 h-20 bg-purple-200/20 rounded-full blur-2xl"></div>
+        <div className="bg-white rounded-2xl border border-gray-200 p-5">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-purple-500/15 rounded-xl flex items-center justify-center border border-purple-200/50">
               <Icon icon="solar:wallet-bold-duotone" className="w-5 h-5 text-purple-600" />
             </div>
-            <span className="text-xs font-bold text-purple-600/80 uppercase tracking-wider">To'langan</span>
+            <span className="text-sm font-semibold text-gray-700">To'langan</span>
           </div>
-          <p className="text-2xl font-black text-purple-900 tracking-tight">{fmt(current.paid)} <small className="text-sm font-bold opacity-60">so'm</small></p>
-          <p className="text-xs text-purple-600/70 mt-1">Joriy mavsumda berilgan</p>
+          <p className="text-2xl font-black text-gray-900 tracking-tight">{fmt(current.paid)} <small className="text-sm font-bold text-gray-600">so'm</small></p>
+          <p className="text-xs text-gray-600 mt-1">Joriy mavsumda berilgan</p>
         </div>
 
         {/* Pending */}
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl shadow-sm border border-blue-100/80 p-5 relative overflow-hidden">
-          <div className="absolute -right-4 -top-4 w-20 h-20 bg-blue-200/20 rounded-full blur-2xl"></div>
+        <div className="bg-white rounded-2xl border border-gray-200 p-5">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-blue-500/15 rounded-xl flex items-center justify-center border border-blue-200/50">
               <Icon icon="solar:clock-circle-bold-duotone" className="w-5 h-5 text-blue-600" />
             </div>
-            <span className="text-xs font-bold text-blue-600/80 uppercase tracking-wider">Qolgan haq</span>
+            <span className="text-sm font-semibold text-gray-700">Qolgan haq</span>
           </div>
-          <p className="text-2xl font-black text-blue-900 tracking-tight">{fmt(current.pending)} <small className="text-sm font-bold opacity-60">so'm</small></p>
-          <p className="text-xs text-blue-600/70 mt-1">Hali to'lanmagan ish haqi</p>
+          <p className="text-2xl font-black text-gray-900 tracking-tight">{fmt(current.pending)} <small className="text-sm font-bold text-gray-600">so'm</small></p>
+          <p className="text-xs text-gray-600 mt-1">Hali to'lanmagan ish haqi</p>
         </div>
       </div>
 
@@ -324,7 +321,9 @@ export default function WorkerReport() {
                 {clientBonuses.bonuses.map((b: any) => (
                   <tr key={b.id} onClick={() => setSelectedBonusId(b.id)} title="Hisob-kitobni ko'rish" className="hover:bg-gray-50/50 cursor-pointer">
                     <td className="px-6 py-3 text-gray-600 whitespace-nowrap">{new Date(b.createdAt).toLocaleDateString('en-US')}</td>
-                    <td className="px-6 py-3 text-gray-700">{b.clientName || '-'}</td>
+                    <td className="px-6 py-3 text-gray-700">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedBonusId(b.id); }} className="text-left hover:underline">{b.clientName || "Hisob-kitobni ko'rish"}</button>
+                    </td>
                     <td className="px-6 py-3 text-gray-700">{b.taskTitle || '-'}</td>
                     <td className="px-6 py-3 text-right text-gray-500 whitespace-nowrap">{fmt(b.dealAmountUzs)} so'm</td>
                     <td className="px-6 py-3 text-right font-bold text-emerald-600 whitespace-nowrap">{fmt(b.bonusUzs)} so'm</td>

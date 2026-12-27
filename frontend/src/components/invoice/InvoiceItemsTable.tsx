@@ -534,7 +534,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
           <div className="flex flex-wrap items-center gap-2 bg-blue-50/50 dark:bg-blue-900/20 p-1.5 rounded-lg border border-blue-100 dark:border-blue-800 shadow-sm no-screenshot w-full sm:w-auto">
             <span className="text-xs font-semibold text-blue-800 dark:text-blue-300 ml-1 whitespace-nowrap hidden md:inline">Ommaviy Tara:</span>
             <select
-              className="px-2 py-1.5 border border-blue-200 dark:border-blue-700 rounded text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 min-w-[120px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              className="px-2 py-1.5 border border-blue-200 dark:border-blue-700 rounded text-sm bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 min-w-[120px] focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
               value={massPackageType}
               onChange={(e) => setMassPackageType(e.target.value)}
             >
@@ -546,7 +546,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
             <div className="relative">
               <input
                 type="text"
-                className="px-2 py-1.5 border border-blue-200 dark:border-blue-700 rounded text-sm w-20 text-center bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="px-2 py-1.5 border border-blue-200 dark:border-blue-700 rounded text-sm w-20 text-center bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
                 placeholder="0.5"
                 value={massTareWeight}
                 onChange={(e) => setMassTareWeight(e.target.value)}
@@ -561,7 +561,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
             </div>
             <button
               type="button"
-              className="px-3 py-1.5 bg-blue-600 dark:bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700 dark:hover:bg-blue-500 transition-colors shadow-sm active:bg-blue-800 dark:active:bg-blue-700"
+              className="px-3 py-1.5 bg-indigo-600 text-white rounded text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm active:bg-blue-800 dark:active:bg-blue-700"
               onClick={handleApplyMassTare}
             >
               Qo'llash
@@ -633,14 +633,14 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                             type="checkbox" 
                             checked={visibleColumns[key] ?? false} 
                             onChange={() => setVisibleColumnsAndPersist((prev) => ({ ...prev, [key]: !prev[key] }))} 
-                            className="shrink-0 rounded text-blue-600 focus:ring-blue-500 border-gray-300 w-4 h-4 cursor-pointer" 
+                            className="shrink-0 rounded text-blue-600 focus:ring-indigo-500 border-gray-300 w-4 h-4 cursor-pointer" 
                           />
                           
                           <input 
                             type="text" 
                             value={columnLabels[key] || ''} 
                             onChange={(e) => setColumnLabels((prev) => ({ ...prev, [key]: e.target.value }))} 
-                            className="flex-1 min-w-0 px-2 py-1 border border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded text-xs font-medium text-gray-800" 
+                            className="flex-1 min-w-0 px-2 py-1 border border-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded text-xs font-medium text-gray-800" 
                             placeholder={DEFAULT_COLUMN_LABELS[key as keyof typeof DEFAULT_COLUMN_LABELS] || 'Ustun nomi'} 
                           />
 
@@ -678,7 +678,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                             }
                           }}
                           placeholder="Ustun nomi (masalan: Izoh)"
-                          className="flex-1 px-2 py-1.5 border border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded text-xs text-gray-800"
+                          className="flex-1 px-2 py-1.5 border border-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded text-xs text-gray-800"
                         />
                         <button
                           type="button"
@@ -689,7 +689,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                               setNewColLabel('');
                             }
                           }}
-                          className="px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded hover:bg-blue-700 transition-colors shrink-0 flex items-center gap-1"
+                          className="px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded hover:bg-indigo-700 transition-colors shrink-0 flex items-center gap-1"
                         >
                           <Icon icon="solar:add-circle-bold-duotone" className="w-3.5 h-3.5" />
                           Qo'shish

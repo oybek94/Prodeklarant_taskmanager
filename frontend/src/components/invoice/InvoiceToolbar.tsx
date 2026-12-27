@@ -66,10 +66,10 @@ interface InvoiceToolbarProps {
  * amal (`Jarayonlar`). Qolgan hammasi neytral.
  */
 const ACTION_BTN =
-  'inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-40';
 
 const PRIMARY_BTN =
-  'inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-40';
 
 const READY_BTN =
   'inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40';
@@ -159,7 +159,7 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
           title="Orqaga"
           aria-label="Orqaga"
         >
@@ -186,7 +186,7 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
             className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
               stageSummary.done ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'
             }`}
-            title={stageSummary.done ? 'Barcha bosqichlar tayyor' : 'Task shu bosqichda turibdi'}
+            title={stageSummary.done ? 'Barcha bosqichlar tayyor' : 'Vazifa shu bosqichda turibdi'}
           >
             <Icon
               icon={stageSummary.done ? 'solar:check-circle-linear' : 'solar:clock-circle-linear'}
@@ -411,7 +411,7 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
                           ? 'English Packing List (AI)'
                           : viewTab === 'spec'
                             ? 'English Specification (AI)'
-                            : 'English Invoice (AI)'}
+                            : 'Inglizcha invoys (AI)'}
                       </button>
                     </>
                   )}
@@ -517,7 +517,7 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
             onClick={onOpenTaskModal}
             disabled={!taskId}
             className={PRIMARY_BTN}
-            title="Task jarayonlarini ko'rish va o'zgartirish"
+            title="Vazifa jarayonlarini ko'rish va o'zgartirish"
           >
             <Icon icon="solar:layers-linear" className="h-4 w-4" />
             Jarayonlar

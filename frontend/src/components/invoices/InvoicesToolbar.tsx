@@ -45,7 +45,7 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
         onChange={(e) => setSearchQuery(e.target.value)}
         aria-label="Qidirish"
         placeholder={isMobile ? 'Qidirish' : "Invoys raqami, mijoz yoki avto bo'yicha qidirish"}
-        className={`w-full h-11 rounded-[10px] border border-[#D5D9E0] dark:border-slate-700 pl-[42px] pr-9 text-sm text-[#151A22] dark:text-gray-100 placeholder:text-[#8A92A0] outline-none focus:ring-2 focus:ring-[#0B6E6E] focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isMobile ? 'bg-white dark:bg-slate-800' : 'bg-[#F8F9FB] dark:bg-slate-800'}`}
+        className={`w-full h-11 rounded-[10px] border border-[#D5D9E0] dark:border-slate-700 pl-[42px] pr-9 text-sm text-[#151A22] dark:text-gray-100 placeholder:text-[#8A92A0] outline-none focus:ring-2 focus:ring-[#004E98] focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isMobile ? 'bg-white dark:bg-slate-800' : 'bg-[#F8F9FB] dark:bg-slate-800'}`}
       />
       {searchQuery && (
         <button
@@ -71,7 +71,7 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
       <Icon icon="solar:filter-bold-duotone" className="w-[18px] h-[18px]" />
       {!isMobile && 'Filtrlar'}
       {activeFiltersCount > 0 && (
-        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#B42318] text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-800">
+        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#B42318] text-[11px] font-bold text-white ring-2 ring-white dark:ring-slate-800">
           {activeFiltersCount}
         </span>
       )}

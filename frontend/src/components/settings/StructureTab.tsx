@@ -4,6 +4,9 @@ import { Icon } from '@iconify/react';
 import { IconAdd, IconTrash, IconCancel } from './icons';
 import type { Branch, RegionCode } from '../../types/settings';
 import { useAuth } from '../../contexts/AuthContext';
+import toast from 'react-hot-toast';
+import { confirmAction } from '../../lib/confirmAction';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
 
 export const StructureTab = () => {
   const { user } = useAuth();
@@ -42,9 +45,9 @@ export const StructureTab = () => {
     try {
       await apiClient.post('/branches', { name: branchName });
       await loadBranches();
-      alert('Filial muvaffaqiyatli qo\'shildi');
+      toast.success('Filial muvaffaqiyatli qo\'shildi');
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Filial qo'shilmadi"));
     }
   };
 
@@ -53,7 +56,7 @@ export const StructureTab = () => {
       await apiClient.patch(`/branches/${branchId}`, { defaultRegionCodeId });
       await loadBranches();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Filial hududi saqlanmadi"));
     }
   };
 
@@ -62,7 +65,7 @@ export const StructureTab = () => {
       await apiClient.patch(`/branches/${branchId}`, { isActive });
       await loadBranches();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Filial holati o'zgarmadi"));
     }
   };
 
@@ -83,19 +86,19 @@ export const StructureTab = () => {
       await apiClient.patch(`/branches/${branch.id}`, { regionText: trimmed || null });
       await loadBranches();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Hudud matni saqlanmadi"));
     }
   };
 
   const handleDeleteBranch = async (branchId: number, branchName: string) => {
-    if (!confirm(`"${branchName}" filialini o'chirishni xohlaysizmi?`)) return;
+    if (!(await confirmAction({ title: `"${branchName}" filiali o'chirilsinmi?`, message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     try {
       setDeletingBranchId(branchId);
       await apiClient.delete(`/branches/${branchId}`);
       await loadBranches();
-      alert('Filial muvaffaqiyatli o\'chirildi');
+      toast.success('Filial muvaffaqiyatli o\'chirildi');
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Filial o'chirilmadi"));
     } finally {
       setDeletingBranchId(null);
     }
@@ -120,7 +123,7 @@ export const StructureTab = () => {
       externalCode: regionCodeForm.externalCode.trim(),
     };
     if (!payload.name || !payload.internalCode || !payload.externalCode) {
-      alert('Barcha maydonlarni to\'ldiring');
+      toast.error('Barcha maydonlarni to\'ldiring');
       return;
     }
     try {
@@ -129,18 +132,18 @@ export const StructureTab = () => {
       setShowRegionCodeForm(false);
       await loadRegionCodes();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Hudud kodi qo'shilmadi"));
     }
   };
 
   const handleDeleteRegionCode = async (id: number, name: string) => {
-    if (!confirm(`"${name}" hudud kodini o'chirishni xohlaysizmi?`)) return;
+    if (!(await confirmAction({ title: `"${name}" hudud kodi o'chirilsinmi?`, message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     try {
       setDeletingRegionCodeId(id);
       await apiClient.delete(`/region-codes/${id}`);
       await loadRegionCodes();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Hudud kodi o'chirilmadi"));
     } finally {
       setDeletingRegionCodeId(null);
     }
@@ -166,7 +169,7 @@ export const StructureTab = () => {
               </div>
               <button
                 onClick={() => setShowBranchForm(true)}
-                className="inline-flex items-center justify-center p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                className="inline-flex items-center justify-center p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                 aria-label="Filial qo'shish"
                 title="Filial qo'shish"
               >
@@ -216,7 +219,7 @@ export const StructureTab = () => {
                           onChange={(e) =>
                             handleSetBranchRegion(branch.id, e.target.value ? Number(e.target.value) : null)
                           }
-                          className="px-2 py-1.5 border border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-blue-500"
+                          className="px-2 py-1.5 border border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500"
                           title="Filialning o'z tumani — belgilansa, invoysda tuman qo'lda tanlanmasdan Sertifikatlar/Deklaratsiya darhol chiqadi"
                         >
                           <option value="">Tuman tanlanmagan</option>
@@ -247,7 +250,7 @@ export const StructureTab = () => {
                         }
                         onBlur={() => handleRegionTextBlur(branch)}
                         placeholder="Viloyat matni (TIR/SMR/CMR) — masalan: Ферганская область"
-                        className="flex-1 min-w-0 px-3 py-1.5 border border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-blue-500"
+                        className="flex-1 min-w-0 px-3 py-1.5 border border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500"
                       />
                     </div>
                   </div>
@@ -264,7 +267,7 @@ export const StructureTab = () => {
                     value={newBranchName}
                     onChange={(e) => setNewBranchName(e.target.value)}
                     placeholder="Filial nomi"
-                    className="flex-1 px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none"
+                    className="flex-1 px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none"
                     onKeyPress={(e) => {
                       if (e.key === 'Enter' && newBranchName.trim()) {
                         handleCreateBranch(newBranchName.trim());
@@ -275,6 +278,7 @@ export const StructureTab = () => {
                     autoFocus
                   />
                   <button
+                    aria-label="Filialni saqlash"
                     onClick={() => {
                       if (newBranchName.trim()) {
                         handleCreateBranch(newBranchName.trim());
@@ -282,11 +286,11 @@ export const StructureTab = () => {
                         setShowBranchForm(false);
                       }
                     }}
-                    className="inline-flex items-center justify-center p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                    className="inline-flex items-center justify-center p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                   >
                     <IconAdd />
                   </button>
-                  <button
+                  <button aria-label="Bekor qilish"
                     onClick={() => {
                       setShowBranchForm(false);
                       setNewBranchName('');
@@ -310,7 +314,7 @@ export const StructureTab = () => {
             </div>
             <button
               onClick={() => setShowRegionCodeForm(true)}
-              className="inline-flex items-center justify-center p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+              className="inline-flex items-center justify-center p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
               aria-label="Hudud kodi qo'shish"
               title="Hudud kodi qo'shish"
             >
@@ -365,7 +369,7 @@ export const StructureTab = () => {
                   value={regionCodeForm.name}
                   onChange={(e) => setRegionCodeForm({ ...regionCodeForm, name: e.target.value })}
                   placeholder="Hudud nomi (masalan: Toshkent)"
-                  className="px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none"
+                  className="px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none"
                   autoFocus
                 />
                 <input
@@ -373,20 +377,20 @@ export const StructureTab = () => {
                   value={regionCodeForm.internalCode}
                   onChange={(e) => setRegionCodeForm({ ...regionCodeForm, internalCode: e.target.value })}
                   placeholder="Kod ichki"
-                  className="px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none"
+                  className="px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none"
                 />
                 <input
                   type="text"
                   value={regionCodeForm.externalCode}
                   onChange={(e) => setRegionCodeForm({ ...regionCodeForm, externalCode: e.target.value })}
                   placeholder="Kod tashqi"
-                  className="px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none"
+                  className="px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none"
                 />
               </div>
               <div className="flex gap-2 mt-3">
                 <button
                   onClick={handleCreateRegionCode}
-                  className="inline-flex items-center justify-center p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                  className="inline-flex items-center justify-center p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                   aria-label="Qo'shish"
                   title="Qo'shish"
                 >

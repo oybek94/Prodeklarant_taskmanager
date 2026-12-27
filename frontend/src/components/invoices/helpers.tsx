@@ -17,7 +17,7 @@ export const StatusBadge = ({ status, onClick, isMobile, progress }: { status: s
   })();
 
   const baseClasses = "inline-flex items-center gap-1.5 rounded-full border transition-all duration-200 hover:shadow-sm backdrop-blur-sm cursor-pointer hover:-translate-y-[1px]";
-  const sizeClasses = isMobile ? "px-2.5 py-0.5 text-[10px] font-bold tracking-wide" : "px-3 py-1 text-xs font-semibold shadow-sm";
+  const sizeClasses = isMobile ? "px-2.5 py-0.5 text-[11px] font-bold tracking-wide" : "px-3 py-1 text-xs font-semibold shadow-sm";
   const hasProgress = typeof progress === 'number';
   const buttonBg = hasProgress ? 'bg-white dark:bg-gray-800' : config.bg;
   

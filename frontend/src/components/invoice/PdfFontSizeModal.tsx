@@ -7,6 +7,7 @@ import {
   type PdfFontSizes,
   type PdfSectionKey,
 } from './pdf/pdfFontSizes';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface PdfFontSizeModalProps {
   pdfFontSizes: PdfFontSizes;
@@ -43,7 +44,7 @@ export function PdfFontSizeModal({
   const hasOverrides = Object.keys(pdfFontSizes).length > 0;
 
   return (
-    <motion.div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+    <ModalOverlay onClose={onClose} label="PDF shrift o'lchamlari">
       <motion.div className="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-xl font-bold text-gray-800">PDF shrift o&apos;lchamlari</h2>
@@ -111,12 +112,12 @@ export function PdfFontSizeModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
           >
             Yopish
           </button>
         </div>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
   );
 }

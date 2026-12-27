@@ -3,6 +3,9 @@ import { Icon } from '@iconify/react';
 import api from '../../lib/api';
 import { useSocket } from '../../contexts/SocketContext';
 import { useAuth } from '../../contexts/AuthContext';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
+import { confirmAction } from '../../lib/confirmAction';
 
 interface User {
   id: number;
@@ -25,11 +28,6 @@ interface Note {
 const firstName = (name: string): string => name.split(' ')[0];
 
 /** Server rad etganda (masalan ruxsat yo'q) sababini foydalanuvchiga ko'rsatish uchun */
-const apiErrorMessage = (err: unknown, fallback: string): string => {
-  const message = (err as { response?: { data?: { error?: unknown } } })?.response?.data?.error;
-  return typeof message === 'string' ? message : fallback;
-};
-
 const DashboardNotes: React.FC = () => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -109,7 +107,7 @@ const DashboardNotes: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to add note', err);
-      alert(apiErrorMessage(err, "Vazifani qo'shib bo'lmadi"));
+      toast.error(apiErrorMessage(err, "Vazifani qo'shib bo'lmadi"));
     } finally {
       setSubmitting(false);
     }
@@ -125,18 +123,18 @@ const DashboardNotes: React.FC = () => {
       console.error('Failed to toggle note', err);
       // Revert on error
       fetchData();
-      alert(apiErrorMessage(err, "Vazifa holatini o'zgartirib bo'lmadi"));
+      toast.error(apiErrorMessage(err, "Vazifa holatini o'zgartirib bo'lmadi"));
     }
   };
 
   const handleDeleteNote = async (id: number) => {
-    if (!window.confirm("Rostdan ham o'chirmoqchimisiz?")) return;
+    if (!(await confirmAction({ title: "Vazifa o'chirilsinmi?", message: 'Uni qayta tiklab bo\'lmaydi.', confirmLabel: "O'chirish" }))) return;
     try {
       await api.delete(`/dashboard-notes/${id}`);
       setNotes(prev => prev.filter(n => n.id !== id));
     } catch (err) {
       console.error('Failed to delete note', err);
-      alert(apiErrorMessage(err, "Vazifani o'chirib bo'lmadi"));
+      toast.error(apiErrorMessage(err, "Vazifani o'chirib bo'lmadi"));
     }
   };
 
@@ -151,7 +149,7 @@ const DashboardNotes: React.FC = () => {
       setEditingNoteId(null);
     } catch (err) {
       console.error('Failed to edit note', err);
-      alert(apiErrorMessage(err, "Vazifani tahrirlab bo'lmadi"));
+      toast.error(apiErrorMessage(err, "Vazifani tahrirlab bo'lmadi"));
     }
   };
 
@@ -209,7 +207,7 @@ const DashboardNotes: React.FC = () => {
                 className={`mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
                   note.isCompleted
                     ? 'border-blue-700 bg-blue-700 text-white dark:border-blue-400 dark:bg-blue-400 dark:text-blue-950'
-                    : 'border-slate-400 dark:border-gray-500 text-transparent hover:border-blue-600'
+                    : 'border-slate-400 dark:border-gray-500 text-transparent hover:border-indigo-600'
                 }`}
               >
                 <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4" />
@@ -315,13 +313,13 @@ const DashboardNotes: React.FC = () => {
               placeholder="Yangi vazifa qo'shish..."
               aria-label="Yangi vazifa"
               required
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 px-3.5 text-sm font-semibold text-gray-900 dark:text-white outline-none transition-colors focus:border-blue-600"
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 px-3.5 text-sm font-semibold text-gray-900 dark:text-white outline-none transition-colors focus:border-indigo-600"
             />
             <button
               type="submit"
               disabled={submitting || !content.trim()}
               aria-label="Vazifa qo'shish"
-              className="flex min-h-[44px] w-11 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-400 dark:text-blue-950 dark:hover:bg-blue-300"
+              className="flex min-h-[44px] w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? (
                 <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"></span>

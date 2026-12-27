@@ -3,6 +3,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import apiClient from '../lib/api';
 import RichTextEditor from '../components/RichTextEditor';
 import { Icon } from '@iconify/react';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 
 interface Material {
   id: number;
@@ -71,12 +73,12 @@ export default function TrainingStageEdit() {
         });
         setEditorContent(foundStage.description || '');
       } else {
-        alert('Bosqich topilmadi');
+        toast.error('Bosqich topilmadi');
         navigate(`/training/${trainingId}/manage`);
       }
     } catch (error) {
       console.error('Error fetching data:', error);
-      alert('Ma\'lumotlarni yuklashda xatolik');
+      toast.error('Ma\'lumotlarni yuklashda xatolik');
       navigate(`/training/${trainingId}/manage`);
     } finally {
       setLoading(false);
@@ -91,11 +93,11 @@ export default function TrainingStageEdit() {
         ...form,
         description: editorContent,
       });
-      alert('Maqola muvaffaqiyatli saqlandi!');
+      toast.success('Maqola muvaffaqiyatli saqlandi!');
       navigate(`/training/${trainingId}/manage`);
     } catch (error: any) {
       console.error('Error saving stage:', error);
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Maqola saqlanmadi"));
     } finally {
       setSaving(false);
     }
@@ -121,7 +123,7 @@ export default function TrainingStageEdit() {
           </div>
           <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Bosqich topilmadi</h2>
           <p className="text-slate-500 mb-8">Ushbu bosqich tizimda mavjud emas yoki o'chirib yuborilgan.</p>
-          <Link to={`/training/${trainingId}/manage`} className="inline-flex items-center gap-2 px-8 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-slate-800 transition-all">
+          <Link to={`/training/${trainingId}/manage`} className="inline-flex items-center gap-2 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black transition-all">
             <Icon icon="solar:arrow-left-bold-duotone" className="w-5 h-5" />
             Boshqaruvga qaytish
           </Link>
@@ -136,14 +138,14 @@ export default function TrainingStageEdit() {
       <header className="sticky top-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-[1600px] mx-auto px-6 h-24 flex items-center justify-between">
           <div className="flex items-center gap-6">
-            <button
+            <button aria-label="Boshqaruvga qaytish"
               onClick={() => navigate(`/training/${trainingId}/manage`)}
               className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition-all active:scale-90"
             >
               <Icon icon="solar:alt-arrow-left-bold-duotone" className="w-6 h-6" />
             </button>
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
+              <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1">
                 <span>O'qitish</span>
                 <Icon icon="solar:alt-arrow-right-bold-duotone" className="w-3 h-3" />
                 <span>{training.title}</span>
@@ -187,8 +189,8 @@ export default function TrainingStageEdit() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="md:col-span-2 space-y-2">
-                <label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Bosqich Sarlavhasi</label>
-                <input
+                <label htmlFor="training-stage-edit-1" className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Bosqich Sarlavhasi</label>
+                <input id="training-stage-edit-1"
                   type="text"
                   required
                   value={form.title}
@@ -198,8 +200,8 @@ export default function TrainingStageEdit() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Tartib Raqami</label>
-                <input
+                <label htmlFor="training-stage-edit-2" className="text-xs font-black uppercase tracking-widest text-slate-400 ml-1">Tartib Raqami</label>
+                <input id="training-stage-edit-2"
                   type="number"
                   value={form.orderIndex}
                   onChange={(e) => setForm({ ...form, orderIndex: parseInt(e.target.value) || 0 })}

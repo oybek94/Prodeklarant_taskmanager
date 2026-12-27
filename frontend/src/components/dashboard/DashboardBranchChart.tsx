@@ -14,18 +14,16 @@ interface DashboardBranchChartProps {
 
 export const DashboardBranchChart: React.FC<DashboardBranchChartProps> = ({ stats, loading, statsError }) => {
   return (
-    <div className="relative bg-white/60 dark:bg-gray-900/60 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border-[1.5px] border-white/80 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-full min-h-[420px] overflow-hidden group">
+    <div className="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-full min-h-[420px] overflow-hidden group">
       
-      {/* Background Glow */}
-      <div className="absolute -left-20 -bottom-20 w-[30rem] h-[30rem] bg-gradient-to-tr from-blue-400/10 via-indigo-400/5 to-transparent rounded-full blur-3xl opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
 
       <div className="flex items-center gap-4 mb-4 relative z-10">
-        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-100 dark:from-indigo-900/30 dark:to-purple-900/30 flex items-center justify-center shadow-inner shrink-0">
+        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center shrink-0">
           <Icon icon="solar:pie-chart-2-bold-duotone" className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600 dark:text-indigo-400" />
         </div>
         <div>
           <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">Filiallar ulushi</h2>
-          <p className="text-[10px] font-black tracking-widest text-gray-400 dark:text-gray-500 uppercase mt-1">Bajarilgan ishlar</p>
+          <p className="text-[11px] font-black tracking-widest text-gray-400 dark:text-gray-500 uppercase mt-1">Bajarilgan ishlar</p>
         </div>
       </div>
 

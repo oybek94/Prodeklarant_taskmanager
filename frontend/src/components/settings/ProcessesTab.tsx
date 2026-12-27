@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import apiClient from '../../lib/api';
 import { Icon } from '@iconify/react';
 import type { ProcessSetting } from '../../types/settings';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
 
 export const ProcessesTab = () => {
   const [processSettings, setProcessSettings] = useState<ProcessSetting[]>([]);
@@ -48,9 +50,9 @@ export const ProcessesTab = () => {
       }));
       await apiClient.put('/process/settings', { settings });
       await loadProcessSettings();
-      alert('Jarayon sozlamalari muvaffaqiyatli saqlandi');
+      toast.success('Jarayon sozlamalari muvaffaqiyatli saqlandi');
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Jarayon sozlamalari saqlanmadi"));
     } finally {
       setSavingProcessSettings(false);
     }
@@ -63,7 +65,7 @@ export const ProcessesTab = () => {
         <button
           onClick={handleSaveProcessSettings}
           disabled={savingProcessSettings}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium disabled:opacity-50 flex items-center gap-2"
+          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium disabled:opacity-50 flex items-center gap-2"
         >
           {savingProcessSettings ? (
             <>
@@ -108,7 +110,7 @@ export const ProcessesTab = () => {
                           ...processSettingsEdits,
                           [setting.processType]: { ...processSettingsEdits[setting.processType], estimatedTime: e.target.value }
                         })}
-                        className="w-20 mx-auto px-2 py-1.5 border border-gray-300 dark:border-slate-600 rounded focus:ring-1 focus:ring-blue-500 outline-none text-center"
+                        className="w-20 mx-auto px-2 py-1.5 border border-gray-300 dark:border-slate-600 rounded focus:ring-1 focus:ring-indigo-500 outline-none text-center"
                       />
                     </td>
                     <td className="py-4 px-6">
@@ -119,7 +121,7 @@ export const ProcessesTab = () => {
                           ...processSettingsEdits,
                           [setting.processType]: { ...processSettingsEdits[setting.processType], reminder1: e.target.value }
                         })}
-                        className="w-20 mx-auto px-2 py-1.5 border border-gray-300 dark:border-slate-600 rounded focus:ring-1 focus:ring-blue-500 outline-none text-center"
+                        className="w-20 mx-auto px-2 py-1.5 border border-gray-300 dark:border-slate-600 rounded focus:ring-1 focus:ring-indigo-500 outline-none text-center"
                       />
                     </td>
                     <td className="py-4 px-6">
@@ -130,7 +132,7 @@ export const ProcessesTab = () => {
                           ...processSettingsEdits,
                           [setting.processType]: { ...processSettingsEdits[setting.processType], reminder2: e.target.value }
                         })}
-                        className="w-20 mx-auto px-2 py-1.5 border border-gray-300 dark:border-slate-600 rounded focus:ring-1 focus:ring-blue-500 outline-none text-center"
+                        className="w-20 mx-auto px-2 py-1.5 border border-gray-300 dark:border-slate-600 rounded focus:ring-1 focus:ring-indigo-500 outline-none text-center"
                       />
                     </td>
                     <td className="py-4 px-6">
@@ -141,7 +143,7 @@ export const ProcessesTab = () => {
                           ...processSettingsEdits,
                           [setting.processType]: { ...processSettingsEdits[setting.processType], reminder3: e.target.value }
                         })}
-                        className="w-20 mx-auto px-2 py-1.5 border border-gray-300 dark:border-slate-600 rounded focus:ring-1 focus:ring-blue-500 outline-none text-center"
+                        className="w-20 mx-auto px-2 py-1.5 border border-gray-300 dark:border-slate-600 rounded focus:ring-1 focus:ring-indigo-500 outline-none text-center"
                       />
                     </td>
                   </tr>

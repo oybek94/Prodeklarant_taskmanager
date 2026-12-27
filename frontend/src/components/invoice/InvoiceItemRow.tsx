@@ -234,7 +234,7 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
           return (
             <td key={key} className="px-2 py-2 text-center no-screenshot">
               {showRemoveButton && (
-                <button type="button" onClick={() => removeItem(index)} className="text-red-600 hover:text-red-800 text-sm">✕</button>
+                <button aria-label="Qatorni o'chirish" type="button" onClick={() => removeItem(index)} className="text-red-600 hover:text-red-800 text-sm">✕</button>
               )}
             </td>
           );

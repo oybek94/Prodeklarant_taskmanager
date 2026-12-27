@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icon } from '@iconify/react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import CurrencyDisplay from '../../components/CurrencyDisplay';
 import { CopyIconButton } from '../../components/CopyIconButton';
 import { TableSkeleton } from '../../components/common/Skeleton';
@@ -34,6 +34,10 @@ interface InvoicesViewProps {
 const FONT = "font-['Onest',system-ui,sans-serif]";
 const MONO = "font-['JetBrains_Mono',ui-monospace,monospace]";
 
+// Jadval noutbukka (1366–1536 px) sig'maganda "Filial" sana yoniga, "Avto" izoh ustiga ko'chadi.
+// O'lchov — oynaniki emas, jadval konteynerniki: yon menyu ochiq-yopiqligi ham hisobga olinadi
+const WIDE = 'hidden @min-[1360px]:table-cell';
+const NARROW = '@min-[1360px]:hidden';
 const TH = 'px-3 py-3 text-left text-xs font-semibold text-[#5B6472] dark:text-gray-400 uppercase tracking-[0.04em] bg-[#FAFBFC] dark:bg-gray-800/60 border-b border-[#E3E6EB] dark:border-gray-700 whitespace-nowrap';
 
 // Sahifa raqamlari: 1 … (joriy-1) joriy (joriy+1) … oxirgi
@@ -99,8 +103,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
     <div className={FONT}>
       {invoices.length === 0 && !hasActiveFilters ? (
         <div className="p-16 text-center lg:py-24">
-          <div className="bg-[#E3F3F1] dark:bg-[#0B6E6E]/25 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Icon icon="solar:document-text-bold-duotone" className="w-10 h-10 text-[#0B6E6E] dark:text-[#5FD0C8]" />
+          <div className="bg-[#E6EEF7] dark:bg-[#004E98]/25 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Icon icon="solar:document-text-bold-duotone" className="w-10 h-10 text-[#004E98] dark:text-[#8FBFEA]" />
           </div>
           <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">Invoice'lar hozircha yo&apos;q</h3>
           <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed">Yangi invoice yaratish uchun yuqoridagi &quot;Yangi invoys&quot; tugmasini bosing va jarayonni boshlang.</p>
@@ -111,7 +115,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             <Icon icon="solar:magnifer-bold-duotone" className="w-10 h-10 text-gray-400" />
           </div>
           <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">Natija topilmadi</h3>
-          <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed">Siz qidirayotgan qidiruv so&apos;rovi yoki filtrlarga mos keluvchi invoice topilmadi.</p>
+          <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed">Siz qidirayotgan qidiruv so&apos;rovi yoki filtrlarga mos keluvchi invoys topilmadi.</p>
         </div>
       ) : isMobile ? (
         <div className="flex flex-col gap-3.5">
@@ -124,14 +128,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               <div
                 key={invoice.id}
                 onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('button')) return;
+                  if ((e.target as HTMLElement).closest('button, a')) return;
                   navigate(`/invoices/task/${invoice.taskId}`);
                 }}
                 className="cursor-pointer bg-white dark:bg-gray-800 border border-[#E3E6EB] dark:border-gray-700 rounded-[14px] px-4 py-3.5 flex flex-col gap-3"
               >
                 <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
-                    <div className={`${MONO} text-[13px] font-medium text-[#0B6E6E] dark:text-[#5FD0C8]`}>#{invoice.invoiceNumber}</div>
+                    <Link to={`/invoices/task/${invoice.taskId}`} className={`${MONO} text-[13px] font-medium text-[#004E98] dark:text-[#8FBFEA]`}>#{invoice.invoiceNumber}</Link>
                     <div className="font-semibold text-[15px] mt-[3px] text-[#151A22] dark:text-gray-100 truncate">{invoice.client?.name || '-'}</div>
                     <div className="text-xs text-[#5B6472] dark:text-gray-400 mt-0.5">
                       {formatDateOnly(invoice.date)} · {branchName} · {vehicle}
@@ -178,19 +182,20 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
           })}
         </div>
       ) : (
+        <div className="@container">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1400px] border-collapse text-sm">
+          <table className="w-full min-w-[980px] @min-[1360px]:min-w-[1340px] border-collapse text-sm">
             <thead>
               <tr>
                 <th className={`${TH} !pl-5`}>Invoys</th>
                 <th className={TH}>Mijoz / jo'natuvchi → qabul qiluvchi</th>
-                <th className={TH}>Filial</th>
-                <th className={TH}>Avto</th>
-                <th className={TH}>Izoh</th>
-                <th className={`${TH} w-[190px]`}>Bosqichlar</th>
+                <th className={`${TH} ${WIDE}`}>Filial</th>
+                <th className={`${TH} ${WIDE}`}>Avto</th>
+                <th className={TH}><span className={NARROW}>Avto / izoh</span><span className="hidden @min-[1360px]:inline">Izoh</span></th>
+                <th className={`${TH} w-[150px] @min-[1360px]:w-[190px]`}>Bosqichlar</th>
                 <th className={`${TH} !text-right`}>Summa</th>
                 <th className={TH}>Holat</th>
-                <th className={`${TH} w-[150px] !pr-5`}><span className="sr-only">Amallar</span></th>
+                <th className={`${TH} w-[130px] !pr-5`}><span className="sr-only">Amallar</span></th>
               </tr>
             </thead>
             <tbody>
@@ -208,16 +213,16 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <tr
                     key={invoice.id}
                     onClick={(e) => {
-                      if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('a')) return;
+                      if ((e.target as HTMLElement).closest('button, a')) return;
                       navigate(`/invoices/task/${invoice.taskId}`);
                     }}
                     className="group cursor-pointer border-b border-[#EEF0F3] dark:border-gray-700/70 hover:bg-[#F7F9FB] dark:hover:bg-gray-700/40 transition-colors"
                   >
                     <td className="py-2 pl-5 pr-3 whitespace-nowrap">
-                      <div className={`${MONO} text-[13px] font-medium text-[#0B6E6E] dark:text-[#5FD0C8]`}>#{invoice.invoiceNumber}</div>
-                      <div className="text-xs text-[#5B6472] dark:text-gray-400 mt-0.5">{formatDateOnly(invoice.date)}</div>
+                      <Link to={`/invoices/task/${invoice.taskId}`} className={`${MONO} text-[13px] font-medium text-[#004E98] dark:text-[#8FBFEA] hover:underline`}>#{invoice.invoiceNumber}</Link>
+                      <div className="text-xs text-[#5B6472] dark:text-gray-400 mt-0.5">{formatDateOnly(invoice.date)}<span className={NARROW}> · {branchName}</span></div>
                     </td>
-                    <td className="py-2 px-3 max-w-[280px]" title={parties || undefined}>
+                    <td className="py-2 px-3 max-w-[210px] @min-[1360px]:max-w-[280px]" title={parties || undefined}>
                       <div className="font-semibold text-[#151A22] dark:text-gray-100 truncate">{invoice.client?.name || '-'}</div>
                       {invoice.clientId && invoice.contractId && senderReceiver ? (
                         <button
@@ -226,7 +231,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             setShowClientModalId(invoice.clientId);
                             setShowContractModalId(invoice.contractId || null);
                           }}
-                          className="block max-w-full text-left text-xs text-[#5B6472] dark:text-gray-400 mt-0.5 hover:text-[#0B6E6E] dark:hover:text-[#5FD0C8] hover:underline truncate"
+                          className="block max-w-full text-left text-xs text-[#5B6472] dark:text-gray-400 mt-0.5 hover:text-[#004E98] dark:hover:text-[#8FBFEA] hover:underline truncate"
                         >
                           {senderReceiver}
                         </button>
@@ -236,8 +241,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         </div>
                       )}
                     </td>
-                    <td className="py-2 px-3 whitespace-nowrap text-[#2B3340] dark:text-gray-300">{branchName}</td>
-                    <td className={`py-2 px-3 whitespace-nowrap ${MONO} text-[13px] text-[#2B3340] dark:text-gray-300`}>
+                    <td className={`${WIDE} py-2 px-3 whitespace-nowrap text-[#2B3340] dark:text-gray-300`}>{branchName}</td>
+                    <td className={`${WIDE} py-2 px-3 whitespace-nowrap ${MONO} text-[13px] text-[#2B3340] dark:text-gray-300`}>
                       <div className="flex items-center gap-2">
                         <span>{vehicle || '-'}</span>
                         {vehicle && (
@@ -249,10 +254,18 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       </div>
                     </td>
                     <td
-                      className="py-2 px-3 max-w-[220px] text-xs text-[#2B3340] dark:text-gray-300"
+                      className="py-2 px-3 max-w-[180px] @min-[1360px]:max-w-[220px] text-xs text-[#2B3340] dark:text-gray-300"
                       title={invoice.task?.comments?.trim() || undefined}
                     >
-                      <div className="line-clamp-2 break-words">{invoice.task?.comments?.trim() || '—'}</div>
+                      {vehicle && (
+                        <div className={`${NARROW} ${MONO} flex items-center gap-1.5 text-[13px] whitespace-nowrap`}>
+                          <span className="truncate">{vehicle}</span>
+                          <CopyIconButton textToCopy={vehicle as string} toastMessage="Avtomobil raqami nusxalandi" />
+                        </div>
+                      )}
+                      <div className={`${vehicle ? 'line-clamp-1' : 'line-clamp-2'} @min-[1360px]:line-clamp-2 break-words`}>
+                        {invoice.task?.comments?.trim() || <span className={vehicle ? 'hidden @min-[1360px]:inline' : undefined}>—</span>}
+                      </div>
                     </td>
                     <td className="py-2 px-3">
                       <StageProgress stages={invoice.task?.stages} taskStatus={invoice.task?.status} hasErrors={hasErrors} />
@@ -274,7 +287,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       />
                     </td>
                     <td className="py-2 pl-3 pr-5 whitespace-nowrap">
-                      <div className="flex justify-end gap-0.5 opacity-[0.35] group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                      <div className="flex justify-end gap-0.5 can-hover:opacity-60 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         <button
                           type="button"
                           onClick={() => setShowTaskModalId(invoice.taskId)}
@@ -290,7 +303,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             onClick={() => handleDuplicateInvoice(invoice)}
                             disabled={duplicatingInvoiceId === invoice.id}
                             aria-label="Nusxa olish"
-                            title="Dublikat"
+                            title="Nusxa olish"
                             className="w-9 h-9 rounded-[10px] text-[#2B3340] dark:text-gray-300 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors disabled:opacity-50"
                           >
                             <Icon icon="solar:copy-bold-duotone" className="w-5 h-5" />
@@ -317,6 +330,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               })}
             </tbody>
           </table>
+        </div>
         </div>
       )}
 

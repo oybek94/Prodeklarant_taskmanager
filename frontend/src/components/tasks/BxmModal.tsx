@@ -1,6 +1,7 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '../common/Button';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface BXMModalProps {
   show: boolean;
@@ -23,11 +24,7 @@ const BXMModal: React.FC<BXMModalProps> = ({
   return (
     <AnimatePresence>
       {show && (
-    <motion.div
-      className="overlay-dialog fixed inset-0 bg-black/50 flex items-center justify-center z-[120] backdrop-blur-sm"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
+    <ModalOverlay onClose={onClose} label="Deklaratsiya to'lovi" compact className="z-[120]">
       <motion.div
         className="bg-white dark:bg-slate-900 dark:text-gray-100 rounded-lg shadow-2xl p-6 max-w-md w-full mx-4"
         initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
@@ -41,7 +38,7 @@ const BXMModal: React.FC<BXMModalProps> = ({
           <select
             value={bxmMultiplier}
             onChange={(e) => setBxmMultiplier(e.target.value)}
-            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 dark:bg-slate-800 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none"
+            className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-700 dark:bg-slate-800 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none"
           >
             <option value="1">BXM 1 barobari ({formatBxmAmountInSum(1)})</option>
             <option value="1.5">BXM 1.5 barobari ({formatBxmAmountInSum(1.5)})</option>
@@ -56,7 +53,7 @@ const BXMModal: React.FC<BXMModalProps> = ({
             type="checkbox"
             checked={afterHoursDeclaration}
             onChange={(e) => setAfterHoursDeclaration(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-indigo-500"
           />
           Ish vaqtidan tashqari rasmiylashtiruv
         </label>
@@ -79,7 +76,7 @@ const BXMModal: React.FC<BXMModalProps> = ({
           </Button>
         </div>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
       )}
     </AnimatePresence>
   );

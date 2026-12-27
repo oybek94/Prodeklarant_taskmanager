@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { Link } from 'react-router-dom';
 import apiClient from '../lib/api';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { confirmAction } from '../lib/confirmAction';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 interface Training {
   id: number;
@@ -113,18 +117,18 @@ export default function TrainingManagement() {
       setSelectedTraining(null);
       fetchTrainings();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Kurs saqlanmadi"));
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('O\'qitish kursini butunlay o\'chirishni tasdiqlaysizmi? Bu amalni orqaga qaytarib bo\'lmaydi!')) return;
+    if (!(await confirmAction({ title: "Kurs butunlay o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
 
     try {
       await apiClient.delete(`/training/${id}`);
       fetchTrainings();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Kurs o'chirilmadi"));
     }
   };
 
@@ -154,7 +158,7 @@ export default function TrainingManagement() {
         </div>
         <button
           onClick={handleAdd}
-          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-lg shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 font-semibold"
+          className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-lg shadow-indigo-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 font-semibold"
         >
           <Icon icon="solar:add-circle-bold-duotone" className="w-5 h-5" />
           Yangi Kurs Qo'shish
@@ -172,7 +176,7 @@ export default function TrainingManagement() {
           </p>
           <button
             onClick={handleAdd}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium"
           >
             Birinchi kursni yaratish
           </button>
@@ -248,7 +252,7 @@ export default function TrainingManagement() {
                 <div className="flex flex-col gap-2 pt-4 border-t border-gray-100 dark:border-slate-700">
                   <Link
                     to={`/training/${training.id}/manage`}
-                    className="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-center text-sm font-bold shadow-md hover:shadow-lg transition-all"
+                    className="w-full px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-center text-sm font-bold shadow-md hover:shadow-lg transition-all"
                   >
                     Boshqarish
                   </Link>
@@ -277,43 +281,43 @@ export default function TrainingManagement() {
 
       {/* Add Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <ModalOverlay onClose={() => setShowAddModal(false)} label="Yangi o'qitish kursi" guardInput>
           <div className="bg-white rounded-lg p-6 w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">Yangi O'qitish Kursi</h2>
             <form onSubmit={handleSubmit}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-management-1" className="block text-sm font-medium text-gray-700 mb-1">
                     Sarlavha *
                   </label>
-                  <input
+                  <input id="training-management-1"
                     type="text"
                     required
                     value={formData.title}
                     onChange={(e) =>
                       setFormData({ ...formData, title: e.target.value })
                     }
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-management-2" className="block text-sm font-medium text-gray-700 mb-1">
                     Tavsif
                   </label>
-                  <textarea
+                  <textarea id="training-management-2"
                     value={formData.description}
                     onChange={(e) =>
                       setFormData({ ...formData, description: e.target.value })
                     }
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
                     rows={3}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-management-3" className="block text-sm font-medium text-gray-700 mb-1">
                     Tartib raqami
                   </label>
-                  <input
+                  <input id="training-management-3"
                     type="number"
                     value={formData.orderIndex}
                     onChange={(e) =>
@@ -322,7 +326,7 @@ export default function TrainingManagement() {
                         orderIndex: parseInt(e.target.value) || 0,
                       })
                     }
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <div className="flex items-center gap-4 flex-wrap">
@@ -353,7 +357,7 @@ export default function TrainingManagement() {
               <div className="flex gap-2 mt-6">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
                 >
                   Yaratish
                 </button>
@@ -367,48 +371,52 @@ export default function TrainingManagement() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {/* Edit Modal */}
       {showEditModal && selectedTraining && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <ModalOverlay
+          onClose={() => { setShowEditModal(false); setSelectedTraining(null); }}
+          label="O'qitish kursini tahrirlash"
+          guardInput
+        >
           <div className="bg-white rounded-lg p-6 w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">O'qitish Kursini Tahrirlash</h2>
             <form onSubmit={handleSubmit}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-management-4" className="block text-sm font-medium text-gray-700 mb-1">
                     Sarlavha *
                   </label>
-                  <input
+                  <input id="training-management-4"
                     type="text"
                     required
                     value={formData.title}
                     onChange={(e) =>
                       setFormData({ ...formData, title: e.target.value })
                     }
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-management-5" className="block text-sm font-medium text-gray-700 mb-1">
                     Tavsif
                   </label>
-                  <textarea
+                  <textarea id="training-management-5"
                     value={formData.description}
                     onChange={(e) =>
                       setFormData({ ...formData, description: e.target.value })
                     }
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
                     rows={3}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-management-6" className="block text-sm font-medium text-gray-700 mb-1">
                     Tartib raqami
                   </label>
-                  <input
+                  <input id="training-management-6"
                     type="number"
                     value={formData.orderIndex}
                     onChange={(e) =>
@@ -417,7 +425,7 @@ export default function TrainingManagement() {
                         orderIndex: parseInt(e.target.value) || 0,
                       })
                     }
-                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <div className="flex items-center gap-4 flex-wrap">
@@ -448,7 +456,7 @@ export default function TrainingManagement() {
               <div className="flex gap-2 mt-6">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
                 >
                   Saqlash
                 </button>
@@ -465,7 +473,7 @@ export default function TrainingManagement() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

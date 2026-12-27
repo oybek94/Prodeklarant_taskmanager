@@ -19,7 +19,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm ring-1 ring-blue-600/50 dark:bg-blue-600 dark:hover:bg-blue-500',
+  primary: 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm ring-1 ring-indigo-600/50',
   secondary: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 shadow-sm dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-gray-200 dark:border-slate-600',
   destructive: 'bg-red-600 hover:bg-red-700 text-white shadow-sm ring-1 ring-red-600/50 dark:bg-red-600 dark:hover:bg-red-500',
   outline: 'bg-transparent hover:bg-gray-50 text-gray-700 border border-gray-300 dark:text-gray-200 dark:border-slate-600 dark:hover:bg-slate-800',
@@ -52,7 +52,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     
     // Focus ring colors based on variant
     const focusRing = {
-      primary: 'focus:ring-blue-500 dark:focus:ring-offset-slate-900',
+      primary: 'focus:ring-indigo-500 dark:focus:ring-offset-slate-900',
       secondary: 'focus:ring-gray-400 dark:focus:ring-offset-slate-900',
       destructive: 'focus:ring-red-500 dark:focus:ring-offset-slate-900',
       outline: 'focus:ring-gray-400 dark:focus:ring-offset-slate-900',

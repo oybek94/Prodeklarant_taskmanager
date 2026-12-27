@@ -156,7 +156,7 @@ export default function PortalAccessCard({ clientId, className = 'mb-4' }: { cli
           <button
             type="button"
             onClick={() => { navigator.clipboard.writeText(message); toast.success('Xabar nusxalandi'); }}
-            className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700"
+            className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700"
           >
             <Icon icon="solar:copy-bold-duotone" className="w-4 h-4" />
             Xabarni nusxalash (Telegram/SMS uchun)

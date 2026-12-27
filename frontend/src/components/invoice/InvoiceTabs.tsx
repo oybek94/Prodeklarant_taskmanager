@@ -34,7 +34,7 @@ export const InvoiceTabs: React.FC<InvoiceTabsProps> = ({ viewTab, setViewTab })
             /* Faol chiziq absolyut element emas, tugmaning o'z `border-b-2` si:
                ilgari `overflow-x-auto` konteyner vertikal bo'yicha ham kesib
                qo'yardi va chiziq bilan matn qirqilib qolardi. */
-            className={`-mb-px shrink-0 border-b-2 px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
+            className={`-mb-px shrink-0 border-b-2 px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
               // `text-blue-700` ataylab: dark mode uni index.css'da
               // text-blue-400 ga o'giradi, `text-blue-600` esa qoplanmagan va
               // qorong'i fonda kontrasti yetarli emas

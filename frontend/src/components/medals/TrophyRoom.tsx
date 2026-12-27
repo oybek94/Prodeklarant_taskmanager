@@ -94,7 +94,7 @@ const TrophyRoom: React.FC<TrophyRoomProps> = ({ userId }) => {
               {/* Tooltip */}
               <div className={`on-dark absolute top-full mt-2 w-56 max-w-[calc(100vw-2rem)] p-3.5 bg-gray-900 text-white text-xs rounded-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all z-50 pointer-events-none shadow-2xl border border-gray-700 ${tooltipPos}`}>
                 <div className={`font-extrabold text-[13px] uppercase tracking-wider mb-1 ${details.color}`}>{details.name}</div>
-                <div className="text-[10px] font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-300 inline-block mb-2 border border-gray-700">
+                <div className="text-[11px] font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-300 inline-block mb-2 border border-gray-700">
                   {TIER_LABELS[details.tier]}
                 </div>
                 <p className="text-gray-300 mb-2.5 font-medium leading-relaxed">{details.description}</p>
@@ -104,7 +104,7 @@ const TrophyRoom: React.FC<TrophyRoomProps> = ({ userId }) => {
                     <p className="text-amber-400 font-bold mb-1.5 flex items-center gap-1.5 text-[11px]">
                       <Icon icon="solar:lock-bold-duotone" className="w-3.5 h-3.5" /> Hali olinmagan
                     </p>
-                    <p className="text-gray-400 text-[10px] mb-2 leading-tight">Ushbu medalni qo'lga kiritish orqali quyidagi mukofotlarga ega bo'lasiz:</p>
+                    <p className="text-gray-400 text-[11px] mb-2 leading-tight">Ushbu medalni qo'lga kiritish orqali quyidagi mukofotlarga ega bo'lasiz:</p>
                     <div className="flex justify-between items-center gap-2 font-bold text-[11px]">
                       <span className="text-green-400">{(details.cashBonus || 0).toLocaleString('ru-RU')} UZS</span>
                       <span className="text-yellow-400">+{details.xpBonus || 0} XP</span>

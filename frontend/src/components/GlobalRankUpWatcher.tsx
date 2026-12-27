@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import apiClient from '../lib/api';
-import { getCsgoRank } from '../utils/csgoRanks';
+import { getCsgoRank, isRankPromotion } from '../utils/csgoRanks';
 import { RankUpCeremony } from './RankUpCeremony';
 
 export const GlobalRankUpWatcher = () => {
@@ -19,9 +19,8 @@ export const GlobalRankUpWatcher = () => {
       const lastRankTitle = localStorage.getItem(storageKey);
       const newRank = getCsgoRank(newXP);
 
-      if (lastRankTitle && lastRankTitle !== newRank.title) {
-        // Did we rank UP (forward) or just drop? Assume any change is rank up for now, 
-        // or strictly verify we didn't go backwards. If xp mapping is sorted, we can check.
+      // Yangi mavsum yoki bekor qilingan bosqich unvonni tushiradi — bunda tabrik chiqmaydi
+      if (lastRankTitle && isRankPromotion(lastRankTitle, newRank.title)) {
         setRankUpData({
           oldRank: lastRankTitle,
           newRank: newRank.title,

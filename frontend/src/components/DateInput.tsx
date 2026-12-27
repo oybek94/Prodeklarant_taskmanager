@@ -9,6 +9,7 @@ type DateInputProps = {
   placeholder?: string;
   disabled?: boolean;
   name?: string;
+  id?: string;
 };
 
 const toDisplay = (iso: string) => {
@@ -52,7 +53,7 @@ const formatWithDots = (raw: string) => {
   return `${day}.${month}.${year}`;
 };
 
-const DateInput = ({ value, onChange, required, className, placeholder, disabled, name }: DateInputProps) => {
+const DateInput = ({ value, onChange, required, className, placeholder, disabled, name, id }: DateInputProps) => {
   const [displayValue, setDisplayValue] = useState(toDisplay(value));
   const dateInputRef = useRef<HTMLInputElement>(null);
 
@@ -97,6 +98,7 @@ const DateInput = ({ value, onChange, required, className, placeholder, disabled
   return (
     <div className={wrapperClasses}>
       <input
+        id={id}
         type="text"
         inputMode="numeric"
         value={displayValue}
@@ -109,12 +111,16 @@ const DateInput = ({ value, onChange, required, className, placeholder, disabled
         name={name}
         autoComplete="off"
       />
-      <div 
+      <button
+        type="button"
+        tabIndex={-1}
+        disabled={disabled}
+        aria-label="Kalendarni ochish"
         className="absolute right-0 inset-y-0 flex items-center justify-center pr-3 cursor-pointer"
         onClick={handleIconClick}
       >
         <Icon icon="solar:calendar-bold-duotone" className="w-4 h-4 text-gray-400 hover:text-indigo-500 transition-colors" />
-      </div>
+      </button>
       <input
         type="date"
         ref={dateInputRef}
@@ -129,6 +135,8 @@ const DateInput = ({ value, onChange, required, className, placeholder, disabled
           }
         }}
         disabled={disabled}
+        tabIndex={-1}
+        aria-hidden="true"
         className="absolute opacity-0 pointer-events-none w-0 h-0"
       />
     </div>

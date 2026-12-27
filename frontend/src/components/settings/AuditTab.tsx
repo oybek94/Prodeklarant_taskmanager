@@ -95,7 +95,7 @@ export const AuditTab = () => {
             type="button"
             aria-pressed={view === id}
             onClick={() => { setView(id); setRows([]); setNextBefore(null); }}
-            className={`px-4 py-2 rounded-xl text-sm font-medium ${view === id ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-200'}`}
+            className={`px-4 py-2 rounded-xl text-sm font-medium ${view === id ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-200'}`}
           >
             {label}
           </button>

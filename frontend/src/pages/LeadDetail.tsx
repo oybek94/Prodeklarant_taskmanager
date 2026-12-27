@@ -5,6 +5,9 @@ import apiClient from '../lib/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import type { LeadStage } from './Leads';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { confirmAction } from '../lib/confirmAction';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 const formatPhoneForCall = (phone: string | null) => {
     if (!phone) return '';
@@ -188,12 +191,12 @@ export default function LeadDetail() {
             setEditing(false);
             toast.success('Saqlandi');
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Xatolik');
+            toast.error(apiErrorMessage(err, "Lid ma'lumotlari saqlanmadi"));
         }
     };
 
     const handleDeleteActivity = async (activityId: number) => {
-        if (!confirm('Ushbu faoliyatni o\'chirishni xohlaysizmi?')) return;
+        if (!(await confirmAction({ title: "Faoliyat yozuvi o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
         try {
             const { data } = await apiClient.delete(`/leads/${id}/activities/${activityId}`);
             if (data.success) {
@@ -201,7 +204,7 @@ export default function LeadDetail() {
                 fetchLead();
             }
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Xatolik yuz berdi');
+            toast.error(apiErrorMessage(err, "Faoliyat yozuvi o'chirilmadi"));
         }
     };
 
@@ -227,7 +230,7 @@ export default function LeadDetail() {
             await fetchLead();
             toast.success('Bosqich yangilandi');
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Xatolik');
+            toast.error(apiErrorMessage(err, "Lid bosqichi o'zgarmadi"));
         }
     };
 
@@ -244,7 +247,7 @@ export default function LeadDetail() {
             await fetchLead();
             toast.success('Bosqich yangilandi');
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Xatolik');
+            toast.error(apiErrorMessage(err, "Rad etish sababi saqlanmadi"));
         }
     };
 
@@ -258,7 +261,7 @@ export default function LeadDetail() {
             await fetchLead();
             toast.success('Izoh qo\'shildi');
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Xatolik');
+            toast.error(apiErrorMessage(err, "Faoliyat qo'shilmadi"));
         } finally {
             setAddingAct(false);
         }
@@ -274,7 +277,7 @@ export default function LeadDetail() {
             playSuccessSound();
             toast.success('Eslatma saqlandi');
         } catch {
-            toast.error('Xatolik');
+            toast.error("Eslatma saqlanmadi. Qayta urinib ko'ring.");
         } finally {
             setSavingReminder(false);
         }
@@ -287,20 +290,20 @@ export default function LeadDetail() {
             playSuccessSound();
             toast.success('Telegram bot orqali eslatma yuborildi!');
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Telegram eslatma yuborishda xatolik');
+            toast.error(apiErrorMessage(err, 'Telegram eslatma yuborishda xatolik'));
         } finally {
             setSendingTelegramReminder(false);
         }
     };
 
     const handleDelete = async () => {
-        if (!confirm('Ushbu lidni o\'chirishni tasdiqlaysizmi?')) return;
+        if (!(await confirmAction({ title: "Lid o'chirilsinmi?", message: "Lid barcha faoliyat yozuvlari bilan o'chadi, uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
         try {
             await apiClient.delete(`/leads/${id}`);
             toast.success('O\'chirildi');
             navigate('/leads');
         } catch {
-            toast.error('Xatolik');
+            toast.error("Lid o'chirilmadi. Qayta urinib ko'ring.");
         }
     };
 
@@ -320,7 +323,7 @@ export default function LeadDetail() {
             {/* Back + Header */}
             <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div className="flex items-center gap-3">
-                    <button
+                    <button aria-label="Lidlar ro'yxatiga qaytish"
                         onClick={() => navigate('/leads')}
                         className="p-2 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                     >
@@ -350,7 +353,7 @@ export default function LeadDetail() {
                             <button onClick={() => setEditing(false)} className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
                                 Bekor
                             </button>
-                            <button onClick={handleSaveEdit} className="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors">
+                            <button onClick={handleSaveEdit} className="px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-colors">
                                 Saqlash
                             </button>
                         </>
@@ -393,7 +396,7 @@ export default function LeadDetail() {
                                         <p className="text-xs text-gray-400 dark:text-gray-500">{label}</p>
                                         {editing ? (
                                             <input
-                                                className="w-full text-sm text-gray-900 dark:text-white bg-transparent border-b border-gray-200 dark:border-gray-700 focus:outline-none focus:border-blue-400 py-0.5"
+                                                className="w-full text-sm text-gray-900 dark:text-white bg-transparent border-b border-gray-200 dark:border-gray-700 focus:outline-none focus:border-indigo-400 py-0.5"
                                                 value={(editForm as any)[field] ?? ''}
                                                 onChange={(e) => setEditForm({ ...editForm, [field]: e.target.value })}
                                             />
@@ -433,7 +436,7 @@ export default function LeadDetail() {
                                     <p className="text-xs text-gray-400 dark:text-gray-500">Sotuvchi</p>
                                     {editing ? (
                                         <select
-                                            className="w-full text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500 mt-0.5"
+                                            className="w-full text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-500 mt-0.5"
                                             value={(editForm as any).assignedToId ?? ''}
                                             onChange={(e) => setEditForm({ ...editForm, assignedToId: e.target.value ? Number(e.target.value) : null } as any)}
                                         >
@@ -460,7 +463,7 @@ export default function LeadDetail() {
                                                     await apiClient.put(`/leads/${id}`, { hasDiscount: true });
                                                     setLead((prev) => prev ? { ...prev, hasDiscount: true } : prev);
                                                     toast.success("Saqlandi");
-                                                } catch { toast.error("Xatolik"); }
+                                                } catch { toast.error("Lid o'chirilmadi. Qayta urinib ko'ring."); }
                                             }}
                                             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
                                                 lead.hasDiscount 
@@ -476,7 +479,7 @@ export default function LeadDetail() {
                                                     await apiClient.put(`/leads/${id}`, { hasDiscount: false });
                                                     setLead((prev) => prev ? { ...prev, hasDiscount: false } : prev);
                                                     toast.success("Saqlandi");
-                                                } catch { toast.error("Xatolik"); }
+                                                } catch { toast.error("Lid o'chirilmadi. Qayta urinib ko'ring."); }
                                             }}
                                             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
                                                 !lead.hasDiscount 
@@ -530,12 +533,13 @@ export default function LeadDetail() {
                                 type="datetime-local"
                                 value={reminder}
                                 onChange={(e) => setReminder(e.target.value)}
-                                className="flex-1 px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                className="flex-1 px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             />
                             <button
+                                aria-label="Eslatmani saqlash"
                                 onClick={handleSaveReminder}
                                 disabled={savingReminder}
-                                className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors disabled:opacity-60"
+                                className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-colors disabled:opacity-60"
                             >
                                 {savingReminder
                                     ? <Icon icon="solar:refresh-bold-duotone" className="w-4 h-4 animate-spin" />
@@ -575,7 +579,7 @@ export default function LeadDetail() {
                                         type="button"
                                         onClick={() => setActType(t)}
                                         className={`flex-1 inline-flex items-center justify-center gap-2 py-2 px-3 text-sm font-medium rounded-xl border transition-all ${actType === t
-                                            ? 'bg-blue-600 text-white border-blue-600'
+                                            ? 'bg-indigo-600 text-white border-indigo-600'
                                             : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
                                             }`}
                                     >
@@ -592,12 +596,12 @@ export default function LeadDetail() {
                                 placeholder={actType === 'call'
                                     ? "Qo'ng'iroq natijasi: muddati belgilandi, qayta aloqaga chiqamiz..."
                                     : "Izoh qoldiring..."}
-                                className="w-full px-3 py-2.5 text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                                className="w-full px-3 py-2.5 text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
                             />
                             <button
                                 type="submit"
                                 disabled={addingAct}
-                                className="w-full py-2.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                                className="w-full py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
                             >
                                 {addingAct
                                     ? <Icon icon="solar:refresh-bold-duotone" className="w-4 h-4 animate-spin" />
@@ -662,7 +666,11 @@ export default function LeadDetail() {
 
             {/* Lost Reason Modal */}
             {changingStage && (
-                <div className="overlay-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+                <ModalOverlay
+                  onClose={() => { setChangingStage(false); setPendingStage(null); setLostReason(''); }}
+                  label="Rad etish sababi"
+                  compact closeOnBackdrop={false}
+                >
                     <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm p-6">
                         <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">Rad etish sababi</h3>
                         <p className="text-sm text-gray-500 mb-4">Mijoz nima sababdan rad etganini yozing</p>
@@ -688,7 +696,7 @@ export default function LeadDetail() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </ModalOverlay>
             )}
         </div>
     );

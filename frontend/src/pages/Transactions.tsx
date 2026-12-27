@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 import apiClient from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsMobile } from '../utils/useIsMobile';
@@ -26,11 +27,6 @@ function emptyForm(isAdmin: boolean, userId: number | null): TransactionFormData
     comment: '', date: localIsoDate(), clientId: '', workerId: isAdmin || userId == null ? '' : String(userId),
     expenseCategory: '', virtualCardId: '', salarySource: 'SALARY',
   };
-}
-
-function errorMessage(error: unknown): string {
-  const data = (error as { response?: { data?: { error?: unknown } } })?.response?.data?.error;
-  return typeof data === 'string' ? data : 'Xatolik yuz berdi';
 }
 
 const Transactions = () => {
@@ -151,7 +147,7 @@ const Transactions = () => {
       closeForm();
       refresh();
     } catch (error) {
-      setFormError(errorMessage(error));
+      setFormError(apiErrorMessage(error, 'Tranzaksiya saqlanmadi'));
     } finally {
       setSaving(false);
     }
@@ -166,7 +162,7 @@ const Transactions = () => {
       setToDelete(null);
       refresh();
     } catch (error) {
-      toast.error(errorMessage(error));
+      toast.error(apiErrorMessage(error, "Tranzaksiya o'chirilmadi"));
     } finally {
       setDeleting(false);
     }

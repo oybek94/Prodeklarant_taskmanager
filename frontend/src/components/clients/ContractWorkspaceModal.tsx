@@ -6,6 +6,8 @@ import { SecureFileButton } from '../common/SecureFileButton';
 import { SecureImage } from '../common/SecureImage';
 import ContractFieldHint from '../contracts/ContractFieldHint';
 import type { ContractFieldHintKey } from '../../constants/contractFieldHints';
+import toast from 'react-hot-toast';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 // --- Tiplar ---------------------------------------------------------------
 
@@ -210,7 +212,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (value: boolea
       }`}
     >
       <span
-        className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}`}
+        className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-[#fff] shadow transition-transform ${on ? 'translate-x-5' : ''}`}
       />
     </button>
   );
@@ -281,7 +283,7 @@ function ImageTile({
                 await onUpload(file, field);
               } catch (err) {
                 console.error(err);
-                alert(`${label}ni yuklashda xatolik`);
+                toast.error(`${label}ni yuklashda xatolik`);
               }
               inputEl.value = '';
             }}
@@ -313,22 +315,26 @@ export default function ContractWorkspaceModal({
 }: ContractWorkspaceModalProps) {
   const [step, setStep] = useState<StepId>(1);
   const [emailDraft, setEmailDraft] = useState('');
+  // Saqlashga urinib ko'rilgandan keyin yetishmagan maydonlar ko'rsatiladi; to'ldirilgani ro'yxatdan o'zi chiqadi
+  const [saveAttempted, setSaveAttempted] = useState(false);
 
   const patch = (values: Partial<ContractFormState>) => setForm((prev) => ({ ...prev, ...values }));
   const clearImage = (field: ContractImageField) => patch({ [field]: '' } as Partial<ContractFormState>);
 
   // --- Tayyorlik hisobi ---
-  const requiredFilled = [
-    form.contractNumber,
-    form.contractDate,
-    form.supplierDirector,
-    form.sellerName,
-    form.sellerLegalAddress,
-    form.buyerName,
-    form.destinationCountry,
-    form.buyerAddress,
-  ].filter(has).length;
-  const requiredTotal = 8;
+  const required: Array<{ label: string; value: string | undefined; step: StepId }> = [
+    { label: 'Shartnoma raqami', value: form.contractNumber, step: 1 },
+    { label: 'Shartnoma sanasi', value: form.contractDate, step: 1 },
+    { label: 'Direktor F.I.O.', value: form.supplierDirector, step: 1 },
+    { label: 'Sotuvchi nomi', value: form.sellerName, step: 2 },
+    { label: 'Sotuvchi manzili', value: form.sellerLegalAddress, step: 2 },
+    { label: 'Sotib oluvchi nomi', value: form.buyerName, step: 2 },
+    { label: 'Sotib oluvchi davlati', value: form.destinationCountry, step: 2 },
+    { label: 'Sotib oluvchi manzili', value: form.buyerAddress, step: 2 },
+  ];
+  const missing = required.filter((item) => !has(item.value));
+  const requiredTotal = required.length;
+  const requiredFilled = requiredTotal - missing.length;
   const pct = Math.round((requiredFilled / requiredTotal) * 100);
   const RING = 163.36;
 
@@ -351,10 +357,12 @@ export default function ContractWorkspaceModal({
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
-    // Majburiy maydon yetishmasa — foydalanuvchini o'sha qadamga olib o'tamiz,
-    // xabarni esa baribir onSubmit (validatsiya) beradi.
-    if (!stepDone[1]) setStep(1);
-    else if (!stepDone[2]) setStep(2);
+    if (missing.length > 0) {
+      e.preventDefault();
+      setSaveAttempted(true);
+      setStep(missing[0].step);
+      return;
+    }
     onSubmit(e);
   };
 
@@ -446,12 +454,11 @@ export default function ContractWorkspaceModal({
     !!form.destinationCountry && !(countries as readonly string[]).includes(form.destinationCountry);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm lg:p-5"
-      style={{ animation: 'backdropFadeIn 0.3s ease-out' }}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalOverlay
+      onClose={onClose}
+      label={title}
+      guardInput
+      className="items-stretch justify-start bg-black/60 lg:p-5"
     >
       <form
         onSubmit={handleFormSubmit}
@@ -608,6 +615,18 @@ export default function ContractWorkspaceModal({
                 <div className={`${MONO_LABEL} text-indigo-600 dark:text-indigo-300`}>QADAM {step} / 5</div>
                 <h3 className="mt-2.5 text-[26px] font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-50">{current.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">{current.lead}</p>
+                {saveAttempted && missing.length > 0 && (
+                  <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <p className="font-semibold">Saqlash uchun {missing.length} ta maydonni to'ldiring:</p>
+                    <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                      {missing.map((item) => (
+                        <li key={item.label}>
+                          <button type="button" onClick={() => setStep(item.step)} className="underline underline-offset-2 hover:no-underline">{item.label}</button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-7 pt-0.5 sm:px-12">
@@ -1274,6 +1293,6 @@ export default function ContractWorkspaceModal({
           </div>
         </div>
       </form>
-    </div>
+    </ModalOverlay>
   );
 }

@@ -3,6 +3,8 @@ import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../lib/api';
+import { confirmAction } from '../lib/confirmAction';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { invalidateUnreadNotifications } from '../lib/unreadNotifications';
 import { useNotifications } from '../hooks/useNotifications';
 import type { AppNotification } from '../hooks/useNotifications';
@@ -36,7 +38,7 @@ const processIdOf = (n: AppNotification): number | null => {
 const needsAnswer = (n: AppNotification): boolean =>
   !n.read && (n.type === 'PROCESS_REMINDER' || n.type === 'PROCESS_ESCALATED') && processIdOf(n) !== null;
 
-const showError = (error: unknown): void => { toast.error(error instanceof Error ? error.message : 'Xatolik yuz berdi'); };
+const showError = (error: unknown): void => { toast.error(apiErrorMessage(error, 'Javob saqlanmadi')); };
 
 const CARD = 'rounded-2xl border border-[#E3E6EB] dark:border-gray-700 bg-white dark:bg-gray-800';
 const MUTED = 'text-[#5B6472] dark:text-gray-400';
@@ -68,7 +70,7 @@ const Notifications = () => {
     const paymentAmount = multiplier * currentBxmUzs;
 
     if (multiplier > 1.0) {
-      if (!window.confirm(`BXM ${multiplier} barobari tanlandi. Davom etasizmi?`)) return;
+      if (!(await confirmAction({ title: `BXM ${multiplier} barobari hisoblansinmi?`, message: `To'lov: ${formatBxmAmountInSum(multiplier)}`, confirmLabel: 'Tasdiqlash', tone: 'primary' }))) return;
     }
 
     try {

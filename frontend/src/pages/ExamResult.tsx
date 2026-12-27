@@ -93,7 +93,7 @@ export default function ExamResult() {
           </div>
           <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Natija topilmadi</h2>
           <p className="text-slate-500 mb-8">Ushbu imtihon uchun hali natija qayd etilmagan.</p>
-          <Link to="/training" className="inline-flex items-center gap-2 px-8 py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-slate-800 transition-all">
+          <Link to="/training" className="inline-flex items-center gap-2 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black transition-all">
             <Icon icon="solar:arrow-left-bold-duotone" className="w-5 h-5" />
             O'qitish sahifasiga qaytish
           </Link>
@@ -140,7 +140,7 @@ export default function ExamResult() {
               <div key={i} className={`${stat.color} backdrop-blur-md rounded-3xl p-6 border border-white/10`}>
                 <Icon icon={stat.icon} className="w-6 h-6 text-white/60 mx-auto mb-2" />
                 <p className="text-2xl font-black text-white">{stat.value}</p>
-                <p className="text-[10px] font-black uppercase tracking-widest text-white/50">{stat.label}</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-white/50">{stat.label}</p>
               </div>
             ))}
           </div>
@@ -237,7 +237,7 @@ export default function ExamResult() {
           ) : (
             <button
               onClick={() => navigate('/training')} // To'g'ridan to'g'ri training ro'yxatiga qaytarsak, ochilgan yangi bosqichni o'sha yerdan tanlashi mumkin
-              className="w-full sm:w-auto px-10 py-5 bg-emerald-600 text-white rounded-[24px] font-black shadow-xl shadow-emerald-600/20 hover:bg-emerald-700 hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
+              className="w-full sm:w-auto px-10 py-5 bg-indigo-600 text-white rounded-[24px] font-black shadow-xl shadow-indigo-600/20 hover:bg-indigo-700 hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
             >
               <Icon icon="solar:arrow-right-bold-duotone" className="w-6 h-6" />
               Keyingi Bosqich
@@ -245,7 +245,7 @@ export default function ExamResult() {
           )}
           <button
             onClick={() => navigate('/training')}
-            className="w-full sm:w-auto px-10 py-5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-[24px] font-black shadow-xl hover:bg-slate-800 dark:hover:bg-slate-100 hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
+            className="w-full sm:w-auto px-10 py-5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-[24px] font-black hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
           >
             <Icon icon="solar:widget-4-bold-duotone" className="w-6 h-6" />
             Kurslar Ro'yxati

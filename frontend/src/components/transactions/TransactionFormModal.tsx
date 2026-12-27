@@ -6,6 +6,7 @@ import { ClientPicker } from './ClientPicker';
 import { formatSom } from './format';
 import { formatAmountInput, localIsoDate, shiftDays } from './formHelpers';
 import type { Client, TransactionFormData, TransactionType, User } from './types';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface TransactionFormModalProps {
   open: boolean;
@@ -37,7 +38,7 @@ const VIRTUAL_CARDS = [
   { value: '4', label: '4-karta: Maosh kartam' },
 ];
 
-const input = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
+const input = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20';
 const labelCls = 'mb-1.5 block text-sm font-medium text-gray-700';
 const chip = (on: boolean) => `rounded-lg border px-3 py-1.5 text-sm font-medium ${on ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`;
 
@@ -70,10 +71,7 @@ export function TransactionFormModal({
   useEffect(() => {
     if (!open) return;
     amountRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -92,9 +90,11 @@ export function TransactionFormModal({
   };
 
   return (
-    <div
-      className={fullScreen ? 'fixed inset-0 z-50 bg-white' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4'}
-      onClick={(e) => { if (!fullScreen && e.target === e.currentTarget) onClose(); }}
+    <ModalOverlay
+      onClose={onClose}
+      label={title}
+      guardInput dismissible={!saving}
+      className={fullScreen ? 'items-stretch justify-start bg-white backdrop-blur-none' : 'p-4'}
     >
       <div className={fullScreen ? 'flex h-full flex-col' : 'flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl'}>
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3.5">
@@ -124,7 +124,7 @@ export function TransactionFormModal({
                   value={formatAmountInput(form.amount)}
                   onChange={(e) => onFormChange({ amount: formatAmountInput(e.target.value) })}
                   placeholder="0"
-                  className="w-full rounded-lg border border-gray-200 bg-white py-3 pl-4 pr-16 text-2xl font-semibold tabular-nums text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full rounded-lg border border-gray-200 bg-white py-3 pl-4 pr-16 text-2xl font-semibold tabular-nums text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
                 <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-400">so'm</span>
               </div>
@@ -164,9 +164,9 @@ export function TransactionFormModal({
                         onChange={(e) => setNewCategory(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCategory(); } if (e.key === 'Escape') { e.stopPropagation(); setAddingCategory(false); } }}
                         placeholder="Kategoriya nomi"
-                        className="w-40 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none"
+                        className="w-40 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
                       />
-                      <button type="button" onClick={addCategory} className="rounded-lg bg-gray-900 px-2.5 text-sm font-medium text-white">OK</button>
+                      <button type="button" onClick={addCategory} className="rounded-lg bg-indigo-600 hover:bg-indigo-700 px-2.5 text-sm font-medium text-white">OK</button>
                     </div>
                   ) : (
                     <button type="button" onClick={() => setAddingCategory(true)} className="rounded-lg border border-dashed border-gray-300 px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-50">+ Yangi</button>
@@ -258,13 +258,13 @@ export function TransactionFormModal({
             )}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Bekor qilish</button>
-              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
+              <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
                 {saving ? 'Saqlanmoqda…' : 'Saqlash'}
               </button>
             </div>
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }

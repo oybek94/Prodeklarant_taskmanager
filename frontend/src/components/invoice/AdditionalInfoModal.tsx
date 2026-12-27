@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useId } from 'react';
 import InvoiceFieldHint from './InvoiceFieldHint';
 import { VehicleNumberInput } from './VehicleNumberInput';
 import type { InvoiceFieldHintKey } from '../../constants/invoiceFieldHints';
 import { motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import type { Contract, CustomField, ViewTab, InvoiceFormData } from './types';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface AdditionalInfoModalProps {
   form: InvoiceFormData;
@@ -262,7 +263,12 @@ export function AdditionalInfoModal({
   };
 
   return (
-    <motion.div className="invoice-additional-info-modal fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+    <ModalOverlay
+      onClose={onClose}
+      label="Дополнительная информация"
+      closeOnBackdrop={false}
+      className="invoice-additional-info-modal p-2 sm:p-4"
+    >
       <motion.div className={`bg-white rounded-2xl shadow-2xl w-full max-w-[720px] max-h-[90vh] flex flex-col overflow-hidden${!canEditEffective ? ' invoice-additional-info-modal-readonly' : ''}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
         {/* Sticky sarlavha */}
         <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-3.5 sm:py-[18px] border-b border-[#ECEEF4] shrink-0">
@@ -363,7 +369,7 @@ export function AdditionalInfoModal({
                             addDeliveryTermOption(trimmed);
                             setForm({ ...form, deliveryTerms: trimmed });
                           }}
-                          className="px-3 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 whitespace-nowrap transition-colors"
+                          className="px-3 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 whitespace-nowrap transition-colors"
                         >
                           Shartnomaga qo&apos;shish
                         </button>
@@ -426,7 +432,7 @@ export function AdditionalInfoModal({
                           title={opt}
                         >
                           <div className="flex items-center justify-between w-full">
-                            <span className={`text-[10px] font-bold uppercase tracking-wider ${form.customsAddress === opt ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500'}`}>
+                            <span className={`text-[11px] font-bold uppercase tracking-wider ${form.customsAddress === opt ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500'}`}>
                               Manzil {idx + 1}
                             </span>
                             {form.customsAddress === opt && (
@@ -671,7 +677,7 @@ export function AdditionalInfoModal({
           )}
         </div>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
   );
 }
 
@@ -743,14 +749,15 @@ function FieldBlock({
   /** Maydon yonidagi "i" tugmasi uchun yordam kaliti */
   hint?: InvoiceFieldHintKey;
 }) {
+  const labelId = useId();
   if (inline) {
     return (
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:flex-nowrap">
+      <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:flex-nowrap">
         <div className="w-full sm:w-[200px] shrink-0 flex items-center gap-1">
-          <label className="min-w-0 text-[13px] text-[#5B6178] leading-tight" title={label}>
+          <span id={labelId} className="min-w-0 text-[13px] text-[#5B6178] leading-tight" title={label}>
             {label}
             {required && <span className="text-red-500 ml-0.5">*</span>}
-          </label>
+          </span>
           {hint && <InvoiceFieldHint field={hint} />}
         </div>
         <div className="flex-1 min-w-0">{children}</div>
@@ -764,13 +771,13 @@ function FieldBlock({
   }
 
   return (
-    <div>
+    <div role="group" aria-labelledby={labelId}>
       <div className={`flex items-start justify-between gap-2 ${compact ? 'mb-1.5' : 'mb-2'}`}>
         <div className="flex items-center gap-1 min-w-0">
-          <label className="font-medium leading-snug min-w-0 text-[13px] text-[#3A4058]">
+          <span id={labelId} className="font-medium leading-snug min-w-0 text-[13px] text-[#3A4058]">
             {label}
             {required && <span className="text-red-500 ml-0.5">*</span>}
-          </label>
+          </span>
           {hint && <InvoiceFieldHint field={hint} />}
         </div>
         {actions && (

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import type { RegionCode, FssFilePrefix } from './types';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface FssRegionModalProps {
   regionCodes: RegionCode[];
@@ -40,11 +41,11 @@ export function FssRegionModal({
   }, [regionCodes, regionSearch]);
 
   return (
-    <motion.div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+    <ModalOverlay onClose={onClose} label="Hudud kodini tanlang">
       <motion.div className="bg-white rounded-lg shadow-xl p-6 max-w-xl w-full mx-4 max-h-[85vh] overflow-y-auto" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-gray-800">Hudud kodini tanlang</h2>
-          <button
+          <button aria-label="Yopish"
             onClick={onClose}
             className="text-gray-500 hover:text-gray-700 text-2xl"
           >
@@ -54,10 +55,10 @@ export function FssRegionModal({
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="fss-region-modal-1" className="block text-sm font-medium text-gray-700 mb-1">
               Qidirish
             </label>
-            <input
+            <input id="fss-region-modal-1"
               type="text"
               value={regionSearch}
               onChange={(e) => setRegionSearch(e.target.value)}
@@ -115,6 +116,6 @@ export function FssRegionModal({
           </div>
         </div>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
   );
 }

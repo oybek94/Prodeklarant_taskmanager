@@ -5,6 +5,7 @@ import TaskProcessModal from '../tasks/TaskProcessModal';
 import Clients from '../../pages/Clients';
 import { CreateInvoiceModal } from './CreateInvoiceModal';
 import type { Invoice, Client, Contract, Branch, Worker, CreateTaskForm } from './types';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface InvoicesModalsManagerProps {
   canEdit: boolean;
@@ -125,13 +126,7 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
       {/* Xatolik qo'shish modali */}
       <AnimatePresence>
         {showErrorModal && invoiceForErrorModal && (
-          <motion.div
-            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) setShowErrorModal(false);
-            }}
-          >
+          <ModalOverlay onClose={() => setShowErrorModal(false)} label="Xatolik qo'shish" guardInput>
             <motion.div
               className="bg-white rounded-lg shadow-2xl p-6 max-w-2xl w-full mx-4"
               initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
@@ -139,7 +134,7 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
             >
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-semibold text-gray-800">Xatolik qo&apos;shish (sorov)</h2>
-                <button
+                <button aria-label="Yopish"
                   type="button"
                   onClick={() => {
                     setShowErrorModal(false);
@@ -155,8 +150,8 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
               </p>
               <form onSubmit={handleSubmitErrorForm} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Task nomi</label>
-                  <input
+                  <label htmlFor="invoices-modals-manager-1" className="block text-sm font-medium text-gray-700 mb-1">Vazifa nomi</label>
+                  <input id="invoices-modals-manager-1"
                     type="text"
                     value={invoiceForErrorModal.task?.title ?? `#${invoiceForErrorModal.invoiceNumber}`}
                     disabled
@@ -164,12 +159,12 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Ishchi <span className="text-red-500">*</span></label>
-                  <select
+                  <label htmlFor="invoices-modals-manager-2" className="block text-sm font-medium text-gray-700 mb-1">Ishchi <span className="text-red-500">*</span></label>
+                  <select id="invoices-modals-manager-2"
                     required
                     value={errorForm.workerId}
                     onChange={(e) => setErrorForm({ ...errorForm, workerId: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
                     <option value="">Ishchini tanlang</option>
                     <option value="CUSTOMER">Mijoz</option>
@@ -179,12 +174,12 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Bosqich <span className="text-red-500">*</span></label>
-                  <select
+                  <label htmlFor="invoices-modals-manager-3" className="block text-sm font-medium text-gray-700 mb-1">Bosqich <span className="text-red-500">*</span></label>
+                  <select id="invoices-modals-manager-3"
                     required
                     value={errorForm.stageName}
                     onChange={(e) => setErrorForm({ ...errorForm, stageName: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
                     <option value="">Bosqichni tanlang</option>
                     <option value="Invoys">Invoys</option>
@@ -199,8 +194,8 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Summa (UZS) <span className="text-red-500">*</span></label>
-                  <input
+                  <label htmlFor="invoices-modals-manager-4" className="block text-sm font-medium text-gray-700 mb-1">Summa (UZS) <span className="text-red-500">*</span></label>
+                  <input id="invoices-modals-manager-4"
                     type="text"
                     inputMode="numeric"
                     required
@@ -209,27 +204,27 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
                       const v = e.target.value;
                       if (v === '' || /^\d{0,15}$/.test(v)) setErrorForm({ ...errorForm, amount: v });
                     }}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     placeholder="0"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Tavsif</label>
-                  <textarea
+                  <label htmlFor="invoices-modals-manager-5" className="block text-sm font-medium text-gray-700 mb-1">Tavsif</label>
+                  <textarea id="invoices-modals-manager-5"
                     value={errorForm.comment}
                     onChange={(e) => setErrorForm({ ...errorForm, comment: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     rows={2}
                     placeholder="Xato haqida qisqacha"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Sana <span className="text-red-500">*</span></label>
-                  <DateInput
+                  <label htmlFor="invoices-modals-manager-6" className="block text-sm font-medium text-gray-700 mb-1">Sana <span className="text-red-500">*</span></label>
+                  <DateInput id="invoices-modals-manager-6"
                     required
                     value={errorForm.date}
                     onChange={(value) => setErrorForm({ ...errorForm, date: value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <div className="flex gap-3 pt-4">
@@ -242,26 +237,24 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                    className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
                   >
                     Xatolik qo&apos;shish va tahrirlashga o&apos;tish
                   </button>
                 </div>
               </form>
             </motion.div>
-          </motion.div>
+          </ModalOverlay>
         )}
       </AnimatePresence>
 
       {/* Invoice o'chirish tasdiq modali */}
       <AnimatePresence>
         {showDeleteConfirmModal && invoiceToDelete && (
-          <motion.div
-            className="overlay-dialog fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) { setShowDeleteConfirmModal(false); setInvoiceToDelete(null); }
-            }}
+          <ModalOverlay
+            onClose={() => { setShowDeleteConfirmModal(false); setInvoiceToDelete(null); }}
+            label="Invoysni o'chirish"
+            compact role="alertdialog" dismissible={deletingInvoiceId === null}
           >
             <motion.div
               className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full mx-4"
@@ -290,7 +283,7 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
                 </button>
               </div>
             </motion.div>
-          </motion.div>
+          </ModalOverlay>
         )}
       </AnimatePresence>
 

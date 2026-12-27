@@ -24,7 +24,7 @@ const ClientTransactionsTab = ({ transactions, canAdd, onAdd }: ClientTransactio
     <button
       type="button"
       onClick={onAdd}
-      className="h-9 px-3 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5 shrink-0"
+      className="h-9 px-3 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5 shrink-0"
     >
       <Icon icon="solar:add-circle-bold-duotone" className="w-4 h-4" />
       To'lov qabul qilish

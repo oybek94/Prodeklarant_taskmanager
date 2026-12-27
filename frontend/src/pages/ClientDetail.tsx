@@ -17,6 +17,10 @@ import { useIsMobile } from '../utils/useIsMobile';
 import { EXPORT_COUNTRIES } from '../constants/countries';
 import { listAgreements } from '../features/serviceAgreement/api';
 import { STATUS_LABEL, type ServiceAgreement } from '../features/serviceAgreement/types';
+import toast from 'react-hot-toast';
+import { confirmAction } from '../lib/confirmAction';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 interface Task {
   id: number;
@@ -85,6 +89,7 @@ const ClientDetail = () => {
   /** Xizmat shartnomalari (`ServiceAgreement`) — yuqoridagi `Contract` tashqi savdo kontrakti */
   const [agreements, setAgreements] = useState<ServiceAgreement[]>([]);
   const [showContractForm, setShowContractForm] = useState(false);
+  const [contractSaveAttempted, setContractSaveAttempted] = useState(false);
   const [contractTab, setContractTab] = useState<'main' | 'parties' | 'additional' | 'files'>('main');
   const [editingContract, setEditingContract] = useState<Contract | null>(null);
   const [contractForm, setContractForm] = useState({
@@ -208,7 +213,7 @@ const ClientDetail = () => {
     if (!selectedFiles || selectedFiles.length === 0) return;
     const uploadError = documentUploadError(Array.from(selectedFiles));
     if (uploadError) {
-      alert(uploadError);
+      toast.error(uploadError);
       return;
     }
 
@@ -232,7 +237,7 @@ const ClientDetail = () => {
         }
     } catch (error) {
         console.error('Error uploading files:', error);
-        alert('Fayllarni yuklashda xatolik yuz berdi');
+        toast.error('Fayllarni yuklashda xatolik yuz berdi');
     } finally {
         e.target.value = '';
     }
@@ -394,20 +399,23 @@ const ClientDetail = () => {
     return result;
   };
 
+  // Saqlashga urinib ko'rilgach forma ichida ko'rsatiladi; to'ldirilgan maydon ro'yxatdan o'zi chiqadi
+  const missingContractFields = ([
+    { label: 'Shartnoma raqami', value: contractForm.contractNumber, tab: 'main' },
+    { label: 'Shartnoma sanasi', value: contractForm.contractDate, tab: 'main' },
+    { label: 'Eksport davlati', value: contractForm.destinationCountry, tab: 'main' },
+    { label: 'Sotuvchi nomi', value: contractForm.sellerName, tab: 'parties' },
+    { label: 'Sotuvchi manzili', value: contractForm.sellerLegalAddress, tab: 'parties' },
+    { label: 'Sotib oluvchi nomi', value: contractForm.buyerName, tab: 'parties' },
+    { label: 'Sotib oluvchi manzili', value: contractForm.buyerAddress, tab: 'parties' },
+  ] as const).filter((item) => !item.value);
+
   const handleContractSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Custom validation
-    if (
-      !contractForm.contractNumber ||
-      !contractForm.contractDate ||
-      !contractForm.destinationCountry ||
-      !contractForm.sellerName ||
-      !contractForm.sellerLegalAddress ||
-      !contractForm.buyerName ||
-      !contractForm.buyerAddress
-    ) {
-      alert("Iltimos, barcha majburiy (*) maydonlarni to'ldiring");
+    if (missingContractFields.length > 0) {
+      setContractSaveAttempted(true);
+      setContractTab(missingContractFields[0].tab);
       return;
     }
 
@@ -448,10 +456,10 @@ const ClientDetail = () => {
 
       if (editingContract) {
         await apiClient.put(`/contracts/${editingContract.id}`, data);
-        alert('Shartnoma muvaffaqiyatli yangilandi');
+        toast.success('Shartnoma muvaffaqiyatli yangilandi');
       } else {
         await apiClient.post('/contracts', data);
-        alert('Shartnoma muvaffaqiyatli yaratildi');
+        toast.success('Shartnoma muvaffaqiyatli yaratildi');
       }
 
       await loadContracts();
@@ -518,7 +526,7 @@ const ClientDetail = () => {
       await loadContracts();
     } catch (error: any) {
       console.error('Error saving contract:', error);
-      alert(error.response?.data?.error || 'Shartnoma saqlashda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Shartnoma saqlashda xatolik yuz berdi'));
     }
   };
 
@@ -633,24 +641,25 @@ const ClientDetail = () => {
           files: contractData.files || [],
         });
         setEditingContract(contract);
+        setContractSaveAttempted(false);
         setShowContractForm(true);
       })
       .catch(error => {
         console.error('Error loading contract:', error);
-        alert('Shartnoma ma\'lumotlarini yuklashda xatolik yuz berdi');
+        toast.error('Shartnoma ma\'lumotlarini yuklashda xatolik yuz berdi');
       });
   };
 
   const handleDeleteContract = async (contractId: number) => {
-    if (!confirm('Bu shartnomani o\'chirishni xohlaysizmi?')) return;
+    if (!(await confirmAction({ title: "Shartnoma o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
 
     try {
       await apiClient.delete(`/contracts/${contractId}`);
-      alert('Shartnoma muvaffaqiyatli o\'chirildi');
+      toast.success('Shartnoma muvaffaqiyatli o\'chirildi');
       await loadContracts();
     } catch (error: any) {
       console.error('Error deleting contract:', error);
-      alert(error.response?.data?.error || 'Shartnoma o\'chirishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Shartnoma o\'chirishda xatolik yuz berdi'));
     }
   };
 
@@ -660,17 +669,17 @@ const ClientDetail = () => {
    */
   const handleDuplicateContract = async (contract: Contract) => {
     if (duplicatingContractId != null) return;
-    if (!confirm(`№ ${contract.contractNumber} (ID: ${contract.id}) shartnomasidan nusxa olinsinmi?`)) return;
+    if (!(await confirmAction({ title: `№ ${contract.contractNumber} shartnomasidan nusxa olinsinmi?`, message: `Barcha maydonlar ko'chiriladi (asl shartnoma ID: ${contract.id}).`, confirmLabel: 'Nusxa olish', tone: 'primary' }))) return;
 
     try {
       setDuplicatingContractId(contract.id);
       const response = await apiClient.post(`/contracts/${contract.id}/duplicate`);
       const created = response.data as { id: number };
       await loadContracts();
-      alert(`Shartnoma nusxalandi. Yangi shartnoma ID: ${created.id}`);
+      toast.success(`Shartnoma nusxalandi. Yangi shartnoma ID: ${created.id}`);
     } catch (error: any) {
       console.error('Error duplicating contract:', error);
-      alert(error.response?.data?.error || 'Shartnomadan nusxa olishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Shartnomadan nusxa olishda xatolik yuz berdi'));
     } finally {
       setDuplicatingContractId(null);
     }
@@ -823,9 +832,10 @@ const ClientDetail = () => {
                 requirements: '',
                 files: [],
               });
+              setContractSaveAttempted(false);
               setShowContractForm(true);
             }}
-            className="p-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors shadow-sm flex items-center justify-center shrink-0"
+            className="p-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center justify-center shrink-0"
             title="Yangi shartnoma"
           >
             <Icon icon="solar:add-circle-bold-duotone" className="w-5 h-5" />
@@ -841,10 +851,10 @@ const ClientDetail = () => {
               <div key={contract.id} className="bg-gray-50 rounded-xl p-4 space-y-3 border border-gray-100">
                 <div className="flex justify-between items-start">
                   <span className="flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-[10px] font-bold">
+                    <span className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-[11px] font-bold">
                       #{contract.contractNumber}
                     </span>
-                    <span className="px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] font-semibold">
+                    <span className="px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-[11px] font-semibold">
                       ID: {contract.id}
                     </span>
                   </span>
@@ -858,7 +868,7 @@ const ClientDetail = () => {
                   <p className="text-xs text-gray-600 line-clamp-1">{contract.buyerName}</p>
                 </div>
                 <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-                  <button
+                  <button aria-label="Shartnomani tahrirlash"
                     onClick={() => handleEditContract(contract)}
                     className="p-2 text-blue-600 bg-blue-50 rounded-lg"
                   >
@@ -875,7 +885,7 @@ const ClientDetail = () => {
                       className={`w-5 h-5 ${duplicatingContractId === contract.id ? 'animate-spin' : ''}`}
                     />
                   </button>
-                  <button
+                  <button aria-label="Shartnomani o'chirish"
                     onClick={() => handleDeleteContract(contract.id)}
                     className="p-2 text-red-600 bg-red-50 rounded-lg"
                   >
@@ -1002,7 +1012,7 @@ const ClientDetail = () => {
                   <div className="flex justify-between items-start">
                     <h3 className="text-sm font-bold text-gray-800">{task.title}</h3>
                     <span
-                      className={`px-2 py-0.5 text-[10px] rounded-full font-bold ${task.status === 'TAYYOR'
+                      className={`px-2 py-0.5 text-[11px] rounded-full font-bold ${task.status === 'TAYYOR'
                         ? 'bg-green-100 text-green-800'
                         : task.status === 'JARAYONDA'
                           ? 'bg-blue-100 text-blue-800'
@@ -1100,7 +1110,7 @@ const ClientDetail = () => {
                           <button
                             onClick={() => navigate(`/invoices/task/${task.id}`)}
                             className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors flex items-center justify-center"
-                            title="Invoice"
+                            title="Invoys"
                           >
                             <Icon icon="solar:document-text-bold-duotone" className="w-5 h-5" />
                           </button>
@@ -1178,18 +1188,15 @@ const ClientDetail = () => {
 
       {/* Contract Form Modal */}
       {showContractForm && (
-        <div
-          className={`fixed inset-0 bg-black/50 flex items-center justify-center z-[100] backdrop-blur-sm ${isMobile ? 'p-0' : 'p-4 overflow-y-auto py-4'}`}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              setShowContractForm(false);
-              setEditingContract(null);
-            }
-          }}
+        <ModalOverlay
+          onClose={() => { setShowContractForm(false); setEditingContract(null); }}
+          label={editingContract ? 'Shartnomani tahrirlash' : 'Yangi shartnoma'}
+          guardInput
+          className={`z-[100] ${isMobile ? 'p-0' : 'overflow-y-auto p-4'}`}
         >
           <div className={`bg-white shadow-2xl p-6 w-full overflow-y-auto relative ${isMobile ? 'h-full rounded-none pt-16 pb-32 px-4' : 'rounded-lg max-w-4xl mx-4 my-auto max-h-[90vh]'}`}>
             {isMobile && (
-              <button
+              <button aria-label="Yopish"
                 onClick={() => {
                   setShowContractForm(false);
                   setEditingContract(null);
@@ -1203,7 +1210,7 @@ const ClientDetail = () => {
               <h3 className="text-lg font-semibold text-gray-800">
                 {editingContract ? 'Shartnoma tahrirlash' : 'Yangi shartnoma'}
               </h3>
-              <button
+              <button aria-label="Yopish"
                 onClick={() => {
                   setShowContractForm(false);
                   setEditingContract(null);
@@ -1255,6 +1262,18 @@ const ClientDetail = () => {
             </div>
 
             <form onSubmit={handleContractSubmit} className="space-y-6">
+              {contractSaveAttempted && missingContractFields.length > 0 && (
+                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                  <p className="font-semibold">Saqlash uchun {missingContractFields.length} ta maydonni to'ldiring:</p>
+                  <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                    {missingContractFields.map((item) => (
+                      <li key={item.label}>
+                        <button type="button" onClick={() => setContractTab(item.tab)} className="underline underline-offset-2 hover:no-underline">{item.label}</button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               
               {/* ASOSIY TAB */}
               {contractTab === 'main' && (
@@ -1265,10 +1284,10 @@ const ClientDetail = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <div className="flex items-center gap-1.5 mb-1">
-                          <label className="block text-sm font-medium text-gray-700">Shartnoma raqami *</label>
+                          <label htmlFor="client-detail-1" className="block text-sm font-medium text-gray-700">Shartnoma raqami *</label>
                           <ContractFieldHint field="contractNumber" />
                         </div>
-                        <input
+                        <input id="client-detail-1"
                           type="text"
                           value={contractForm.contractNumber}
                           onChange={(e) => setContractForm({ ...contractForm, contractNumber: e.target.value })}
@@ -1277,10 +1296,10 @@ const ClientDetail = () => {
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5 mb-1">
-                          <label className="block text-sm font-medium text-gray-700">Shartnoma sanasi *</label>
+                          <label htmlFor="client-detail-2" className="block text-sm font-medium text-gray-700">Shartnoma sanasi *</label>
                           <ContractFieldHint field="contractDate" />
                         </div>
-                        <DateInput
+                        <DateInput id="client-detail-2"
                           value={contractForm.contractDate}
                           onChange={(value) => setContractForm({ ...contractForm, contractDate: value })}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -1288,10 +1307,10 @@ const ClientDetail = () => {
                       </div>
                       <div className="col-span-2">
                         <div className="flex items-center gap-1.5 mb-1">
-                          <label className="block text-sm font-medium text-gray-700">Eksport davlati *</label>
+                          <label htmlFor="client-detail-3" className="block text-sm font-medium text-gray-700">Eksport davlati *</label>
                           <ContractFieldHint field="destinationCountry" />
                         </div>
-                        <select
+                        <select id="client-detail-3"
                           value={contractForm.destinationCountry}
                           onChange={(e) => setContractForm({ ...contractForm, destinationCountry: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -1336,10 +1355,10 @@ const ClientDetail = () => {
                 <div className="space-y-3">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Nomi *</label>
+                      <label htmlFor="client-detail-4" className="block text-sm font-medium text-gray-700">Nomi *</label>
                       <ContractFieldHint field="sellerName" />
                     </div>
-                    <input
+                    <input id="client-detail-4"
                       type="text"
                       value={contractForm.sellerName}
                       onChange={(e) => setContractForm({ ...contractForm, sellerName: e.target.value })}
@@ -1348,10 +1367,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Yuridik manzil *</label>
+                      <label htmlFor="client-detail-5" className="block text-sm font-medium text-gray-700">Yuridik manzil *</label>
                       <ContractFieldHint field="sellerLegalAddress" />
                     </div>
-                    <textarea
+                    <textarea id="client-detail-5"
                       value={contractForm.sellerLegalAddress}
                       onChange={(e) => setContractForm({ ...contractForm, sellerLegalAddress: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -1360,10 +1379,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Qolgan rekvizitlar</label>
+                      <label htmlFor="client-detail-6" className="block text-sm font-medium text-gray-700">Qolgan rekvizitlar</label>
                       <ContractFieldHint field="sellerDetails" />
                     </div>
-                    <textarea
+                    <textarea id="client-detail-6"
                       value={contractForm.sellerDetails}
                       onChange={(e) => setContractForm({ ...contractForm, sellerDetails: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg resize-y min-h-[120px]"
@@ -1384,10 +1403,10 @@ const ClientDetail = () => {
                 <div className="space-y-3">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Nomi *</label>
+                      <label htmlFor="client-detail-7" className="block text-sm font-medium text-gray-700">Nomi *</label>
                       <ContractFieldHint field="buyerName" />
                     </div>
-                    <input
+                    <input id="client-detail-7"
                       type="text"
                       value={contractForm.buyerName}
                       onChange={(e) => setContractForm({ ...contractForm, buyerName: e.target.value })}
@@ -1396,10 +1415,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Manzil *</label>
+                      <label htmlFor="client-detail-8" className="block text-sm font-medium text-gray-700">Manzil *</label>
                       <ContractFieldHint field="buyerAddress" />
                     </div>
-                    <textarea
+                    <textarea id="client-detail-8"
                       value={contractForm.buyerAddress}
                       onChange={(e) => setContractForm({ ...contractForm, buyerAddress: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -1408,10 +1427,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Qolgan rekvizitlar</label>
+                      <label htmlFor="client-detail-9" className="block text-sm font-medium text-gray-700">Qolgan rekvizitlar</label>
                       <ContractFieldHint field="buyerDetails" />
                     </div>
-                    <textarea
+                    <textarea id="client-detail-9"
                       value={contractForm.buyerDetails}
                       onChange={(e) => setContractForm({ ...contractForm, buyerDetails: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg resize-y min-h-[120px]"
@@ -1432,10 +1451,10 @@ const ClientDetail = () => {
                 <div className="space-y-3">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Nomi</label>
+                      <label htmlFor="client-detail-10" className="block text-sm font-medium text-gray-700">Nomi</label>
                       <ContractFieldHint field="shipperName" />
                     </div>
-                    <input
+                    <input id="client-detail-10"
                       type="text"
                       value={contractForm.shipperName}
                       onChange={(e) => setContractForm({ ...contractForm, shipperName: e.target.value })}
@@ -1444,10 +1463,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Manzil</label>
+                      <label htmlFor="client-detail-11" className="block text-sm font-medium text-gray-700">Manzil</label>
                       <ContractFieldHint field="shipperAddress" />
                     </div>
-                    <textarea
+                    <textarea id="client-detail-11"
                       value={contractForm.shipperAddress}
                       onChange={(e) => setContractForm({ ...contractForm, shipperAddress: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -1456,10 +1475,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Qolgan rekvizitlar</label>
+                      <label htmlFor="client-detail-12" className="block text-sm font-medium text-gray-700">Qolgan rekvizitlar</label>
                       <ContractFieldHint field="shipperDetails" />
                     </div>
-                    <textarea
+                    <textarea id="client-detail-12"
                       value={contractForm.shipperDetails}
                       onChange={(e) => setContractForm({ ...contractForm, shipperDetails: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg resize-y min-h-[100px]"
@@ -1480,10 +1499,10 @@ const ClientDetail = () => {
                 <div className="space-y-3">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Nomi</label>
+                      <label htmlFor="client-detail-13" className="block text-sm font-medium text-gray-700">Nomi</label>
                       <ContractFieldHint field="consigneeName" />
                     </div>
-                    <input
+                    <input id="client-detail-13"
                       type="text"
                       value={contractForm.consigneeName}
                       onChange={(e) => setContractForm({ ...contractForm, consigneeName: e.target.value })}
@@ -1492,10 +1511,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Manzil</label>
+                      <label htmlFor="client-detail-14" className="block text-sm font-medium text-gray-700">Manzil</label>
                       <ContractFieldHint field="consigneeAddress" />
                     </div>
-                    <textarea
+                    <textarea id="client-detail-14"
                       value={contractForm.consigneeAddress}
                       onChange={(e) => setContractForm({ ...contractForm, consigneeAddress: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -1504,10 +1523,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Qolgan rekvizitlar</label>
+                      <label htmlFor="client-detail-15" className="block text-sm font-medium text-gray-700">Qolgan rekvizitlar</label>
                       <ContractFieldHint field="consigneeDetails" />
                     </div>
-                    <textarea
+                    <textarea id="client-detail-15"
                       value={contractForm.consigneeDetails}
                       onChange={(e) => setContractForm({ ...contractForm, consigneeDetails: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg resize-y min-h-[100px]"
@@ -1532,10 +1551,10 @@ const ClientDetail = () => {
                 <div className="space-y-3">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">Yetkazib berish sharti</label>
+                      <label htmlFor="client-detail-16" className="block text-sm font-medium text-gray-700">Yetkazib berish sharti</label>
                       <ContractFieldHint field="deliveryTerms" />
                     </div>
-                    <input
+                    <input id="client-detail-16"
                       type="text"
                       value={contractForm.deliveryTerms}
                       onChange={(e) => setContractForm({ ...contractForm, deliveryTerms: e.target.value })}
@@ -1545,10 +1564,10 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">To'lov usuli</label>
+                      <label htmlFor="client-detail-17" className="block text-sm font-medium text-gray-700">To'lov usuli</label>
                       <ContractFieldHint field="paymentMethod" />
                     </div>
-                    <input
+                    <input id="client-detail-17"
                       type="text"
                       value={contractForm.paymentMethod}
                       onChange={(e) => setContractForm({ ...contractForm, paymentMethod: e.target.value })}
@@ -1557,12 +1576,12 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="client-detail-18" className="block text-sm font-medium text-gray-700">
                         Глобальный идентификационный номер GS1 (GLN)
                       </label>
                       <ContractFieldHint field="gln" />
                     </div>
-                    <input
+                    <input id="client-detail-18"
                       type="text"
                       value={contractForm.gln}
                       onChange={(e) => setContractForm({ ...contractForm, gln: e.target.value })}
@@ -1572,12 +1591,12 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="client-detail-19" className="block text-sm font-medium text-gray-700">
                         Руководитель Поставщика
                       </label>
                       <ContractFieldHint field="supplierDirector" />
                     </div>
-                    <input
+                    <input id="client-detail-19"
                       type="text"
                       value={contractForm.supplierDirector}
                       onChange={(e) => setContractForm({ ...contractForm, supplierDirector: e.target.value })}
@@ -1587,12 +1606,12 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="client-detail-20" className="block text-sm font-medium text-gray-700">
                         Товар отпустил
                       </label>
                       <ContractFieldHint field="goodsReleasedBy" />
                     </div>
-                    <input
+                    <input id="client-detail-20"
                       type="text"
                       value={contractForm.goodsReleasedBy}
                       onChange={(e) => setContractForm({ ...contractForm, goodsReleasedBy: e.target.value })}
@@ -1602,12 +1621,12 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="client-detail-21" className="block text-sm font-medium text-gray-700">
                         Имзо (PNG/JPG)
                       </label>
                       <ContractFieldHint field="signatureUrl" />
                     </div>
-                    <input
+                    <input id="client-detail-21"
                       type="file"
                       accept="image/png,image/jpeg"
                       onChange={async (e) => {
@@ -1617,7 +1636,7 @@ const ClientDetail = () => {
                           await uploadContractImage(file, 'signatureUrl');
                         } catch (error) {
                           console.error('Error uploading signature:', error);
-                          alert('Imzoni yuklashda xatolik yuz berdi');
+                          toast.error('Imzoni yuklashda xatolik yuz berdi');
                         } finally {
                           e.currentTarget.value = '';
                         }
@@ -1643,12 +1662,12 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="client-detail-22" className="block text-sm font-medium text-gray-700">
                         Muhr (PNG/JPG)
                       </label>
                       <ContractFieldHint field="sealUrl" />
                     </div>
-                    <input
+                    <input id="client-detail-22"
                       type="file"
                       accept="image/png,image/jpeg"
                       onChange={async (e) => {
@@ -1658,7 +1677,7 @@ const ClientDetail = () => {
                           await uploadContractImage(file, 'sealUrl');
                         } catch (error) {
                           console.error('Error uploading seal:', error);
-                          alert('Muhrni yuklashda xatolik yuz berdi');
+                          toast.error('Muhrni yuklashda xatolik yuz berdi');
                         } finally {
                           e.currentTarget.value = '';
                         }
@@ -1684,12 +1703,12 @@ const ClientDetail = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="client-detail-23" className="block text-sm font-medium text-gray-700">
                         Kompaniya logotipi (PNG/JPG)
                       </label>
                       <ContractFieldHint field="companyLogoUrl" />
                     </div>
-                    <input
+                    <input id="client-detail-23"
                       type="file"
                       accept="image/png,image/jpeg"
                       onChange={async (e) => {
@@ -1699,7 +1718,7 @@ const ClientDetail = () => {
                           await uploadContractImage(file, 'companyLogoUrl');
                         } catch (error) {
                           console.error('Error uploading logo:', error);
-                          alert('Logotipni yuklashda xatolik yuz berdi');
+                          toast.error('Logotipni yuklashda xatolik yuz berdi');
                         } finally {
                           e.currentTarget.value = '';
                         }
@@ -1736,12 +1755,12 @@ const ClientDetail = () => {
                 <div className="space-y-3">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1">
-                      <label className="block text-sm font-medium text-gray-700">
+                      <label htmlFor="client-detail-24" className="block text-sm font-medium text-gray-700">
                         Fayllarni yuklash (ko'p fayl yuklash mumkin)
                       </label>
                       <ContractFieldHint field="files" />
                     </div>
-                    <input
+                    <input id="client-detail-24"
                       type="file"
                       multiple
                       accept={DOCUMENT_ACCEPT}
@@ -1804,7 +1823,7 @@ const ClientDetail = () => {
               <div className="flex gap-3 pt-4">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                 >
                   {editingContract ? 'Yangilash' : 'Yaratish'}
                 </button>
@@ -1821,7 +1840,7 @@ const ClientDetail = () => {
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

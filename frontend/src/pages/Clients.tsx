@@ -23,6 +23,10 @@ import ClientTasksTab, { type MonthlyTaskCount } from '../components/clients/Cli
 import ClientTransactionsTab from '../components/clients/ClientTransactionsTab';
 import TaskProcessModal from '../components/tasks/TaskProcessModal';
 import { EXPORT_COUNTRIES } from '../constants/countries';
+import toast from 'react-hot-toast';
+import { confirmAction } from '../lib/confirmAction';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 interface Client {
   id: number;
@@ -363,44 +367,6 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
     }
   }, [isNonAdmin, location.pathname, navigate]);
 
-  // Handle ESC key to close modals
-  useEffect(() => {
-    const handleEscKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (showContractModal) {
-          setShowContractModal(false);
-        } else if (showClientModal) {
-          if (isModalMode) {
-            onCloseModal?.();
-          } else {
-            setShowClientModal(false);
-            setSelectedClient(null);
-          }
-        } else if (showForm || isNewClientRoute) {
-          if (isMobile && isNewClientRoute) {
-            navigate('/clients');
-          } else {
-            setShowForm(false);
-          }
-        } else if (showEditModal || editClientId) {
-          if (isMobile && editClientId) {
-            navigate('/clients');
-          } else {
-            setShowEditModal(false);
-            setEditingClient(null);
-          }
-        } else if (showTaskModalId) {
-          setShowTaskModalId(null);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleEscKey);
-    return () => {
-      window.removeEventListener('keydown', handleEscKey);
-    };
-  }, [showForm, showClientModal, showContractModal, showEditModal, isMobile, isNewClientRoute, editClientId, navigate]);
-
   const resetContractForm = () => {
     const empty = {
       contractNumber: '',
@@ -548,7 +514,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       await Promise.all([monthlyRequest, contractsRequest]);
     } catch (error) {
       console.error('Error loading client detail:', error);
-      alert('Mijoz ma\'lumotlarini yuklashda xatolik yuz berdi');
+      toast.error('Mijoz ma\'lumotlarini yuklashda xatolik yuz berdi');
     } finally {
       setLoadingClient(false);
     }
@@ -581,7 +547,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
     });
     const fileUrl = response.data?.fileUrl ?? '';
     if (!fileUrl) {
-      alert('Yuklash javobida URL topilmadi');
+      toast.error('Yuklash javobida URL topilmadi');
       return;
     }
     contractFormRef.current = { ...contractFormRef.current, [field]: fileUrl };
@@ -593,7 +559,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
     if (!files || files.length === 0) return;
     const uploadError = documentUploadError(Array.from(files));
     if (uploadError) {
-      alert(uploadError);
+      toast.error(uploadError);
       e.target.value = '';
       return;
     }
@@ -617,7 +583,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       }));
     } catch (error: any) {
       console.error('File upload error:', error);
-      alert(error.response?.data?.error || 'Fayllarni yuklashda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Fayllarni yuklashda xatolik yuz berdi'));
     } finally {
       e.target.value = '';
     }
@@ -631,27 +597,6 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
     const hasAnyValue = (values: string[]) => values.some((v) => v.trim() !== '');
     const deliveryTermsValue = joinPreserveEmpty(form.deliveryTerms);
     const customsAddressValue = joinPreserveEmpty(form.customsAddress);
-    if (!form.contractNumber || !form.contractDate) {
-      alert('Shartnoma raqami va sanasi majburiy');
-      return;
-    }
-    if (!form.sellerName || !form.sellerLegalAddress) {
-      alert('Sotuvchi ma\'lumotlari to\'liq bo\'lishi kerak');
-      return;
-    }
-    if (!form.buyerName || !form.buyerAddress) {
-      alert('Sotib oluvchi ma\'lumotlari to\'liq bo\'lishi kerak');
-      return;
-    }
-    if (!form.destinationCountry || !form.destinationCountry.trim()) {
-      alert('Sotib oluvchi davlati majburiy');
-      return;
-    }
-    if (!form.supplierDirector) {
-      alert('Direktor F.I.O. majburiy');
-      return;
-    }
-
     try {
       setSavingContract(true);
       const payload: any = {
@@ -742,8 +687,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       await loadStats();
     } catch (error: any) {
       console.error('Error creating contract:', error);
-      const errorMessage = error.response?.data?.error || error.response?.data?.message || error.message || 'Shartnoma yaratishda xatolik yuz berdi';
-      alert(errorMessage);
+      toast.error(apiErrorMessage(error, 'Shartnoma saqlanmadi'));
     } finally {
       setSavingContract(false);
     }
@@ -929,12 +873,12 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       setHasConsignee(!!c.consigneeName);
     } catch (err) {
       console.error('Error loading contract for edit:', err);
-      alert('Shartnoma yuklanmadi');
+      toast.error('Shartnoma yuklanmadi');
     }
   };
 
   const handleDeleteContract = async (contractId: number) => {
-    if (!confirm('Shartnomani o\'chirishni tasdiqlaysizmi?')) {
+    if (!(await confirmAction({ title: "Shartnoma o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) {
       return;
     }
     try {
@@ -944,10 +888,10 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
         await loadClientDetail(selectedClient.id);
       }
       await loadClients();
-      alert('Shartnoma muvaffaqiyatli o\'chirildi');
+      toast.success('Shartnoma muvaffaqiyatli o\'chirildi');
     } catch (error: any) {
       console.error('Error deleting contract:', error);
-      alert(error.response?.data?.error || 'Shartnoma o\'chirishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Shartnoma o\'chirishda xatolik yuz berdi'));
     }
   };
 
@@ -957,7 +901,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
    */
   const handleDuplicateContract = async (contract: { id: number; contractNumber: string }) => {
     if (duplicatingContractId != null) return;
-    if (!confirm(`№ ${contract.contractNumber} (ID: ${contract.id}) shartnomasidan nusxa olinsinmi?`)) {
+    if (!(await confirmAction({ title: `№ ${contract.contractNumber} shartnomasidan nusxa olinsinmi?`, message: `Barcha maydonlar ko'chiriladi (asl shartnoma ID: ${contract.id}).`, confirmLabel: 'Nusxa olish', tone: 'primary' }))) {
       return;
     }
     try {
@@ -969,10 +913,10 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
         await loadClientDetail(selectedClient.id);
       }
       await loadClients();
-      alert(`Shartnoma nusxalandi. Yangi shartnoma ID: ${created.id}`);
+      toast.success(`Shartnoma nusxalandi. Yangi shartnoma ID: ${created.id}`);
     } catch (error: any) {
       console.error('Error duplicating contract:', error);
-      alert(error.response?.data?.error || 'Shartnomadan nusxa olishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Shartnomadan nusxa olishda xatolik yuz berdi'));
     } finally {
       setDuplicatingContractId(null);
     }
@@ -1019,7 +963,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       } else if (form.creditType) {
         // Validate that creditLimit and creditStartDate are provided when creditType is set
         if (!form.creditLimit || !form.creditStartDate) {
-          alert('Nasiya turi tanlangan bo\'lsa, limit va boshlanish sanasini kiriting');
+          toast.error('Nasiya turi tanlangan bo\'lsa, limit va boshlanish sanasini kiriting');
           return;
         }
         createData.creditType = form.creditType;
@@ -1078,7 +1022,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       await loadStats();
     } catch (error: any) {
       console.error('Create error:', error);
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Mijoz qo'shilmadi"));
     } finally {
       setSavingClient(false);
     }
@@ -1156,7 +1100,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
           exchangeRateRequired: true,
         }
       )) {
-        alert('Iltimos, deal amount uchun barcha maydonlarni to\'g\'ri to\'ldiring');
+        toast.error('Kelishuv summasi uchun valyuta va kursni ham kiriting');
         return;
       }
     }
@@ -1262,12 +1206,12 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
     } catch (error: any) {
       console.error('Update error:', error);
       console.error('Error response:', error.response?.data);
-      alert(error.response?.data?.error || error.response?.data?.details || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Mijoz ma'lumotlari saqlanmadi"));
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Bu mijozni o\'chirishni xohlaysizmi?')) return;
+    if (!(await confirmAction({ title: "Mijoz o'chirilsinmi?", message: "Mijozni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
 
     try {
       await apiClient.delete(`/clients/${id}`);
@@ -1278,7 +1222,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
         setSelectedClient(null);
       }
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Mijoz o'chirilmadi"));
     }
   };
 
@@ -1315,7 +1259,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       // reload clients list to update global states if necessary
       await loadClients();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Tranzaksiya saqlanmadi"));
     } finally {
       setSavingTransaction(false);
     }
@@ -1415,7 +1359,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                     setShowForm(true);
                   }
                 }}
-                className="h-11 px-5 rounded-xl bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-sm font-bold hover:opacity-90 flex items-center gap-2"
+                className="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-2"
               >
                 <Icon icon="solar:add-circle-bold-duotone" className="w-5 h-5" />
                 Yangi mijoz
@@ -1535,20 +1479,11 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
 
           {/* Stats Cards removed as per user request */}          {/* Add Client Modal */}
           {showClientForm && (
-            <div
-              className={isMobile && isNewClientRoute
-                ? 'fixed inset-0 bg-white flex items-start justify-center z-50'
-                : 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm'}
-              style={isMobile && isNewClientRoute ? undefined : { animation: 'backdropFadeIn 0.3s ease-out' }}
-              onMouseDown={(e) => {
-                if (e.target === e.currentTarget) {
-                  if (isMobile && isNewClientRoute) {
-                    navigate('/clients');
-                  } else {
-                    setShowForm(false);
-                  }
-                }
-              }}
+            <ModalOverlay
+              onClose={() => { if (isMobile && isNewClientRoute) navigate('/clients'); else setShowForm(false); }}
+              label="Yangi mijoz"
+              guardInput
+              className={isMobile && isNewClientRoute ? 'items-start bg-white backdrop-blur-none' : undefined}
             >
               <div
                 className={isMobile && isNewClientRoute
@@ -1557,7 +1492,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 style={isMobile && isNewClientRoute ? undefined : { animation: 'modalFadeIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
               >
                 <div className="flex items-center gap-3.5 px-6 sm:px-8 py-6 border-b border-gray-100">
-                  <span className="shrink-0 w-11 h-11 rounded-xl bg-gray-900 text-white flex items-center justify-center">
+                  <span className="shrink-0 w-11 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center">
                     <Icon icon="solar:user-plus-bold-duotone" className="w-[22px] h-[22px]" />
                   </span>
                   <div className="flex-1 min-w-0">
@@ -1593,7 +1528,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                         required
                         placeholder="Masalan: Sharq Logistik MChJ"
-                        className="w-full h-12 px-4 border border-gray-300 rounded-xl text-[15px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15"
+                        className="w-full h-12 px-4 border border-gray-300 rounded-xl text-[15px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/15"
                       />
                     </div>
 
@@ -1613,7 +1548,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                             setMonetaryErrors({ ...monetaryErrors, amount: undefined });
                           }}
                           placeholder="0.00"
-                          className="flex-1 min-w-0 h-12 px-4 border border-gray-300 rounded-xl text-[15px] font-semibold tabular-nums text-gray-900 placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15"
+                          className="flex-1 min-w-0 h-12 px-4 border border-gray-300 rounded-xl text-[15px] font-semibold tabular-nums text-gray-900 placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/15"
                         />
                         <div className="flex gap-1 p-1 rounded-xl bg-gray-100" role="group" aria-label="Valyuta">
                           {(['USD', 'UZS'] as const).map((cur) => (
@@ -1675,7 +1610,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                     {form.contractPaymentType === 'MIXED' && (
                       <div className="space-y-2">
                         <label htmlFor="client-transfer" className="block text-[13px] font-bold text-gray-700">Perechisleniya summasi</label>
-                        <div className="flex items-center h-12 px-4 border border-gray-300 rounded-xl focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-600/15">
+                        <div className="flex items-center h-12 px-4 border border-gray-300 rounded-xl focus-within:border-indigo-600 focus-within:ring-4 focus-within:ring-indigo-600/15">
                           <input
                             id="client-transfer"
                             type="number"
@@ -1699,7 +1634,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                           value={form.phone}
                           onChange={(e) => setForm({ ...form, phone: e.target.value })}
                           placeholder="+998 __ ___ __ __"
-                          className="w-full h-12 px-4 border border-gray-300 rounded-xl text-[15px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15"
+                          className="w-full h-12 px-4 border border-gray-300 rounded-xl text-[15px] font-semibold text-gray-900 placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/15"
                         />
                       </div>
                       <div className="space-y-2">
@@ -1708,7 +1643,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                           id="client-owner"
                           value={form.assignedUserId}
                           onChange={(e) => setForm({ ...form, assignedUserId: e.target.value })}
-                          className="w-full h-12 px-3 border border-gray-300 rounded-xl text-[15px] font-semibold text-gray-900 bg-white focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15"
+                          className="w-full h-12 px-3 border border-gray-300 rounded-xl text-[15px] font-semibold text-gray-900 bg-white focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/15"
                         >
                           <option value="">Admin (biriktirilmagan)</option>
                           {assignableUsers.map((u) => (
@@ -1736,14 +1671,14 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                     <button
                       type="submit"
                       disabled={savingClient}
-                      className="h-[46px] px-7 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="h-[46px] px-7 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {savingClient ? 'Saqlanmoqda...' : 'Saqlash'}
                     </button>
                   </div>
                 </form>
               </div>
-            </div>
+            </ModalOverlay>
           )}
 
           {/* Clients list + preview */}
@@ -1910,7 +1845,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   <div className="flex gap-2.5 px-6 pb-6 pt-2">
                     <button
                       onClick={() => loadClientDetail(previewClient.id)}
-                      className="flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold"
+                      className="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold"
                     >
                       To'liq profil
                     </button>
@@ -1933,21 +1868,9 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
 
       {/* Client Detail Modal - ADMIN va MANAGER; MANAGER uchun faqat shartnomalar bo'limi to'liq */}
       {showClientModal && selectedClient && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
-          style={{
-            animation: 'backdropFadeIn 0.3s ease-out'
-          }}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              if (isModalMode) {
-                onCloseModal?.();
-              } else {
-                setShowClientModal(false);
-                setSelectedClient(null);
-              }
-            }
-          }}
+        <ModalOverlay
+          onClose={() => { if (isModalMode) { onCloseModal?.(); } else { setShowClientModal(false); setSelectedClient(null); } }}
+          label={selectedClient.name}
         >
           <div
             className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col overflow-hidden border border-transparent dark:border-slate-700"
@@ -1997,7 +1920,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   <button
                     type="button"
                     onClick={openNewContract}
-                    className="h-9 px-3 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5"
+                    className="h-9 px-3 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
                     title="Yangi shartnoma qo'shish"
                   >
                     <Icon icon="solar:add-circle-bold-duotone" className="w-4 h-4" />
@@ -2084,7 +2007,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
             )}
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {/* Contract Create Modal */}
@@ -2114,21 +2037,11 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
       {/* Edit Client Modal */}
       {
         showEditClientForm && editingClient && (
-          <div
-            className={isMobile && editClientId
-              ? 'fixed inset-0 bg-white flex items-start justify-center z-50'
-              : 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm'}
-            style={isMobile && editClientId ? undefined : { animation: 'backdropFadeIn 0.3s ease-out' }}
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) {
-                if (isMobile && editClientId) {
-                  navigate('/clients');
-                } else {
-                  setShowEditModal(false);
-                  setEditingClient(null);
-                }
-              }
-            }}
+          <ModalOverlay
+            onClose={() => { if (isMobile && editClientId) { navigate('/clients'); } else { setShowEditModal(false); setEditingClient(null); } }}
+            label="Mijozni tahrirlash"
+            guardInput
+            className={isMobile && editClientId ? 'items-start bg-white backdrop-blur-none' : undefined}
           >
             <div
               className={isMobile && editClientId
@@ -2138,7 +2051,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
             >
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-semibold text-gray-800">Mijozni tahrirlash</h2>
-                <button
+                <button aria-label="Yopish"
                   onClick={() => {
                     if (isMobile && editClientId) {
                       navigate('/clients');
@@ -2154,8 +2067,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
               </div>
               <form onSubmit={handleUpdate} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-                  <input
+                  <label htmlFor="clients-1" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                  <input id="clients-1"
                     type="text"
                     value={editForm.name}
                     onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
@@ -2188,8 +2101,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Shartnoma turi</label>
-                  <select
+                  <label htmlFor="clients-2" className="block text-sm font-medium text-gray-700 mb-1">Shartnoma turi</label>
+                  <select id="clients-2"
                     value={editForm.contractPaymentType}
                     onChange={(e) => setEditForm({ ...editForm, contractPaymentType: e.target.value as typeof editForm.contractPaymentType })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -2202,8 +2115,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 </div>
                 {editForm.contractPaymentType === 'MIXED' && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Perechisleniya summasi (so'm)</label>
-                    <input
+                    <label htmlFor="clients-3" className="block text-sm font-medium text-gray-700 mb-1">Perechisleniya summasi (so'm)</label>
+                    <input id="clients-3"
                       type="number"
                       min="0"
                       value={editForm.serviceFeeTransferUzs}
@@ -2234,8 +2147,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                  <input
+                  <label htmlFor="clients-4" className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                  <input id="clients-4"
                     type="tel"
                     value={editForm.phone}
                     onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
@@ -2244,8 +2157,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Mas'ul xodim</label>
-                  <select
+                  <label htmlFor="clients-5" className="block text-sm font-medium text-gray-700 mb-1">Mas'ul xodim</label>
+                  <select id="clients-5"
                     value={editForm.assignedUserId}
                     onChange={(e) => setEditForm({ ...editForm, assignedUserId: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -2258,14 +2171,14 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Qo'shimcha to'lovni kim to'laydi</label>
-                  <div className="flex gap-2">
+                  <div id="clients-g6" className="block text-sm font-medium text-gray-700 mb-1">Qo'shimcha to'lovni kim to'laydi</div>
+                  <div role="group" aria-labelledby="clients-g6" className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setEditForm({ ...editForm, defaultAfterHoursPayer: 'CLIENT' })}
                       className={`flex-1 px-3 py-2 border-2 rounded-lg font-medium transition-colors text-sm ${editForm.defaultAfterHoursPayer === 'CLIENT'
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-gray-700 border-gray-300 hover:border-blue-500'
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-white text-gray-700 border-gray-300 hover:border-indigo-500'
                         }`}
                     >
                       Mijoz to'laydi
@@ -2274,8 +2187,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                       type="button"
                       onClick={() => setEditForm({ ...editForm, defaultAfterHoursPayer: 'COMPANY' })}
                       className={`flex-1 px-3 py-2 border-2 rounded-lg font-medium transition-colors text-sm ${editForm.defaultAfterHoursPayer === 'COMPANY'
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-gray-700 border-gray-300 hover:border-blue-500'
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-white text-gray-700 border-gray-300 hover:border-indigo-500'
                         }`}
                     >
                       Men to'layman
@@ -2301,8 +2214,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   <h3 className="text-sm font-medium text-gray-700 mb-3">Nasiya shartlari (ixtiyoriy)</h3>
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Nasiya turi</label>
-                      <select
+                      <label htmlFor="clients-7" className="block text-sm font-medium text-gray-700 mb-1">Nasiya turi</label>
+                      <select id="clients-7"
                         value={editForm.creditType}
                         onChange={(e) => setEditForm({ ...editForm, creditType: e.target.value as 'TASK_COUNT' | 'AMOUNT' | '' })}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg"
@@ -2315,10 +2228,10 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                     {editForm.creditType && (
                       <>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label htmlFor="clients-8" className="block text-sm font-medium text-gray-700 mb-1">
                             {editForm.creditType === 'TASK_COUNT' ? 'Ish soni' : 'Summa (USD)'}
                           </label>
-                          <input
+                          <input id="clients-8"
                             type="number"
                             step={editForm.creditType === 'TASK_COUNT' ? '1' : '0.01'}
                             value={editForm.creditLimit}
@@ -2329,8 +2242,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Nasiya boshlangan sana</label>
-                          <DateInput
+                          <label htmlFor="clients-9" className="block text-sm font-medium text-gray-700 mb-1">Nasiya boshlangan sana</label>
+                          <DateInput id="clients-9"
                             value={editForm.creditStartDate}
                             onChange={(value) => setEditForm({ ...editForm, creditStartDate: value })}
                             required={!!editForm.creditType}
@@ -2345,7 +2258,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 <div className="flex gap-2">
                   <button
                     type="submit"
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+                    className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
                   >
                     Saqlash
                   </button>
@@ -2362,22 +2275,18 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 </div>
               </form>
             </div>
-          </div>
+          </ModalOverlay>
         )
       }
 
       {/* Transaction Create Modal */}
       {
         showTransactionModal && selectedClient && (
-          <div
-            className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] backdrop-blur-sm"
-            style={{ animation: 'backdropFadeIn 0.3s ease-out' }}
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) {
-                setShowTransactionModal(false);
-                setTransactionForm({ ...transactionForm, amount: '', comment: '' });
-              }
-            }}
+          <ModalOverlay
+            onClose={() => { setShowTransactionModal(false); setTransactionForm({ ...transactionForm, amount: '', comment: '' }); }}
+            label="Yangi tranzaksiya"
+            guardInput
+            className="z-[60]"
           >
             <div
               className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 border border-transparent dark:border-slate-700"
@@ -2388,7 +2297,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100">Yangi tranzaksiya</h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{selectedClient.name}</p>
                 </div>
-                <button
+                <button aria-label="Yopish"
                   onClick={() => {
                     setShowTransactionModal(false);
                     setTransactionForm({ ...transactionForm, amount: '', comment: '' });
@@ -2400,14 +2309,14 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
               </div>
               <form onSubmit={handleTransactionSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">To'lov usuli *</label>
-                  <div className="flex gap-2">
+                  <div id="clients-g10" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">To'lov usuli *</div>
+                  <div role="group" aria-labelledby="clients-g10" className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setTransactionForm({ ...transactionForm, paymentMethod: 'CASH' })}
                       className={`flex-1 px-4 py-2 border-2 rounded-lg font-medium transition-colors ${transactionForm.paymentMethod === 'CASH'
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-500/20'
-                        : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-slate-600 hover:border-blue-500 dark:hover:border-blue-400'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20'
+                        : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-slate-600 hover:border-indigo-500 dark:hover:border-indigo-400'
                         }`}
                     >
                       Naqt
@@ -2416,8 +2325,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                       type="button"
                       onClick={() => setTransactionForm({ ...transactionForm, paymentMethod: 'CARD', currency: 'UZS' })}
                       className={`flex-1 px-4 py-2 border-2 rounded-lg font-medium transition-colors ${transactionForm.paymentMethod === 'CARD'
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-500/20'
-                        : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-slate-600 hover:border-blue-500 dark:hover:border-blue-400'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20'
+                        : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-slate-600 hover:border-indigo-500 dark:hover:border-indigo-400'
                         }`}
                     >
                       Karta
@@ -2425,9 +2334,9 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Summa *</label>
+                  <label htmlFor="clients-11" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Summa *</label>
                   <div className="flex gap-2">
-                    <input
+                    <input id="clients-11"
                       type="number"
                       step="0.01"
                       min="0"
@@ -2448,8 +2357,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sana *</label>
-                  <DateInput
+                  <label htmlFor="clients-12" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sana *</label>
+                  <DateInput id="clients-12"
                     value={transactionForm.date}
                     onChange={(val) => setTransactionForm({ ...transactionForm, date: val })}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-gray-100"
@@ -2457,8 +2366,8 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Izoh</label>
-                  <textarea
+                  <label htmlFor="clients-13" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Izoh</label>
+                  <textarea id="clients-13"
                     value={transactionForm.comment}
                     onChange={(e) => setTransactionForm({ ...transactionForm, comment: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
@@ -2477,7 +2386,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center gap-2 transition-colors shadow-sm shadow-green-600/20"
+                    className="px-4 py-2 text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-2 transition-colors shadow-sm shadow-indigo-600/20"
                     disabled={savingTransaction}
                   >
                     {savingTransaction ? 'Saqlanmoqda...' : 'Saqlash'}
@@ -2485,7 +2394,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                 </div>
               </form>
             </div>
-          </div>
+          </ModalOverlay>
         )
       }
 

@@ -100,7 +100,7 @@ export function TransactionsTable({ items, loading, total, page, totalPages, pag
               </button>
               {pageList(page, totalPages).map((p, i) => p === '…'
                 ? <span key={`gap-${i}`} className="px-1">…</span>
-                : <button key={p} type="button" onClick={() => onPageChange(p)} className={`min-w-8 rounded-md px-2 py-1 tabular-nums ${p === page ? 'bg-gray-900 text-white' : 'hover:bg-gray-100'}`}>{p}</button>)}
+                : <button key={p} type="button" onClick={() => onPageChange(p)} className={`min-w-8 rounded-md px-2 py-1 tabular-nums ${p === page ? 'bg-indigo-600 text-white' : 'hover:bg-gray-100'}`}>{p}</button>)}
               <button type="button" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} className="rounded-md p-1.5 hover:bg-gray-100 disabled:opacity-40" title="Keyingi">
                 <Icon icon="solar:alt-arrow-right-bold-duotone" className="h-4 w-4" />
               </button>

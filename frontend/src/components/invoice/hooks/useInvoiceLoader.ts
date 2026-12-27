@@ -5,6 +5,7 @@ import { normalizeItem } from '../invoiceUtils';
 import { getVisibleColumnsFromPayload, getLocalDateString, normalizeSavedColumnLabels } from '../types';
 import { sanitizePdfFontSizes, type PdfFontSizes } from '../pdf/pdfFontSizes';
 import { getContractCurrency, invoiceToFormPatch, parseSavedFields } from '../invoiceViewModel';
+import toast from 'react-hot-toast';
 
 interface UseInvoiceLoaderParams {
   clientId: string | undefined;
@@ -373,7 +374,7 @@ export function createLoadData({
       }
     } catch (error) {
       console.error('Error loading data:', error);
-      alert('Ma\'lumotlarni yuklashda xatolik yuz berdi');
+      toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
     } finally {
       setLoading(false);
     }

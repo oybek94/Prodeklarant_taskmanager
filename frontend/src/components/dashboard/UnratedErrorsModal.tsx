@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import apiClient from '../../lib/api';
 import toast from 'react-hot-toast';
+import { Icon } from '@iconify/react';
 import { formatMoney } from '../tasks/taskHelpers';
 import type { DashboardTaskError } from '../../types/dashboard';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface UnratedErrorsModalProps {
   show: boolean;
@@ -34,11 +36,7 @@ export const UnratedErrorsModal: React.FC<UnratedErrorsModalProps> = ({ show, on
   return (
     <AnimatePresence>
       {show && (
-    <motion.div
-      className="fixed inset-0 bg-black/50 flex justify-end z-[110] backdrop-blur-sm"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-      onClick={onClose}
-    >
+    <ModalOverlay onClose={onClose} label="Baholanmagan xatolar" className="items-stretch justify-end z-[110]">
       <motion.div
         className="bg-white dark:bg-gray-800 w-full max-w-md h-full shadow-2xl overflow-y-auto flex flex-col"
         initial={{ x: 300, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 300, opacity: 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
@@ -46,17 +44,17 @@ export const UnratedErrorsModal: React.FC<UnratedErrorsModalProps> = ({ show, on
       >
         <div className="p-4 border-b dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-800/80 sticky top-0 z-10">
           <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <i className="fas fa-gavel text-orange-500"></i> Baholanmagan xatolar
+            <Icon icon="solar:clipboard-check-bold-duotone" className="w-5 h-5 text-orange-500" /> Baholanmagan xatolar
           </h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
-            <i className="fas fa-times text-xl"></i>
+          <button type="button" onClick={onClose} aria-label="Yopish" className="-mr-1 rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700">
+            <Icon icon="solar:close-circle-linear" className="w-6 h-6" />
           </button>
         </div>
         
         <div className="p-4 flex-1 flex flex-col gap-3">
           {errors.length === 0 ? (
             <div className="text-center text-gray-500 dark:text-gray-400 mt-10">
-              <i className="fas fa-check-circle text-4xl mb-3 text-green-400"></i>
+              <Icon icon="solar:check-circle-bold-duotone" className="mx-auto mb-3 h-10 w-10 text-green-500" />
               <p>Barcha xatolar baholangan!</p>
             </div>
           ) : (
@@ -93,12 +91,12 @@ export const UnratedErrorsModal: React.FC<UnratedErrorsModalProps> = ({ show, on
                       </div>
                       <div className="flex items-center gap-1 w-full sm:w-auto mt-1 sm:mt-0 justify-end">
                         <button onClick={() => setRatingErrorId(null)} className="px-2 py-1 text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 font-bold whitespace-nowrap">Bekor</button>
-                        <button onClick={() => handleRateError(error.id, error.task.id)} className="px-3 py-1 text-xs bg-orange-600 hover:bg-orange-700 text-white rounded font-bold shadow-sm whitespace-nowrap">Saqlash</button>
+                        <button onClick={() => handleRateError(error.id, error.task.id)} className="px-3 py-1 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded font-bold shadow-sm whitespace-nowrap">Saqlash</button>
                       </div>
                     </div>
                   ) : (
                     <button onClick={() => { setRatingErrorId(error.id); setRatingValue(10); }} className="w-full py-1.5 flex justify-center items-center gap-2 bg-gray-100 hover:bg-orange-50 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 hover:text-orange-600 dark:text-gray-300 dark:hover:text-orange-400 rounded transition font-medium text-xs">
-                      <i className="fas fa-star text-orange-400"></i> Xatoni baholash
+                      <Icon icon="solar:star-bold" className="inline h-4 w-4 text-orange-400" /> Xatoni baholash
                     </button>
                   )}
                 </div>
@@ -107,7 +105,7 @@ export const UnratedErrorsModal: React.FC<UnratedErrorsModalProps> = ({ show, on
           )}
         </div>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
       )}
     </AnimatePresence>
   );

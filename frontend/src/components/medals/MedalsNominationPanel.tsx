@@ -4,6 +4,9 @@ import { Icon } from '@iconify/react';
 import apiClient from '../../lib/api';
 import { MEDAL_DETAILS, TIER_LABELS, type MedalType } from '../../types/medals';
 import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
+import { confirmAction } from '../../lib/confirmAction';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface User {
   id: number;
@@ -81,12 +84,12 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
       // Remove from list
       setNominations(prev => prev.filter(n => n.medalType !== nomination.medalType));
     } catch (err: any) {
-      toast.error(err.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(err, "Medal topshirilmadi"));
     }
   };
 
   const handleForceCron = async () => {
-    if (!window.confirm(`Rostdan ham hozirgi ${activeTab} davr uchun barcha medallarni avtomatik tarzda barchaga e'lon qilib topshirmoqchimisiz? (Bu Cron-job sinovi)`)) {
+    if (!(await confirmAction({ title: 'Medallar hozir topshirilsinmi?', message: "Joriy davr g'oliblari avtomatik aniqlanadi va hammaga e'lon qilinadi. Buni qaytarib bo'lmaydi.", confirmLabel: 'Topshirish', tone: 'primary' }))) {
       return;
     }
     
@@ -100,13 +103,18 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
       }
       fetchNominations(); // reload lists
     } catch (err: any) {
-      toast.error(err.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(err, "Medallar tarqatilmadi"));
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <ModalOverlay
+      onClose={onClose}
+      label="Medal nominatsiyalari"
+      closeOnBackdrop={false}
+      className="z-[110] p-4"
+    >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -123,7 +131,7 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
               <p className="text-sm text-gray-500 dark:text-gray-400">Tizim bo'yicha hisoblangan g'oliblar</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <button aria-label="Yopish" onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
             <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5" />
           </button>
         </div>
@@ -179,7 +187,7 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
                     <div className="flex-1 text-center md:text-left w-full">
                       <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
                         <h3 className={`font-bold text-lg ${details.color}`}>{details.name}</h3>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 uppercase tracking-wider">
                           {TIER_LABELS[details.tier]}
                         </span>
                       </div>
@@ -216,8 +224,7 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
                             ))}
                           </select>
                         ) : (
-                          <div 
-                            onClick={() => setEditIndex(index)}
+                          <button type="button" aria-label={`G'olibni almashtirish: ${selectedUser?.name || 'xodim tanlanmagan'}`} onClick={() => setEditIndex(index)}
                             className={`flex items-center justify-between w-full md:w-48 px-4 py-2 border rounded-lg cursor-pointer transition-colors ${
                               nom.userId 
                                 ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-bold' 
@@ -226,14 +233,14 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
                           >
                             <span className="truncate">{selectedUser?.name || 'Xodim tanlanmagan'}</span>
                             <Icon icon="solar:pen-2-bold-duotone" className="w-3.5 h-3.5 opacity-50 ml-2 shrink-0" />
-                          </div>
+                          </button>
                         )}
                       </div>
 
                       <button
                         onClick={() => handleAward(nom)}
                         disabled={!nom.userId}
-                        className="w-full px-4 py-2 bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed font-bold rounded-lg transition-colors flex items-center justify-center gap-2"
+                        className="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50 disabled:cursor-not-allowed font-bold rounded-lg transition-colors flex items-center justify-center gap-2"
                       >
                         Topshirish
                       </button>
@@ -245,7 +252,7 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
           )}
         </div>
       </motion.div>
-    </div>
+    </ModalOverlay>
   );
 };
 

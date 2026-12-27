@@ -7,6 +7,9 @@ import { Icon } from '@iconify/react';
 import CurrencyDisplay from '../components/CurrencyDisplay';
 import WorkerRow, { ROLE_META, WORKER_GRID_COLS } from '../components/workers/WorkerRow';
 import WorkerFormModal from '../components/workers/WorkerFormModal';
+import toast from 'react-hot-toast';
+import { confirmAction } from '../lib/confirmAction';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 
 interface Worker {
   id: number;
@@ -104,19 +107,6 @@ const Workers = () => {
     });
   }, [isMobile, isNewWorkerRoute, editWorkerId, navigate]);
 
-  // Handle ESC key to close modal
-  useEffect(() => {
-    const handleEscKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && showForm) {
-        handleCloseForm();
-      }
-    };
-    window.addEventListener('keydown', handleEscKey);
-    return () => {
-      window.removeEventListener('keydown', handleEscKey);
-    };
-  }, [showForm, handleCloseForm]);
-
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -153,9 +143,7 @@ const Workers = () => {
       await loadWorkers();
     } catch (error: any) {
       console.error('Error saving worker:', error);
-      const errorMessage = error.response?.data?.error || error.message || 'Xatolik yuz berdi';
-      const errorText = typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage);
-      alert(errorText);
+      toast.error(apiErrorMessage(error, "Ishchi ma'lumotlari saqlanmadi"));
     }
   }, [editingWorker, form, handleCloseForm, loadWorkers]);
 
@@ -182,30 +170,32 @@ const Workers = () => {
   }, [isMobile, editWorkerId, workers, handleEdit]);
 
   const handleDelete = useCallback(async (workerId: number) => {
-    if (!confirm('Bu ishchini o\'chirishni xohlaysizmi? Bu amalni qaytarib bo\'lmaydi.')) return;
+    if (!(await confirmAction({ title: "Ishchi o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi. Ishdan chiqqan xodim uchun arxivlashdan foydalaning.", confirmLabel: "O'chirish" }))) return;
 
     try {
       await apiClient.delete(`/users/${workerId}`);
       await loadWorkers();
     } catch (error: any) {
       console.error('Error deleting worker:', error);
-      const errorMessage = error.response?.data?.error || error.message || 'Xatolik yuz berdi';
-      alert(errorMessage);
+      toast.error(apiErrorMessage(error, "Ishchi o'chirilmadi"));
     }
   }, [loadWorkers]);
 
   const setWorkerActive = useCallback(async (worker: Worker, active: boolean) => {
-    const question = active
-      ? `${worker.name} arxivdan qaytarilsinmi? U tizimga qayta kira oladi.`
-      : `${worker.name} arxivlansinmi? U ishdan chiqqan deb belgilanadi, tizimga kira olmaydi va asosiy ro'yxatda ko'rinmaydi. Ma'lumotlari saqlanadi.`;
-    if (!confirm(question)) return;
+    const confirmed = await confirmAction(active
+      ? { title: `${worker.name} arxivdan qaytarilsinmi?`, message: 'U tizimga qayta kira oladi.', confirmLabel: 'Qaytarish', tone: 'primary' }
+      : {
+          title: `${worker.name} arxivlansinmi?`,
+          message: "U ishdan chiqqan deb belgilanadi, tizimga kira olmaydi va asosiy ro'yxatda ko'rinmaydi. Ma'lumotlari saqlanadi.",
+          confirmLabel: 'Arxivlash',
+        });
+    if (!confirmed) return;
     try {
       await apiClient.put(`/users/${worker.id}`, { active });
       await loadWorkers();
     } catch (error: any) {
       console.error('Error updating worker status:', error);
-      const errorMessage = error.response?.data?.error || error.message || 'Xatolik yuz berdi';
-      alert(typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage));
+      toast.error(apiErrorMessage(error, "Ishchi holati o'zgarmadi"));
     }
   }, [loadWorkers]);
 
@@ -278,7 +268,7 @@ const Workers = () => {
               setShowForm(true);
             }
           }}
-          className="h-11 px-5 rounded-xl bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-sm font-bold hover:opacity-90 flex items-center gap-2"
+          className="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-2"
         >
           <Icon icon="solar:add-circle-bold-duotone" className="w-5 h-5" />
           Yangi xodim

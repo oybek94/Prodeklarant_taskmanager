@@ -33,7 +33,7 @@ export const InvoiceBottomActions: React.FC<InvoiceBottomActionsProps> = React.m
           type="button"
           onClick={handleMarkInvoysReady}
           disabled={markingReady || !taskId}
-          className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors disabled:opacity-50"
+          className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50"
           title="Invoys jarayonini tayyor qilish"
         >
           {markingReady ? 'Jarayon...' : 'Tayyor'}
@@ -50,7 +50,7 @@ export const InvoiceBottomActions: React.FC<InvoiceBottomActionsProps> = React.m
         <button
           type="submit"
           disabled={saving}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
         >
           {saving ? 'Saqlanmoqda...' : 'Saqlash (Ctrl+S)'}
         </button>

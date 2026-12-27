@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSocket } from '../contexts/SocketContext';
 import { useAuth } from '../contexts/AuthContext';
 import { Icon } from '@iconify/react';
+import { useDialog } from './common/useDialog';
 import apiClient from '../lib/api';
 import { fetchUnreadNotifications } from '../lib/unreadNotifications';
 
@@ -137,13 +138,21 @@ export default function XpAnimation() {
         setTimeout(() => setData(null), 400);
     };
 
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useDialog(dialogRef, { open: !!data, onClose: () => { void handleClose(); } });
+
     if (!data) return null;
 
     const isGain = data.type === 'XP_GAIN';
 
     return (
-        <div 
-            className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 transition-all duration-500 ease-out bg-slate-900/60 backdrop-blur-md ${
+        <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="XP o'zgarishi"
+            tabIndex={-1}
+            className={`outline-none fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 transition-all duration-500 ease-out bg-slate-900/60 backdrop-blur-md ${
                 mounted ? 'opacity-100' : 'opacity-0'
             }`}
         >

@@ -3,6 +3,9 @@ import { motion } from 'framer-motion';
 import apiClient from '../lib/api';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
+import { confirmAction } from '../lib/confirmAction';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { ModalOverlay } from './common/ModalOverlay';
 
 interface Question {
     id: number;
@@ -123,7 +126,7 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
             fetchExamAndQuestions();
         } catch (err) {
             console.error(err);
-            toast.error("Xatolik yuz berdi");
+            toast.error(apiErrorMessage(err, 'Savol saqlanmadi'));
         }
     };
 
@@ -151,14 +154,14 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
     };
 
     const handleDelete = async (id: number) => {
-        if (!confirm("Haqiqatan ham ushbu savolni o'chirmoqchimisiz?")) return;
+        if (!(await confirmAction({ title: "Savol o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
         try {
             await apiClient.delete(`/exams/${examId}/questions/${id}`);
             setQuestions(prev => prev.filter(q => q.id !== id));
-            toast.success("O'chirildi");
+            toast.success("Savol o'chirildi");
         } catch (err) {
             console.error(err);
-            toast.error("Xatolik");
+            toast.error(apiErrorMessage(err, "Savol o'chirilmadi"));
         }
     };
 
@@ -177,10 +180,7 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
     };
 
     return (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-        >
+        <ModalOverlay onClose={onClose} label="Imtihon savollari bazasi" closeOnBackdrop={false} className="p-4">
             <motion.div
               className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
               initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
@@ -190,7 +190,7 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
                         <Icon icon="solar:database-bold-duotone" className="text-indigo-600" />
                         Imtihon Savollari Bazasi
                     </h2>
-                    <button onClick={onClose} className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors">
+                    <button aria-label="Yopish" onClick={onClose} className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors">
                         <Icon icon="solar:close-circle-bold-duotone" className="w-6 h-6 text-slate-500" />
                     </button>
                 </div>
@@ -218,10 +218,10 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
                                                         <h3 className="font-bold text-lg dark:text-white">{q.question}</h3>
                                                     </div>
                                                     <div className="flex gap-2">
-                                                        <button onClick={() => openEdit(q)} className="p-2 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 dark:hover:bg-slate-700">
+                                                        <button aria-label="Savolni tahrirlash" onClick={() => openEdit(q)} className="p-2 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 dark:hover:bg-slate-700">
                                                             <Icon icon="solar:pen-new-square-bold-duotone" />
                                                         </button>
-                                                        <button onClick={() => handleDelete(q.id)} className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-slate-700">
+                                                        <button aria-label="Savolni o'chirish" onClick={() => handleDelete(q.id)} className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-slate-700">
                                                             <Icon icon="solar:trash-bin-trash-bold-duotone" />
                                                         </button>
                                                     </div>
@@ -241,8 +241,8 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
 
                                     <div className="space-y-4">
                                         <div>
-                                            <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Savol turi</label>
-                                            <select value={formType} onChange={(e: any) => setFormType(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                                            <label htmlFor="questions-modal-1" className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Savol turi</label>
+                                            <select id="questions-modal-1" value={formType} onChange={(e: any) => setFormType(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                                                 <option value="SINGLE_CHOICE">Bitta to'g'ri javobli (Test)</option>
                                                 <option value="MULTIPLE_CHOICE">Bir nechta to'g'ri javobli</option>
                                                 <option value="TEXT">Ochiq savol (Matnli)</option>
@@ -250,14 +250,14 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Savol matni</label>
-                                            <textarea value={formText} onChange={e => setFormText(e.target.value)} rows={3} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" placeholder="Savolni kiriting..." />
+                                            <label htmlFor="questions-modal-2" className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Savol matni</label>
+                                            <textarea id="questions-modal-2" value={formText} onChange={e => setFormText(e.target.value)} rows={3} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" placeholder="Savolni kiriting..." />
                                         </div>
 
                                         {formType !== 'TEXT' && (
                                             <div>
-                                                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Variantlar</label>
-                                                <div className="space-y-2">
+                                                <div id="questions-modal-g3" className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Variantlar</div>
+                                                <div role="group" aria-labelledby="questions-modal-g3" className="space-y-2">
                                                     {formOptions.map((opt, vIdx) => (
                                                         <div key={vIdx} className="flex gap-2 items-center">
                                                             {formType === 'SINGLE_CHOICE' ? (
@@ -266,7 +266,7 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
                                                                 <input type="checkbox" checked={!!opt && formCorrectMultiple.includes(opt)} onChange={() => toggleMultipleCorrect(opt)} className="w-5 h-5 rounded text-indigo-600" />
                                                             )}
                                                             <input type="text" value={opt} onChange={e => handleOptionChange(vIdx, e.target.value)} className="flex-1 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" placeholder={`${vIdx + 1}-variant`} />
-                                                            <button onClick={() => setFormOptions(prev => prev.filter((_, i) => i !== vIdx))} className="p-3 text-red-500 hover:bg-red-50 rounded-xl" disabled={formOptions.length <= 2}>
+                                                            <button aria-label="Variantni o'chirish" onClick={() => setFormOptions(prev => prev.filter((_, i) => i !== vIdx))} className="p-3 text-red-500 hover:bg-red-50 rounded-xl" disabled={formOptions.length <= 2}>
                                                                 <Icon icon="solar:minus-circle-bold-duotone" />
                                                             </button>
                                                         </div>
@@ -280,14 +280,14 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
 
                                         {formType === 'TEXT' && (
                                             <div>
-                                                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">To'g'ri javob kutilmasi (Kalit so'zlar)</label>
-                                                <textarea value={formCorrectText} onChange={e => setFormCorrectText(e.target.value)} rows={2} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+                                                <label htmlFor="questions-modal-4" className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">To'g'ri javob kutilmasi (Kalit so'zlar)</label>
+                                                <textarea id="questions-modal-4" value={formCorrectText} onChange={e => setFormCorrectText(e.target.value)} rows={2} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
                                             </div>
                                         )}
 
                                         <div>
-                                            <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Ball</label>
-                                            <input type="number" value={formPoints} onChange={e => setFormPoints(Number(e.target.value))} min={1} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
+                                            <label htmlFor="questions-modal-5" className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Ball</label>
+                                            <input id="questions-modal-5" type="number" value={formPoints} onChange={e => setFormPoints(Number(e.target.value))} min={1} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white" />
                                         </div>
 
                                         <div className="pt-6 flex justify-end gap-3 border-t border-slate-200 dark:border-slate-700">
@@ -301,6 +301,6 @@ export default function QuestionsModal({ stageId, trainingId, onClose }: Questio
                     )}
                 </div>
             </motion.div>
-        </motion.div>
+        </ModalOverlay>
     );
 }

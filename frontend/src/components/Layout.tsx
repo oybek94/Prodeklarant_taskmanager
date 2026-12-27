@@ -9,6 +9,8 @@ import { useTheme } from '../contexts/ThemeContext';
 import toast from 'react-hot-toast';
 import { GlobalRankUpWatcher } from './GlobalRankUpWatcher';
 import apiClient from '../lib/api';
+import { confirmAction } from '../lib/confirmAction';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 import BXMModal from './tasks/BxmModal';
 
 // Vaqt formatini olish
@@ -74,8 +76,8 @@ const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
     try {
       await confirmProcess(processId, {});
       toast.success('Tayyor deb belgilandi!');
-    } catch (err: any) {
-      toast.error(err.message || 'Xatolik');
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Jarayon tayyor deb belgilanmadi'));
     } finally {
       setActionLoadingId(null);
     }
@@ -88,8 +90,8 @@ const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
     try {
       await rejectProcess(processId);
       toast('Hali yo\'q deb belgilandi', { icon: '⏳' });
-    } catch (err: any) {
-      toast.error(err.message || 'Xatolik');
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Javob saqlanmadi'));
     } finally {
       setActionLoadingId(null);
     }
@@ -190,7 +192,7 @@ const NotificationBell = memo(({ onProcessConfirmWithBXM }: {
                             <button
                               onClick={() => handleProcessConfirm(n)}
                               disabled={actionLoadingId === n.id}
-                              className="px-3 py-1 text-xs font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed"
+                              className="px-3 py-1 text-xs font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                               {actionLoadingId === n.id
                                 ? <Icon icon="solar:refresh-bold-duotone" className="w-3 h-3 animate-spin" />
@@ -261,7 +263,7 @@ const Layout = () => {
     const paymentAmount = multiplier * currentBxmUzs;
 
     if (multiplier > 1.0) {
-      if (!confirm(`BXM ${multiplier} barobari tanlandi. Davom etasizmi?`)) return;
+      if (!(await confirmAction({ title: `BXM ${multiplier} barobari hisoblansinmi?`, message: `To'lov: ${formatBxmAmountInSum(multiplier)}`, confirmLabel: 'Tasdiqlash', tone: 'primary' }))) return;
     }
 
     try {
@@ -271,8 +273,8 @@ const Layout = () => {
         bxmMultiplier: multiplier
       });
       toast.success('Tayyor deb belgilandi!');
-    } catch (err: any) {
-      toast.error(err.message || 'Xatolik');
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Deklaratsiya tayyor deb belgilanmadi'));
     } finally {
       setShowBXMModal(false);
       setPendingDeclarationNotif(null);
@@ -336,8 +338,12 @@ const Layout = () => {
     navigate('/login');
   }, [logout, navigate]);
 
-  const handleLogoutAll = useCallback(() => {
-    if (!window.confirm("Hamma qurilmadagi (shu jumladan bu) kirishlaringiz yopiladi. Davom etasizmi?")) return;
+  const handleLogoutAll = useCallback(async () => {
+    if (!(await confirmAction({
+      title: 'Hamma qurilmadan chiqasizmi?',
+      message: "Hamma qurilmadagi, shu jumladan bu qurilmadagi kirishlaringiz yopiladi. Qayta kirish uchun parol kerak bo'ladi.",
+      confirmLabel: 'Hammasidan chiqish',
+    }))) return;
     logoutAll()
       .then(() => toast.success('Hamma qurilmadan chiqildi'))
       .catch(() => toast.error("Hamma qurilmadan chiqib bo'lmadi. Qayta kirib, yana urinib ko'ring"));

@@ -2,15 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import ModalShell from './ModalShell';
 import apiClient from '../../../lib/api';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../../../utils/apiErrorMessage';
 
 function FieldGroup({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="block text-sm font-semibold text-gray-600 dark:text-gray-400 mb-1.5">
+    <label className="block">
+      <span className="block text-sm font-semibold text-gray-600 dark:text-gray-400 mb-1.5">
         {label} {required && <span className="text-red-500">*</span>}
-      </label>
+      </span>
       {children}
-    </div>
+    </label>
   );
 }
 
@@ -70,15 +72,15 @@ export default function EditWorkerModal({ workerDetail, workerId, branches, onCl
       onClose();
       await onSuccess();
     } catch (error: any) {
-      alert(error.response?.data?.error || error.message || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Xodim ma'lumotlari saqlanmadi"));
     }
   };
 
   return (
-    <ModalShell onClose={onClose}>
+    <ModalShell label="Ishchini tahrirlash" onClose={onClose}>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white">Ishchini tahrirlash</h2>
-        <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors">
+        <button aria-label="Yopish" onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors">
           <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5 text-gray-400" />
         </button>
       </div>

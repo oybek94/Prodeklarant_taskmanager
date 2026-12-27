@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import { getFileIcon, formatFileSize } from './taskHelpers';
 import type { TaskStage } from './types';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface DocumentUploadModalProps {
   show: boolean;
@@ -96,11 +97,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   return (
     <AnimatePresence>
       {show && (
-    <motion.div
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-[110] backdrop-blur-sm"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-      onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
-    >
+    <ModalOverlay onClose={handleClose} label="Hujjat yuklash" dismissible={!uploading} className="z-[110]">
       <motion.div
         className={`bg-white rounded-lg shadow-2xl p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto relative transition-all duration-150 ${
           isDragOver ? 'ring-2 ring-indigo-500 ring-offset-2' : ''
@@ -130,7 +127,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               ? 'Pochta jarayoni uchun hujjatlar yuklash'
               : 'Hujjat yuklash (bir nechta fayl)'}
           </h2>
-          <button onClick={handleClose} className="text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
+          <button aria-label="Yopish" onClick={handleClose} className="text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
         </div>
 
         {/* Pochta eslatmasi */}
@@ -157,17 +154,17 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         >
           {/* File input + drag hint */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="document-upload-modal-1" className="block text-sm font-medium text-gray-700 mb-1">
               Fayllar (bir nechta tanlash mumkin)
             </label>
 
             <div className="flex items-center gap-3">
-              <input
+              <input id="document-upload-modal-1"
                 type="file"
                 multiple
                 accept={DOCUMENT_ACCEPT}
                 onChange={onFileSelect}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
               />
               <div className="flex items-center gap-1.5 text-xs text-gray-400 whitespace-nowrap flex-shrink-0">
                 <Icon icon="solar:arrow-left-down-bold-duotone" className="w-3.5 h-3.5" />
@@ -213,7 +210,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             <button
               type="submit"
               disabled={uploading}
-              className="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {uploading ? (
                 <>
@@ -255,7 +252,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
           )}
         </form>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
       )}
     </AnimatePresence>
   );

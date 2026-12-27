@@ -106,14 +106,14 @@ export function useInvoiceSave({
     }
 
     if (invoiceNumberWarning) {
-      toast.error('Invoice raqamini ozgartiring. ' + invoiceNumberWarning);
+      toast.error('Invoys raqamini o\'zgartiring. ' + invoiceNumberWarning);
       return;
     }
 
     const currentInvoiceNumber = currentForm.invoiceNumber !== undefined ? currentForm.invoiceNumber : invoice?.invoiceNumber;
     if (!currentInvoiceNumber || !currentInvoiceNumber.trim()) {
       setShowItemErrors(true);
-      toast.error('Iltimos, Инвойс № (Invoice raqami) ni kiriting!');
+      toast.error('Iltimos, Инвойс № (invoys raqami) ni kiriting!');
       return;
     }
 
@@ -217,7 +217,7 @@ export function useInvoiceSave({
       }
 
       if (!currentTaskId) {
-        toast.error('Yangi invoys uchun filial tanlangan bo\'lishi kerak. Iltimos, Invoyslar sahifasidan "Yangi Invoice" orqali kirishni urinib ko\'ring.');
+        toast.error('Yangi invoys uchun filial tanlangan bo\'lishi kerak. Iltimos, Invoyslar sahifasidan "Yangi invoys" orqali kirishni urinib ko\'ring.');
         setSaving(false);
         return;
       }
@@ -330,7 +330,7 @@ export function useInvoiceSave({
 
       setMarkSnapshotAfterSave(true);
       if (!silent) {
-        toast.success(invoice ? 'Invoice muvaffaqiyatli yangilandi' : 'Invoice muvaffaqiyatli yaratildi');
+        toast.success(invoice ? 'Invoys yangilandi' : 'Invoys yaratildi');
       }
 
       // Yangi task yaratilgan bo'lsa, URL ni /invoices/task/:taskId ga o'zgartirish
@@ -339,7 +339,7 @@ export function useInvoiceSave({
       }
     } catch (error) {
       console.error('Error saving invoice:', error);
-      const errMsg = (axios.isAxiosError(error) && error.response?.data?.error) ? error.response.data.error : 'Invoice saqlashda xatolik yuz berdi';
+      const errMsg = (axios.isAxiosError(error) && error.response?.data?.error) ? error.response.data.error : "Invoys saqlanmadi. Qayta urinib ko'ring.";
       if (typeof errMsg === 'string' && errMsg.includes('invoice raqami allaqachon mavjud')) {
         setInvoiceNumberWarning('Bu raqam allaqachon mavjud. Ozgartirish kerak');
       }

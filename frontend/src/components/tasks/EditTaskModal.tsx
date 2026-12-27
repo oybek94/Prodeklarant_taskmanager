@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import apiClient from '../../lib/api';
 import type { TaskDetail } from './types';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 export interface EditForm {
   title: string;
@@ -78,20 +79,19 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
     return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ru-RU');
   };
 
-  const selectStyle = "w-full px-3 py-2 pr-10 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none appearance-none bg-white dark:bg-slate-800 dark:text-white bg-[url('data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2012%2012%22%3E%3Cpath%20fill%3D%22%23666%22%20d%3D%22M6%209L1%204h10z%22%2F%3E%3C%2Fsvg%3E')] bg-no-repeat bg-[right_0.5rem_center] bg-[length:12px_12px] text-sm";
-  const inputStyle = "w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none text-sm bg-white dark:bg-slate-800 dark:text-white dark:placeholder-gray-500";
-  const btnActive = "bg-blue-600 text-white border-blue-600";
-  const btnInactive = "bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-slate-600 hover:border-blue-500";
+  const selectStyle = "w-full px-3 py-2 pr-10 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none appearance-none bg-white dark:bg-slate-800 dark:text-white bg-[url('data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2012%2012%22%3E%3Cpath%20fill%3D%22%23666%22%20d%3D%22M6%209L1%204h10z%22%2F%3E%3C%2Fsvg%3E')] bg-no-repeat bg-[right_0.5rem_center] bg-[length:12px_12px] text-sm";
+  const inputStyle = "w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none text-sm bg-white dark:bg-slate-800 dark:text-white dark:placeholder-gray-500";
+  const btnActive = "bg-indigo-600 text-white border-indigo-600";
+  const btnInactive = "bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-slate-600 hover:border-indigo-500";
 
   return (
     <AnimatePresence>
       {show && (
-    <motion.div
-      className={isMobile
-        ? 'fixed inset-0 bg-white dark:bg-slate-900 flex items-start justify-center z-[110]'
-        : 'fixed inset-0 bg-black/50 flex items-center justify-center z-[110] backdrop-blur-sm'}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    <ModalOverlay
+      onClose={onClose}
+      label="Vazifani tahrirlash"
+      guardInput
+      className={isMobile ? 'z-[110] items-start bg-white dark:bg-slate-900 backdrop-blur-none' : 'z-[110]'}
     >
       <motion.div
         className={isMobile
@@ -100,29 +100,29 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
         initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       >
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">Taskni tahrirlash</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl font-bold leading-none">×</button>
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">Vazifani tahrirlash</h2>
+          <button aria-label="Yopish" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-2xl font-bold leading-none">×</button>
         </div>
 
         <form onSubmit={onSubmit}>
           <div className="space-y-3">
             {/* 1. Task name */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <label htmlFor="edit-task-modal-1" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:document-text-bold-duotone" className="w-4 h-4 text-blue-600" />
                 Vazifa nomi <span className="text-red-500">*</span>
               </label>
-              <input type="text" value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+              <input id="edit-task-modal-1" type="text" value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
                 required className={inputStyle} placeholder="Vazifa nomini kiriting" />
             </div>
 
             {/* 2. Mijoz */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <label htmlFor="edit-task-modal-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:user-bold-duotone" className="w-4 h-4 text-blue-600" />
                 Mijoz <span className="text-red-500">*</span>
               </label>
-              <select value={editForm.clientId} onChange={(e) => setEditForm({ ...editForm, clientId: e.target.value, contractId: '' })}
+              <select id="edit-task-modal-2" value={editForm.clientId} onChange={(e) => setEditForm({ ...editForm, clientId: e.target.value, contractId: '' })}
                 required className={selectStyle}>
                 <option value="">Tanlang...</option>
                 {Array.isArray(clients) && clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -131,12 +131,12 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
 
             {/* Shartnoma (invoysga bog'lanadi) */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <label htmlFor="edit-task-modal-3" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:document-add-bold-duotone" className="w-4 h-4 text-blue-600" />
                 Shartnoma {contractRequired && <span className="text-red-500">*</span>}
               </label>
               {hasInvoice ? (
-                <select value={editForm.contractId} onChange={(e) => setEditForm({ ...editForm, contractId: e.target.value })}
+                <select id="edit-task-modal-3" value={editForm.contractId} onChange={(e) => setEditForm({ ...editForm, contractId: e.target.value })}
                   required={contractRequired} disabled={contractsLoading || !editForm.clientId} className={`${selectStyle} disabled:opacity-60`}>
                   <option value="" disabled>
                     {contractsLoading ? 'Yuklanmoqda...' : contracts.length ? 'Tanlang...' : "Mijozda shartnoma yo'q"}
@@ -158,11 +158,11 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
 
             {/* 3. Filial */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <div id="edit-task-modal-g4" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:buildings-2-bold-duotone" className="w-4 h-4 text-blue-600" />
                 Filial <span className="text-red-500">*</span>
-              </label>
-              <div className="flex flex-wrap gap-2">
+              </div>
+              <div role="group" aria-labelledby="edit-task-modal-g4" className="flex flex-wrap gap-2">
                 {Array.isArray(branches) && branches.length > 0 ? branches
                   .filter((branch) => branch.isActive !== false || branch.id.toString() === editForm.branchId)
                   .map((branch) => (
@@ -177,11 +177,11 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
 
             {/* 4. PSR */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <div id="edit-task-modal-g5" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:document-text-bold-duotone" className="w-4 h-4 text-blue-600" />
                 PSR <span className="text-red-500">*</span>
-              </label>
-              <div className="flex gap-2">
+              </div>
+              <div role="group" aria-labelledby="edit-task-modal-g5" className="flex gap-2">
                 <button type="button" onClick={() => setEditForm({ ...editForm, hasPsr: true })}
                   className={`flex-1 px-3 py-2 border-2 rounded-lg font-medium transition-colors text-sm ${editForm.hasPsr ? btnActive : btnInactive}`}>
                   Bor
@@ -196,11 +196,11 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
             {/* 5. After Hours Payer - hidden as per request */}
             {false && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+                <div id="edit-task-modal-g6" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                   <Icon icon="solar:hand-shake-bold-duotone" className="w-4 h-4 text-blue-600" />
                   Qo'shimcha to'lov kelishuvi
-                </label>
-                <div className="flex gap-2">
+                </div>
+                <div role="group" aria-labelledby="edit-task-modal-g6" className="flex gap-2">
                   <button type="button" onClick={() => setEditForm({ ...editForm, afterHoursPayer: 'CLIENT' })}
                     className={`flex-1 px-3 py-2 border-2 rounded-lg font-medium transition-colors text-sm ${editForm.afterHoursPayer === 'CLIENT' ? btnActive : btnInactive}`}>
                     Mijoz to'laydi
@@ -215,29 +215,29 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
 
             {/* 6. Driver Phone */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <label htmlFor="edit-task-modal-7" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:phone-bold-duotone" className="w-4 h-4 text-blue-600" />
                 Haydovchi tel raqami
               </label>
-              <input type="tel" value={editForm.driverPhone} onChange={(e) => setEditForm({ ...editForm, driverPhone: e.target.value })}
+              <input id="edit-task-modal-7" type="tel" value={editForm.driverPhone} onChange={(e) => setEditForm({ ...editForm, driverPhone: e.target.value })}
                 className={inputStyle} placeholder="+998" />
             </div>
 
             {/* 7. Comments */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+              <label htmlFor="edit-task-modal-8" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
                 <Icon icon="solar:chat-square-bold-duotone" className="w-4 h-4 text-blue-600" />
                 Izohlar
               </label>
-              <textarea value={editForm.comments} onChange={(e) => setEditForm({ ...editForm, comments: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none text-sm resize-none bg-white dark:bg-slate-800 dark:text-white dark:placeholder-gray-500"
+              <textarea id="edit-task-modal-8" value={editForm.comments} onChange={(e) => setEditForm({ ...editForm, comments: e.target.value })}
+                className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none text-sm resize-none bg-white dark:bg-slate-800 dark:text-white dark:placeholder-gray-500"
                 rows={4} placeholder="Vazifa haqida qo'shimcha ma'lumotlar" />
             </div>
           </div>
 
           {/* Buttons */}
           <div className="flex gap-3 mt-4 pt-4 border-t border-gray-200 dark:border-slate-700">
-            <button type="submit" className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm">
+            <button type="submit" className="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm">
               Saqlash
             </button>
             <button type="button" onClick={() => onClose()}
@@ -247,7 +247,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
           </div>
         </form>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
       )}
     </AnimatePresence>
   );

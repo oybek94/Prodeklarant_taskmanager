@@ -62,7 +62,7 @@ export default function ActivityCalendar({ contributions }: ActivityCalendarProp
         <>
           <div className="overflow-x-auto">
             <div className="flex gap-1 w-max">
-              <div className="flex flex-col gap-1 pr-2 text-[10px] font-medium text-gray-500 dark:text-gray-400 items-end">
+              <div className="flex flex-col gap-1 pr-2 text-[11px] font-medium text-gray-500 dark:text-gray-400 items-end">
                 {['Yak', '', 'Sesh', '', 'Pay', '', 'Shan'].map((label, i) => (
                   <div key={i} className={`h-3.5 leading-[14px] ${!label ? 'opacity-0' : ''}`}>{label || '.'}</div>
                 ))}

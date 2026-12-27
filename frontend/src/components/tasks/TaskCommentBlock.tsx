@@ -144,7 +144,7 @@ const TaskCommentBlock: React.FC<TaskCommentBlockProps> = ({ value, isMobile, on
                 type="button"
                 onClick={() => void save()}
                 disabled={saving || unchanged}
-                className="flex-[1.4] sm:flex-none h-12 sm:h-10 px-5 rounded-xl sm:rounded-[10px] bg-[#4f46e5] hover:bg-[#4338ca] text-white text-[15px] sm:text-sm font-semibold cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                className="flex-[1.4] sm:flex-none h-12 sm:h-10 px-5 rounded-xl sm:rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white text-[15px] sm:text-sm font-semibold cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {saving ? 'Saqlanmoqda…' : 'Saqlash'}
               </button>

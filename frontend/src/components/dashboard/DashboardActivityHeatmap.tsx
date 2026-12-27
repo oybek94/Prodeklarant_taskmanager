@@ -43,18 +43,16 @@ const buildWeeks = (activityList: PremiumStats['githubActivity']): HeatmapDay[][
 export const DashboardActivityHeatmap: React.FC<DashboardActivityHeatmapProps> = ({ premiumStats }) => {
   const weeks = useMemo(() => (premiumStats ? buildWeeks(premiumStats.githubActivity || []) : []), [premiumStats]);
   return (
-    <div className="relative h-full bg-white/60 dark:bg-gray-900/60 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border-[1.5px] border-white/80 dark:border-white/10 p-5 sm:p-6 flex flex-col transition-all duration-300 overflow-hidden group">
+    <div className="relative h-full bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 flex flex-col transition-all duration-300 overflow-hidden group">
       
-      {/* Subtle background glow */}
-      <div className="absolute top-0 right-0 w-[30rem] h-[30rem] bg-gradient-to-bl from-emerald-400/10 via-teal-400/5 to-transparent rounded-full blur-3xl pointer-events-none opacity-60 transition-opacity group-hover:opacity-100"></div>
 
       <div className="flex items-center gap-4 mb-5 relative z-10">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100 dark:from-emerald-900/30 dark:to-teal-900/30 flex items-center justify-center shadow-inner">
+        <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center">
           <Icon icon="solar:pulse-bold-duotone" className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
         </div>
         <div>
           <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">Umumiy Faollik</h2>
-          <p className="text-[10px] font-black tracking-widest text-gray-400 dark:text-gray-500 uppercase mt-1">Jonli Holat (So'nggi 6 oy)</p>
+          <p className="text-[11px] font-black tracking-widest text-gray-400 dark:text-gray-500 uppercase mt-1">Jonli Holat (So'nggi 6 oy)</p>
         </div>
       </div>
 
@@ -75,7 +73,7 @@ export const DashboardActivityHeatmap: React.FC<DashboardActivityHeatmapProps> =
                 {['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'].map((label, r) => (
                   <div 
                     key={`label-${r}`} 
-                    className={`text-[9px] sm:text-[10px] font-bold text-gray-400 dark:text-gray-500 pr-1.5 sm:pr-2 flex items-center justify-end ${['Dush', 'Chor', 'Jum'].includes(label) ? 'opacity-0' : ''}`}
+                    className={`text-[11px] text-[11px] font-bold text-gray-400 dark:text-gray-500 pr-1.5 sm:pr-2 flex items-center justify-end ${['Dush', 'Chor', 'Jum'].includes(label) ? 'opacity-0' : ''}`}
                     style={{ gridRow: r + 1, gridColumn: 1 }}
                   >
                     {label}
@@ -108,7 +106,7 @@ export const DashboardActivityHeatmap: React.FC<DashboardActivityHeatmapProps> =
         })()}
       </div>
 
-      <div className="relative z-10 flex items-center justify-end gap-3 mt-4 pt-4 text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 lg:pr-4 border-t border-gray-100 dark:border-gray-800/50">
+      <div className="relative z-10 flex items-center justify-end gap-3 mt-4 pt-4 text-[11px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 lg:pr-4 border-t border-gray-100 dark:border-gray-800/50">
         <span>Kam</span>
         <div className="flex gap-1.5 sm:gap-2">
           <div className="w-[12px] h-[12px] sm:w-[14px] sm:h-[14px] rounded-md bg-gray-200/60 dark:bg-gray-800/60"></div>

@@ -6,7 +6,7 @@ import { formatDateOnly } from '../utils/dateFormatting';
 
 // Hisobot ustunlari (valyuta — invoyslar turli valyutada bo'lishi mumkin)
 export const INVOICE_REPORT_COLUMNS = {
-  taskName: 'Task nomi',
+  taskName: 'Vazifa nomi',
   clientName: 'Mijoz',
   sellerName: 'Sotuvchi nomi',
   buyerName: 'Sotib oluvchi nomi',

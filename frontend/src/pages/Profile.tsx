@@ -23,6 +23,9 @@ import {
   Chart as ChartJS, ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend
 } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
+import toast from 'react-hot-toast';
+import { confirmAction } from '../lib/confirmAction';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend, ChartDataLabels);
 
@@ -89,13 +92,13 @@ export default function Profile() {
 
   const handleArchive = async () => {
     if (!workerId) return;
-    if (!window.confirm(`${displayUser?.name || 'Xodim'} arxivlansinmi? U ishdan chiqqan deb belgilanadi, tizimga kira olmaydi va asosiy ro'yxatda ko'rinmaydi. Ma'lumotlari saqlanadi.`)) return;
+    if (!(await confirmAction({ title: `${displayUser?.name || 'Xodim'} arxivlansinmi?`, message: "U ishdan chiqqan deb belgilanadi, tizimga kira olmaydi va asosiy ro'yxatda ko'rinmaydi. Ma'lumotlari saqlanadi.", confirmLabel: 'Arxivlash' }))) return;
 
     try {
       await apiClient.put(`/users/${workerId}`, { active: false });
       navigate('/workers');
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Xodim arxivlanmadi"));
     }
   };
 

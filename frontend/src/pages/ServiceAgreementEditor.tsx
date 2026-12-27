@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import apiClient from '../lib/api';
+import { confirmAction } from '../lib/confirmAction';
 import { createAgreement, getAgreement, getNextNumber, terminateAgreement, updateAgreement } from '../features/serviceAgreement/api';
 import { downloadAgreementPdf } from '../features/serviceAgreement/downloadAgreementPdf';
 import ClientPicker, { type ClientOption } from '../features/serviceAgreement/ClientPicker';
@@ -17,6 +18,7 @@ import {
   type PricingMode,
   type ServiceAgreement,
 } from '../features/serviceAgreement/types';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 /**
  * Sana UTC bo'yicha saqlanadi: PDF ham shunday chizadi (`tokens.ts` —
@@ -87,7 +89,7 @@ interface ClientRequisites {
 const INPUT_CLASS =
   'w-full h-10 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm ' +
   'text-gray-900 dark:text-gray-100 placeholder-gray-400 outline-none transition ' +
-  'focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:bg-gray-50 dark:disabled:bg-slate-900 disabled:text-gray-500';
+  'focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-gray-50 dark:disabled:bg-slate-900 disabled:text-gray-500';
 
 const TEXTAREA_CLASS = INPUT_CLASS.replace('h-10 ', '') + ' py-2';
 
@@ -371,8 +373,12 @@ export default function ServiceAgreementEditor() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [isDirty]);
 
-  const goBack = () => {
-    if (isDirty && !window.confirm('Saqlanmagan o\'zgarishlar bor. Chiqib ketasizmi?')) return;
+  const goBack = async () => {
+    if (isDirty && !(await confirmAction({
+      title: "O'zgarishlar saqlanmagan",
+      message: "Chiqib ketsangiz, kiritgan o'zgarishlaringiz yo'qoladi.",
+      confirmLabel: 'Saqlamay chiqish',
+    }))) return;
     navigate('/shartnomalar');
   };
 
@@ -482,13 +488,6 @@ export default function ServiceAgreementEditor() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [save, loaded, isTerminated]);
-
-  useEffect(() => {
-    if (!terminateOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !terminating) setTerminateOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [terminateOpen, terminating]);
 
   const downloadPdf = async () => {
     setPdfLoading(true);
@@ -796,11 +795,11 @@ export default function ServiceAgreementEditor() {
                   <button
                     onClick={save}
                     disabled={saveDisabled}
-                    className="hidden lg:flex w-full h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+                    className="hidden lg:flex w-full h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
                     title="Ctrl+S"
                   >
                     {saveLabel}
-                    {!saveDisabled && <kbd className="text-[10px] font-normal opacity-70">Ctrl+S</kbd>}
+                    {!saveDisabled && <kbd className="text-[11px] font-normal opacity-70">Ctrl+S</kbd>}
                   </button>
                 )}
                 {id && (
@@ -878,7 +877,7 @@ export default function ServiceAgreementEditor() {
           <button
             onClick={save}
             disabled={saveDisabled}
-            className="w-full h-11 rounded-lg bg-blue-600 font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+            className="w-full h-11 rounded-lg bg-indigo-600 font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           >
             {saveLabel}
           </button>
@@ -886,9 +885,10 @@ export default function ServiceAgreementEditor() {
       )}
 
       {terminateOpen && (
-        <div
-          className="overlay-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onMouseDown={(e) => { if (e.target === e.currentTarget && !terminating) setTerminateOpen(false); }}
+        <ModalOverlay
+          onClose={() => setTerminateOpen(false)}
+          label="Shartnomani bekor qilish"
+          compact dismissible={!terminating}
         >
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 p-5 shadow-2xl">
             <h3 className="font-semibold text-gray-900 dark:text-gray-100">Shartnomani bekor qilish</h3>
@@ -925,7 +925,7 @@ export default function ServiceAgreementEditor() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

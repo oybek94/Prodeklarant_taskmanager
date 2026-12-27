@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface PasswordConfirmDialogProps {
   title: string;
@@ -16,13 +17,14 @@ export const PasswordConfirmDialog = ({ title, message, confirmLabel, loading, e
   const [password, setPassword] = useState('');
 
   return (
-    <div className="overlay-dialog fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
+    <ModalOverlay
+      onClose={onCancel}
+      label={title}
+      compact closeOnBackdrop={false} dismissible={!loading}
+      className="z-[210]"
+    >
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
         onSubmit={(e) => { e.preventDefault(); onConfirm(password); }}
-        onKeyDown={(e) => { if (e.key === 'Escape' && !loading) onCancel(); }}
         className="w-full max-w-sm rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-xl"
       >
         <div className="flex items-start gap-3">
@@ -53,6 +55,6 @@ export const PasswordConfirmDialog = ({ title, message, confirmLabel, loading, e
           </button>
         </div>
       </form>
-    </div>
+    </ModalOverlay>
   );
 };

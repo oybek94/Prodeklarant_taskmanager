@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import { Bar } from 'react-chartjs-2';
 import {
@@ -149,9 +149,8 @@ export default function CrmDashboard() {
                         const clipPath = `polygon(${topInset}% 0, ${100 - topInset}% 0, ${100 - bottomInset}% 100%, ${bottomInset}% 100%)`;
 
                         return (
-                            <div 
-                                key={s.key}
-                                onClick={() => navigate(`/leads?stage=${s.key}`)}
+                            <Link key={s.key}
+                                to={`/leads?stage=${s.key}`}
                                 className="relative flex items-center h-[72px] sm:h-20 group cursor-pointer w-full"
                             >
                                 {/* Left Trapezoid (Funnel Slice) */}
@@ -180,7 +179,7 @@ export default function CrmDashboard() {
                                                 <span className="text-white font-bold text-sm sm:text-lg leading-tight">
                                                     {s.label}
                                                 </span>
-                                                <span className="text-white/80 text-[9px] sm:text-xs font-semibold uppercase tracking-widest">
+                                                <span className="text-white/80 text-[11px] sm:text-xs font-semibold uppercase tracking-widest">
                                                     {s.ext}
                                                 </span>
                                             </div>
@@ -191,7 +190,7 @@ export default function CrmDashboard() {
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                            </Link>
                         );
                     })}
                 </div>
@@ -258,7 +257,7 @@ export default function CrmDashboard() {
                                 const formattedDt = dt ? dt.toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '.') : '--:--';
                                 
                                 return (
-                                    <div key={m.id} onClick={() => navigate(`/leads/${m.id}`)} className="group flex flex-col p-3 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-emerald-200 dark:hover:border-emerald-500/50 hover:bg-emerald-50/30 dark:hover:bg-emerald-500/5 transition-all cursor-pointer">
+                                    <Link key={m.id} to={`/leads/${m.id}`} className="group flex flex-col p-3 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-emerald-200 dark:hover:border-emerald-500/50 hover:bg-emerald-50/30 dark:hover:bg-emerald-500/5 transition-all cursor-pointer">
                                         <div className="flex items-center justify-between mb-1.5">
                                             <span className="font-bold text-sm text-gray-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate flex-1 mr-2">{m.companyName}</span>
                                             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-colors ${badgeClass}`}>
@@ -271,11 +270,11 @@ export default function CrmDashboard() {
                                                 <div className="flex items-center gap-1 truncate max-w-[150px]"><Icon icon="solar:user-bold-duotone" className="w-3 h-3 shrink-0" /><span className="truncate">{m.contactPerson || '-'}</span></div>
                                                 <div className="flex items-center gap-1"><Icon icon="solar:phone-bold-duotone" className="w-3 h-3 shrink-0" /><span>{m.phone || '-'}</span></div>
                                             </div>
-                                            <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
+                                            <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
                                                 Ko'rish <Icon icon="solar:arrow-right-bold-duotone" className="w-3 h-3" />
                                             </div>
                                         </div>
-                                    </div>
+                                    </Link>
                                 );
                             })}
                         </div>
@@ -311,7 +310,7 @@ export default function CrmDashboard() {
                                 const formattedDt = dt ? dt.toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '.') : '--:--';
                                 
                                 return (
-                                    <div key={m.id} onClick={() => navigate(`/leads/${m.id}`)} className="group flex flex-col p-3 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-blue-200 dark:hover:border-blue-500/50 hover:bg-blue-50/30 dark:hover:bg-blue-500/5 transition-all cursor-pointer">
+                                    <Link key={m.id} to={`/leads/${m.id}`} className="group flex flex-col p-3 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-blue-200 dark:hover:border-indigo-500/50 hover:bg-blue-50/30 dark:hover:bg-blue-500/5 transition-all cursor-pointer">
                                         <div className="flex items-center justify-between mb-1.5">
                                             <span className="font-bold text-sm text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate flex-1 mr-2">{m.companyName}</span>
                                             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-colors ${badgeClass}`}>
@@ -324,11 +323,11 @@ export default function CrmDashboard() {
                                                 <div className="flex items-center gap-1 truncate max-w-[150px]"><Icon icon="solar:user-bold-duotone" className="w-3 h-3 shrink-0" /><span className="truncate">{m.contactPerson || '-'}</span></div>
                                                 <div className="flex items-center gap-1"><Icon icon="solar:phone-bold-duotone" className="w-3 h-3 shrink-0" /><span>{m.phone || '-'}</span></div>
                                             </div>
-                                            <div className="flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
+                                            <div className="flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
                                                 Ko'rish <Icon icon="solar:arrow-right-bold-duotone" className="w-3 h-3" />
                                             </div>
                                         </div>
-                                    </div>
+                                    </Link>
                                 );
                             })}
                         </div>

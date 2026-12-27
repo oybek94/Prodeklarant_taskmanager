@@ -3,6 +3,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import type { TaskStage } from './types';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface FileUploadModalProps {
   show: boolean;
@@ -109,12 +110,11 @@ export default function FileUploadModal({
   return (
     <AnimatePresence>
       {show && stageName && (
-    <motion.div
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] backdrop-blur-sm"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalOverlay
+      onClose={onClose}
+      label={`${displayTitle} yuklash`}
+      dismissible={!uploading}
+      className="z-[110]"
     >
       <motion.div
         className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full mx-4 overflow-hidden max-w-lg"
@@ -134,7 +134,7 @@ export default function FileUploadModal({
                 </p>
               </div>
             </div>
-            <button onClick={onClose} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors">
+            <button aria-label="Yopish" onClick={onClose} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors">
               <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5" />
             </button>
           </div>
@@ -143,7 +143,7 @@ export default function FileUploadModal({
         <div className="p-6">
           {/* Document name / type */}
           <div className="mb-5">
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+            <label htmlFor="file-upload-modal-1" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
               {isCertStage ? 'Sertifikat turi' : 'Hujjat nomi'}
             </label>
             {isCertStage ? (
@@ -169,11 +169,11 @@ export default function FileUploadModal({
                 ))}
               </div>
             ) : (
-              <input
+              <input id="file-upload-modal-1"
                 type="text"
                 value={fileName}
                 onChange={(e) => onFileNameChange(e.target.value)}
-                className="w-full px-4 py-2.5 border-2 border-gray-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl focus:ring-0 focus:border-blue-500 transition-colors outline-none text-sm"
+                className="w-full px-4 py-2.5 border-2 border-gray-200 dark:border-slate-700 dark:bg-slate-800 rounded-xl focus:ring-0 focus:border-indigo-500 transition-colors outline-none text-sm"
                 placeholder={isInvoice ? 'Invoice' : stageName}
               />
             )}
@@ -181,7 +181,7 @@ export default function FileUploadModal({
 
           {/* File drop zone */}
           <div className="mb-5">
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+            <label htmlFor="file-upload-modal-2" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
               Fayl tanlash
             </label>
             <div
@@ -190,7 +190,7 @@ export default function FileUploadModal({
               onDragOver={handleDrag}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
+              className={`focus-within:ring-2 focus-within:ring-indigo-500 relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
                 dragActive
                   ? `border-${accentColor}-400 bg-${accentColor}-50`
                   : file
@@ -198,7 +198,7 @@ export default function FileUploadModal({
                     : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
               }`}
             >
-              <input
+              <input id="file-upload-modal-2"
                 ref={fileInputRef}
                 type="file"
                 accept=".pdf,application/pdf,.jpg,.jpeg,image/jpeg,image/jpg"
@@ -206,7 +206,9 @@ export default function FileUploadModal({
                   const f = e.target.files?.[0];
                   if (f) handleFileSelect(f);
                 }}
-                className="hidden"
+                onClick={(e) => e.stopPropagation()}
+                aria-label="Fayl tanlash (PDF yoki JPG)"
+                className="sr-only"
               />
 
               {file ? (
@@ -224,6 +226,8 @@ export default function FileUploadModal({
                       onFileChange(null);
                       if (fileInputRef.current) fileInputRef.current.value = '';
                     }}
+                    type="button"
+                    aria-label="Tanlangan faylni olib tashlash"
                     className="p-1.5 hover:bg-red-100 text-gray-400 hover:text-red-500 rounded-lg transition-colors"
                   >
                     <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-4 h-4" />
@@ -299,7 +303,7 @@ export default function FileUploadModal({
           </div>
         </div>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
       )}
     </AnimatePresence>
   );

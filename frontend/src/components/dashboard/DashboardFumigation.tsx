@@ -176,7 +176,7 @@ const DashboardFumigation: React.FC = () => {
             type="submit"
             disabled={submitting || truckNumber.trim().length < 3}
             aria-label="Eslatma qo'shish"
-            className="w-11 min-h-[44px] shrink-0 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-emerald-950 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-11 min-h-[44px] shrink-0 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {submitting ? (
               <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"></span>
@@ -209,7 +209,7 @@ const DashboardFumigation: React.FC = () => {
                 <li key={r.id} className="rounded-2xl border border-slate-200 dark:border-gray-800 bg-slate-50 dark:bg-gray-800/60 py-3 pl-3.5 pr-3">
                   <div className="flex items-center justify-between gap-3">
                     <span className="inline-flex min-w-0 items-stretch overflow-hidden rounded-[7px] border-2 border-[#0F172A] dark:border-[#F4F4F5] bg-[#F8FAFC] dark:bg-[#F4F4F5]">
-                      <span className="flex shrink-0 items-center bg-blue-700 px-1.5 text-[9px] font-extrabold text-white">UZ</span>
+                      <span className="flex shrink-0 items-center bg-blue-700 px-1.5 text-[11px] font-extrabold text-white">UZ</span>
                       <span className="truncate px-2.5 py-1 text-[15px] font-extrabold tracking-[0.07em] text-slate-900">{r.truckNumber}</span>
                     </span>
                     {canDelete && (

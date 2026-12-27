@@ -144,7 +144,7 @@ export default function DriverCodeCard({ taskId, className = '' }: { taskId: num
           </div>
         </>
       ) : (
-        <button type="button" disabled={busy} onClick={issue} className="h-10 rounded-[10px] bg-[#0f7fb8] hover:bg-[#0c6c9d] text-white text-[13px] font-semibold disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={issue} className="h-10 rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-semibold disabled:opacity-60">
           Haydovchi kodini olish
         </button>
       )}

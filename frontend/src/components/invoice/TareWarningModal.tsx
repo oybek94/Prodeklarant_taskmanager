@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '@iconify/react';
 import type { TareWarning } from './invoiceUtils';
 import { formatNumber } from './invoiceUtils';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface TareWarningModalProps {
   warnings: TareWarning[];
@@ -27,11 +28,10 @@ export const TareWarningModal: React.FC<TareWarningModalProps> = ({
   if (warnings.length === 0) return null;
 
   return (
-    <div
-      className="overlay-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tare-warning-title"
+    <ModalOverlay
+      onClose={onCancel}
+      label="Qadoq turi to'g'ri tanlanganmi?"
+      compact closeOnBackdrop={false} dismissible={!saving}
     >
       <div className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-amber-200 dark:border-amber-800/60">
         {/* Sarlavha */}
@@ -120,12 +120,12 @@ export const TareWarningModal: React.FC<TareWarningModalProps> = ({
             onClick={onCancel}
             disabled={saving}
             autoFocus
-            className="px-5 py-2 rounded-lg text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 transition-colors disabled:opacity-50"
+            className="px-5 py-2 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-colors disabled:opacity-50"
           >
             Tuzatish
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };

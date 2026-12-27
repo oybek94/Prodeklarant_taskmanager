@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { SocketProvider, useSocket } from './contexts/SocketContext';
 import { Toaster, toast } from 'react-hot-toast';
@@ -8,6 +9,7 @@ import Layout from './components/Layout';
 import LeadWonAnimation from './components/LeadWonAnimation';
 import XpAnimation from './components/XpAnimation';
 import { PasswordPromptHost } from './components/PasswordPromptHost';
+import { ConfirmHost } from './components/ConfirmHost';
 import MedalAnimation from './components/notifications/MedalAnimation';
 
 // Lazy-loaded page components for code splitting
@@ -72,10 +74,10 @@ const AppRoutes = () => {
     if (user.role === 'ADMIN') {
       const handleAdminError = (data: any) => {
         toast((t) => (
-          <div className="flex flex-col gap-1 cursor-pointer" onClick={() => handleAdminErrorClick(t, data.error.taskId)}>
+          <button type="button" className="text-left flex flex-col gap-1 cursor-pointer" onClick={() => handleAdminErrorClick(t, data.error.taskId)}>
             <span className="font-bold text-red-600">⚠️ {data.event}</span>
             <span className="text-sm">Yangi xato hisoboti qo'shildi. Baholash uchun ustiga bosing !</span>
-          </div>
+          </button>
         ), { duration: 6000 });
       };
       socket.on('admin_new_error_report', handleAdminError);
@@ -390,6 +392,8 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        {/* Tizimda "harakatni kamaytirish" yoqilgan bo'lsa, siljish va kattalashish o'rniga faqat fade */}
+        <MotionConfig reducedMotion="user">
         <BrowserRouter>
           <SocketProvider>
             <AppRoutes />
@@ -397,9 +401,12 @@ function App() {
             <MedalAnimation />
             <XpAnimation />
             <PasswordPromptHost />
-            <Toaster position="top-right" />
+            <ConfirmHost />
+            {/* Xato xabari o'qib ulgurish uchun uzoqroq turadi; bir nechta qatorli izoh qatorma-qator chiqadi */}
+            <Toaster position="top-right" toastOptions={{ style: { whiteSpace: 'pre-line' }, error: { duration: 7000 } }} />
           </SocketProvider>
         </BrowserRouter>
+        </MotionConfig>
       </AuthProvider>
     </ThemeProvider>
   );

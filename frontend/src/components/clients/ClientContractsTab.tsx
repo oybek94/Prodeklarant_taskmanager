@@ -53,7 +53,7 @@ const ClientContractsTab = ({ contracts, loading, duplicatingId, onAdd, onEdit, 
         <button
           type="button"
           onClick={onAdd}
-          className="mt-4 h-9 px-3 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1.5"
+          className="mt-4 h-9 px-3 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
         >
           <Icon icon="solar:add-circle-bold-duotone" className="w-4 h-4" />
           Shartnoma qo'shish
@@ -72,7 +72,7 @@ const ClientContractsTab = ({ contracts, loading, duplicatingId, onAdd, onEdit, 
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Raqam, sotuvchi, xaridor yoki davlat bo'yicha qidirish"
-            className="w-full h-9 pl-9 pr-3 text-sm rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400"
+            className="w-full h-9 pl-9 pr-3 text-sm rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
           />
         </div>
       )}
@@ -94,7 +94,7 @@ const ClientContractsTab = ({ contracts, loading, duplicatingId, onAdd, onEdit, 
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">№ {contract.contractNumber}</span>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); onEdit(contract); }} className="text-left text-sm font-semibold text-gray-900 dark:text-gray-100">№ {contract.contractNumber}</button>
                     <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
                       {new Date(contract.contractDate).toLocaleDateString('uz-UZ')}
                     </span>
@@ -117,7 +117,7 @@ const ClientContractsTab = ({ contracts, loading, duplicatingId, onAdd, onEdit, 
                   </div>
                 </div>
                 <div
-                  className="flex items-center gap-0.5 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+                  className="flex items-center gap-0.5 shrink-0 can-hover:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <IconButton icon="solar:pen-bold-duotone" title="Tahrirlash" tone="blue" onClick={() => onEdit(contract)} />

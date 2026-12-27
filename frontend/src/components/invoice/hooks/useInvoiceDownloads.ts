@@ -6,6 +6,8 @@ import {
   getVehiclePlate,
   downloadDocumentResponse,
 } from '../invoiceUtils';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../../../utils/apiErrorMessage';
 
 interface UseInvoiceDownloadsParams {
   form: {
@@ -81,7 +83,7 @@ export function useInvoiceDownloads({
       return data;
     } catch (error) {
       console.error('Error loading region codes:', error);
-      alert('Hudud kodlarini yuklashda xatolik yuz berdi');
+      toast.error('Hudud kodlarini yuklashda xatolik yuz berdi');
       return [];
     } finally {
       setRegionCodesLoading(false);
@@ -117,7 +119,7 @@ export function useInvoiceDownloads({
     overrideFileName?: string
   ) => {
     if (!invoice?.id) {
-      alert('Invoice topilmadi');
+      toast.error('Invoys topilmadi');
       return;
     }
     try {
@@ -129,7 +131,7 @@ export function useInvoiceDownloads({
       if (processType) trackProcessDownload(processType);
     } catch (error) {
       console.error(`Error downloading ${errorLabel}:`, error);
-      alert(error instanceof Error ? error.message : `${errorLabel} yuklab olishda xatolik yuz berdi`);
+      toast.error(apiErrorMessage(error, `${errorLabel} yuklab olishda xatolik yuz berdi`));
     }
   }, [invoice?.id, buildDownloadBase, trackProcessDownload]);
 
@@ -142,7 +144,7 @@ export function useInvoiceDownloads({
   const generateCommodityEkExcel = useCallback(() => downloadTemplate('commodity-ek', 'COMMODITY', 'Deklaratsiya shabloni', 'DECLARATION', 'CommodityEk_New.xlsx'), [downloadTemplate]);
   const generateCmrDoc = useCallback(async () => {
     if (!invoice?.id) {
-      alert('Invoice topilmadi');
+      toast.error('Invoys topilmadi');
       return;
     }
     try {
@@ -154,13 +156,13 @@ export function useInvoiceDownloads({
       trackProcessDownload('TIR');
     } catch (error) {
       console.error(`Error downloading CMR:`, error);
-      alert(error instanceof Error ? error.message : `CMR shablonini yuklab olishda xatolik yuz berdi`);
+      toast.error(apiErrorMessage(error, `CMR shablonini yuklab olishda xatolik yuz berdi`));
     }
   }, [invoice?.id, buildDownloadBase, trackProcessDownload]);
   // "Информация о происхождении товара" — sertifikat uchun eksportyor xati
   const generateOriginInfoDoc = useCallback(async () => {
     if (!invoice?.id) {
-      alert('Invoice topilmadi');
+      toast.error('Invoys topilmadi');
       return;
     }
     try {
@@ -172,14 +174,14 @@ export function useInvoiceDownloads({
       trackProcessDownload('CERT');
     } catch (error) {
       console.error('Error downloading origin info:', error);
-      alert(error instanceof Error ? error.message : 'Kelib chiqish xatini yuklab olishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Kelib chiqish xatini yuklab olishda xatolik yuz berdi'));
     }
   }, [invoice?.id, buildDownloadBase, trackProcessDownload]);
 
   // Haydovchiga ishonchnoma (PDF): kengaytmadagi "Ishonchnoma bilan BYUD" yaratadi
   const generatePowerOfAttorneyDoc = useCallback(async () => {
     if (!invoice?.id) {
-      alert('Invoice topilmadi');
+      toast.error('Invoys topilmadi');
       return;
     }
     try {
@@ -190,7 +192,7 @@ export function useInvoiceDownloads({
       await downloadDocumentResponse(response, fileName, 'Ishonchnomani yuklab olishda xatolik yuz berdi');
     } catch (error) {
       console.error('Error downloading power of attorney:', error);
-      alert(error instanceof Error ? error.message : 'Ishonchnomani yuklab olishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Ishonchnomani yuklab olishda xatolik yuz berdi'));
     }
   }, [invoice?.id, buildDownloadBase]);
 
@@ -203,7 +205,7 @@ export function useInvoiceDownloads({
     filePrefix?: FssFilePrefix;
     templateType?: 'ichki' | 'tashqi';
   }) => {
-    if (!invoice?.id) { alert('Invoice topilmadi'); return; }
+    if (!invoice?.id) { toast.error('Invoys topilmadi'); return; }
     try {
       const query = buildFssQuery(override);
       const url = query ? `/invoices/${invoice.id}/fss?${query}` : `/invoices/${invoice.id}/fss`;
@@ -214,21 +216,21 @@ export function useInvoiceDownloads({
       trackProcessDownload('CERT');
     } catch (error) {
       console.error('Error downloading FSS:', error);
-      alert(error instanceof Error ? error.message : 'FSS yuklab olishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'FSS yuklab olishda xatolik yuz berdi'));
     }
   }, [invoice?.id, buildFssQuery, buildDownloadBase, fssFilePrefix, trackProcessDownload]);
 
   // --- Invoice Excel ---
 
   const generateInvoiceExcel = useCallback(async () => {
-    if (!invoice?.id) { alert('Invoice topilmadi'); return; }
+    if (!invoice?.id) { toast.error('Invoys topilmadi'); return; }
     try {
       const response = await apiClient.get(`/invoices/${invoice.id}/xlsx`, { responseType: 'blob' });
       const fileName = `${buildInvoiceDownloadBase()}.xlsx`;
       await downloadDocumentResponse(response, fileName, 'Invoys Excel yuklab olishda xatolik yuz berdi');
     } catch (error) {
       console.error('Error downloading Invoice Excel:', error);
-      alert(error instanceof Error ? error.message : 'Invoys Excel yuklab olishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Invoys Excel yuklab olishda xatolik yuz berdi'));
     }
   }, [invoice?.id, buildInvoiceDownloadBase]);
 

@@ -15,6 +15,7 @@ import TaskCommentBlock from './TaskCommentBlock';
 import DriverCodeCard from './DriverCodeCard';
 import ShareLinkCard from './ShareLinkCard';
 import { getPsrAmount, getDealAmountDisplay, getDealAmountBaseDisplay, getBranchPaymentsDisplay } from './taskBusinessHelpers';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 /** Moliyaviy hisobotda USD summalar `$` belgisisiz ko'rsatiladi */
 const formatMoney = (amount: number, currency: 'USD' | 'UZS'): string =>
@@ -240,14 +241,10 @@ const TaskDetailPanel: React.FC<TaskDetailPanelProps> = ({
   const iconBtn = 'h-11 w-11 sm:h-10 sm:w-10 rounded-xl sm:rounded-[10px] border flex items-center justify-center cursor-pointer transition-colors';
 
   return (
-    <div
-      className={`fixed inset-0 bg-gray-900/60 flex items-center justify-center z-[100] backdrop-blur-md ${isMobile ? 'p-0' : 'p-4 sm:p-6'}`}
-      style={{ animation: 'backdropFadeIn 0.3s ease-out' }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
-      }}
+    <ModalOverlay
+      onClose={onClose}
+      label={selectedTask.title}
+      className={`z-[100] bg-gray-900/60 ${isMobile ? 'p-0' : 'p-4 sm:p-6'}`}
     >
       <div
         className={`bg-white dark:bg-slate-900 shadow-[0_24px_60px_-20px_rgba(20,22,31,0.35)] w-full overflow-y-auto custom-scrollbar relative overflow-x-hidden text-[#14161f] dark:text-gray-100 ${
@@ -401,7 +398,15 @@ const TaskDetailPanel: React.FC<TaskDetailPanelProps> = ({
                         <span className="w-[26px] h-[26px] sm:w-6 sm:h-6 rounded-full border-2 border-[#b9bfd0] dark:border-slate-500 box-border shrink-0" />
                       )}
                       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                        <span className="text-sm font-semibold">{stage.name}</span>
+                        <button
+                          type="button"
+                          aria-pressed={isDone}
+                          aria-disabled={!!updatingStage}
+                          onClick={(e) => { e.stopPropagation(); if (!updatingStage) handleStageClick(stage); }}
+                          className="self-start text-left text-sm font-semibold"
+                        >
+                          {stage.name}
+                        </button>
                         {isDone && (stage.assignedTo || durationText) && (
                           <span className="text-xs text-[#5d6272] dark:text-gray-400">
                             {stage.assignedTo?.name}
@@ -793,7 +798,7 @@ const TaskDetailPanel: React.FC<TaskDetailPanelProps> = ({
                           title={doc.description || (canPreview(doc.fileType) ? "Ko'rish" : 'Yuklab olish')}
                           className="flex-1 min-w-0 flex items-center gap-3 sm:gap-2.5 text-left cursor-pointer"
                         >
-                          <span className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-[#eef0ff] text-[#3730a3] dark:bg-indigo-500/20 dark:text-indigo-300 flex items-center justify-center text-[10px] font-bold shrink-0">
+                          <span className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-[#eef0ff] text-[#3730a3] dark:bg-indigo-500/20 dark:text-indigo-300 flex items-center justify-center text-[11px] font-bold shrink-0">
                             {fileExt(doc.name)}
                           </span>
                           <span className="flex-1 min-w-0 flex flex-col gap-px">
@@ -889,7 +894,7 @@ const TaskDetailPanel: React.FC<TaskDetailPanelProps> = ({
         </div>
 
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

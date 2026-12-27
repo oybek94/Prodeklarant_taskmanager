@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import { useIsMobile } from '../../utils/useIsMobile';
+import { useDialog } from '../common/useDialog';
 import type { Client, Contract, Branch, CreateTaskForm } from './types';
 
 interface CreateInvoiceModalProps {
@@ -27,7 +28,7 @@ const FONT = "font-['Onest',system-ui,sans-serif]";
 const MONO = "font-['JetBrains_Mono',ui-monospace,monospace]";
 const LABEL = 'text-[13px] font-medium text-[#2B3340] dark:text-gray-300';
 const INPUT =
-  'w-full box-border rounded-[10px] border border-[#D5D9E0] dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-[#151A22] dark:text-gray-100 placeholder:text-[#8A92A0] outline-none focus:border-[#0B6E6E] focus:ring-[3px] focus:ring-[#0B6E6E]/15';
+  'w-full box-border rounded-[10px] border border-[#D5D9E0] dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-[#151A22] dark:text-gray-100 placeholder:text-[#8A92A0] outline-none focus:border-[#004E98] focus:ring-[3px] focus:ring-[#004E98]/15';
 // Mobilda ko'rinadigan shartnomalar soni (qolgani "Yana N ta" orqali ochiladi)
 const MOBILE_CONTRACTS_LIMIT = 2;
 
@@ -113,15 +114,8 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
     }
   }, [selectedClientId, contractsPending, contracts, selectedContractId, setSelectedContractId]);
 
-  // Esc bilan yopish
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialog(dialogRef, { open, onClose });
 
   const client = useMemo(
     () => clients.find((c) => String(c.id) === selectedClientId) ?? null,
@@ -172,7 +166,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       }
     >
       {!isMobile && (
-        <div className="w-11 h-11 rounded-xl bg-[#E3F3F1] dark:bg-[#0B6E6E]/25 text-[#0B6E6E] dark:text-[#5FD0C8] flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-xl bg-[#E6EEF7] dark:bg-[#004E98]/25 text-[#004E98] dark:text-[#8FBFEA] flex items-center justify-center shrink-0">
           <Icon icon="solar:document-add-linear" className="w-[22px] h-[22px]" />
         </div>
       )}
@@ -211,7 +205,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       </label>
       {client ? (
         <div className="border border-[#D5D9E0] dark:border-slate-600 rounded-xl py-2.5 pl-3 pr-2.5 flex items-center gap-3">
-          <span className="w-[38px] h-[38px] rounded-[10px] bg-[#E3F3F1] dark:bg-[#0B6E6E]/25 text-[#0B6E6E] dark:text-[#5FD0C8] text-[13px] font-bold flex items-center justify-center shrink-0">
+          <span className="w-[38px] h-[38px] rounded-[10px] bg-[#E6EEF7] dark:bg-[#004E98]/25 text-[#004E98] dark:text-[#8FBFEA] text-[13px] font-bold flex items-center justify-center shrink-0">
             {initials(client.name)}
           </span>
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -223,7 +217,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
             onClick={changeClient}
             className={
               isMobile
-                ? 'h-11 px-3 text-[13px] font-semibold text-[#0B6E6E] dark:text-[#5FD0C8]'
+                ? 'h-11 px-3 text-[13px] font-semibold text-[#004E98] dark:text-[#8FBFEA]'
                 : 'h-11 px-3.5 border border-[#D5D9E0] dark:border-slate-600 bg-white dark:bg-slate-800 rounded-[10px] text-[13px] font-semibold text-[#151A22] dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors'
             }
           >
@@ -333,16 +327,16 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                   isMobile ? 'min-h-[60px] px-3 py-2.5' : 'min-h-16 px-3.5 py-3'
                 } ${
                   sel
-                    ? 'border-[1.5px] border-[#0B6E6E] dark:border-[#5FD0C8] bg-[#F2FAF9] dark:bg-[#0B6E6E]/15'
+                    ? 'border-[1.5px] border-[#004E98] dark:border-[#8FBFEA] bg-[#F1F6FB] dark:bg-[#004E98]/15'
                     : 'border border-[#D5D9E0] dark:border-slate-600 bg-white dark:bg-slate-800 hover:border-[#B5BCC7] dark:hover:border-slate-500'
                 }`}
               >
                 <span
                   className={`w-[18px] h-[18px] rounded-full box-border shrink-0 flex items-center justify-center border-2 ${
-                    sel ? 'border-[#0B6E6E] dark:border-[#5FD0C8]' : 'border-[#B5BCC7] dark:border-slate-500'
+                    sel ? 'border-[#004E98] dark:border-[#8FBFEA]' : 'border-[#B5BCC7] dark:border-slate-500'
                   }`}
                 >
-                  {sel && <span className="w-2 h-2 rounded-full bg-[#0B6E6E] dark:bg-[#5FD0C8]" />}
+                  {sel && <span className="w-2 h-2 rounded-full bg-[#004E98] dark:bg-[#8FBFEA]" />}
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-[3px]">
                   <span className="flex items-center gap-2 flex-wrap">
@@ -362,7 +356,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
             <button
               type="button"
               onClick={() => setShowAllContracts(true)}
-              className="h-10 px-0.5 text-left text-[13px] font-semibold text-[#0B6E6E] dark:text-[#5FD0C8]"
+              className="h-10 px-0.5 text-left text-[13px] font-semibold text-[#004E98] dark:text-[#8FBFEA]"
             >
               Yana {hiddenContractsCount} ta shartnomani ko&apos;rsatish
             </button>
@@ -465,7 +459,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
   );
 
   const status = ready ? (
-    <span className="flex items-center gap-1.5 text-xs font-semibold text-[#0B6E6E] dark:text-[#5FD0C8]">
+    <span className="flex items-center gap-1.5 text-xs font-semibold text-[#004E98] dark:text-[#8FBFEA]">
       <Icon icon="solar:check-read-linear" className="w-4 h-4" />
       Hammasi tayyor
     </span>
@@ -480,7 +474,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       type="button"
       onClick={onSubmit}
       disabled={!ready || creatingTask}
-      className={`rounded-[10px] font-semibold transition-colors bg-[#0B6E6E] text-white hover:bg-[#095C5C] disabled:bg-[#DDE1E7] disabled:text-[#6B7380] dark:disabled:bg-slate-700 dark:disabled:text-gray-400 disabled:cursor-not-allowed ${
+      className={`rounded-[10px] font-semibold transition-colors bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-[#DDE1E7] disabled:text-[#6B7380] dark:disabled:bg-slate-700 dark:disabled:text-gray-400 disabled:cursor-not-allowed ${
         isMobile ? 'h-[52px] rounded-xl text-[15px] w-full' : 'h-11 px-5 text-sm'
       }`}
     >
@@ -549,10 +543,12 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
           }}
         >
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-invoice-title"
-            className={`${FONT} bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100 flex flex-col overflow-hidden ${
+            tabIndex={-1}
+            className={`${FONT} outline-none bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100 flex flex-col overflow-hidden ${
               isMobile
                 ? 'w-full h-[94dvh] rounded-t-[20px]'
                 : 'w-full max-w-[600px] max-h-[min(880px,92vh)] rounded-[18px] shadow-[0_24px_64px_rgba(21,26,34,0.28)]'

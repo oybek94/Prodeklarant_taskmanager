@@ -1,6 +1,7 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { TaskDetail, TaskStage } from './types';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface SendEmailForm {
   subject: string;
@@ -42,15 +43,11 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
   return (
     <AnimatePresence>
       {show && selectedTask && (
-    <motion.div
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-[110] backdrop-blur-sm"
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !sendingEmail) {
-          onClose();
-          setSendEmailError(null);
-        }
-      }}
+    <ModalOverlay
+      onClose={() => { onClose(); setSendEmailError(null); }}
+      label="Hujjatlarni elektron pochta orqali yuborish"
+      guardInput dismissible={!sendingEmail}
+      className="z-[110]"
     >
       <motion.div
         className="bg-white dark:bg-slate-900 rounded-lg shadow-2xl p-6 max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar"
@@ -62,64 +59,64 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
         <form ref={formRef} onSubmit={onSubmit} onKeyDown={handleKeyDown} className="space-y-4">
           {/* Subject */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="send-email-modal-1" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Mavzu <span className="text-red-500">*</span>
             </label>
-            <input
+            <input id="send-email-modal-1"
               type="text"
               value={sendEmailForm.subject}
               onChange={(e) => setSendEmailForm((f) => ({ ...f, subject: e.target.value }))}
               required
-              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm"
               placeholder="Email mavzusi"
             />
           </div>
           {/* Body */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="send-email-modal-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Xabar (ixtiyoriy)
             </label>
-            <textarea
+            <textarea id="send-email-modal-2"
               value={sendEmailForm.body}
               onChange={(e) => setSendEmailForm((f) => ({ ...f, body: e.target.value }))}
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm resize-none"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm resize-none"
               placeholder="Xabar matni"
             />
           </div>
           {/* Recipients */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="send-email-modal-3" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Qabul qiluvchilar <span className="text-red-500">*</span>
             </label>
-            <input
+            <input id="send-email-modal-3"
               type="text"
               value={sendEmailForm.recipients}
               onChange={(e) => setSendEmailForm((f) => ({ ...f, recipients: e.target.value }))}
               required
-              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm"
               placeholder="email1@example.com, email2@example.com"
             />
           </div>
           {/* CC */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="send-email-modal-4" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Nusxa (CC) (ixtiyoriy)
             </label>
-            <input
+            <input id="send-email-modal-4"
               type="text"
               value={sendEmailForm.cc}
               onChange={(e) => setSendEmailForm((f) => ({ ...f, cc: e.target.value }))}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm"
               placeholder="cc@example.com"
             />
           </div>
           {/* Attached documents */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <div id="send-email-modal-g5" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Ilova qilinadigan fayllar
-            </label>
-            <ul className="mt-1 px-3 py-2 border border-gray-200 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800/50 text-sm text-gray-700 dark:text-gray-300 list-disc list-inside">
+            </div>
+            <ul role="group" aria-labelledby="send-email-modal-g5" className="mt-1 px-3 py-2 border border-gray-200 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800/50 text-sm text-gray-700 dark:text-gray-300 list-disc list-inside">
               {taskDocuments.length > 0 ? (
                 taskDocuments.map((doc) => (
                   <li key={doc.id}>{doc.name || `Hujjat #${doc.id}`}</li>
@@ -140,7 +137,7 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
             <button
               type="submit"
               disabled={sendingEmail}
-              className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {sendingEmail ? 'Yuborilmoqda...' : 'Yuborish (Ctrl+Enter)'}
             </button>
@@ -155,7 +152,7 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
           </div>
         </form>
       </motion.div>
-    </motion.div>
+    </ModalOverlay>
       )}
     </AnimatePresence>
   );

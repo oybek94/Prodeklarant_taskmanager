@@ -1,7 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../lib/api';
 import { Icon } from '@iconify/react';
+import toast from 'react-hot-toast';
+import { confirmAction } from '../lib/confirmAction';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 
 interface Question {
   id: number;
@@ -29,6 +32,7 @@ export default function Exam() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [maxScore, setMaxScore] = useState(0);
@@ -47,7 +51,7 @@ export default function Exam() {
 
       return () => clearInterval(timer);
     } else if (timeLeft === 0) {
-      handleSubmit();
+      void submitExam(true);
     }
   }, [timeLeft]);
 
@@ -63,7 +67,7 @@ export default function Exam() {
       }
     } catch (error: any) {
       if (error.response?.status === 400) {
-        alert(error.response.data.error);
+        toast.error(error.response.data.error);
         navigate('/training');
       }
       console.error('Error starting exam:', error);
@@ -91,21 +95,29 @@ export default function Exam() {
     }
   };
 
-  const handleSubmit = async () => {
-    if (submitting) return;
+  const handleSubmit = () => submitExam(false);
+
+  /** @param timeExpired Vaqt tugadi — javobsiz savollar haqida so'ralmaydi, borini topshiradi */
+  const submitExam = async (timeExpired: boolean) => {
+    if (submittingRef.current) return;
 
     const answersArray = Object.entries(answers).map(([questionId, answer]) => ({
       questionId: parseInt(questionId),
       answer,
     }));
 
-    if (answersArray.length < questions.length) {
-      const confirmed = window.confirm(
-        `Siz ${answersArray.length} ta savolga javob berdingiz. ${questions.length} ta savol bor. Baribir topshirasizmi?`
-      );
-      if (!confirmed) return;
+    if (!timeExpired && answersArray.length < questions.length) {
+      const confirmed = await confirmAction({
+        title: `${questions.length - answersArray.length} ta savol javobsiz qoldi`,
+        message: `${questions.length} ta savoldan ${answersArray.length} tasiga javob berdingiz. Baribir topshirasizmi?`,
+        confirmLabel: 'Topshirish',
+        tone: 'primary',
+      });
+      // Savol ochiq turganda vaqt tugab, imtihon o'zi topshirilgan bo'lishi mumkin
+      if (!confirmed || submittingRef.current) return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
 
     try {
@@ -121,8 +133,9 @@ export default function Exam() {
       });
     } catch (error) {
       console.error('Error submitting exam:', error);
-      alert('Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Imtihon topshirilmadi'));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -187,14 +200,14 @@ export default function Exam() {
         <div className="flex-1 p-6">
           <div className="space-y-6">
             <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl border border-indigo-100 dark:border-indigo-800">
-              <p className="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 mb-1">Maksimal Ball</p>
+              <p className="text-[11px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 mb-1">Maksimal Ball</p>
               <p className="text-2xl font-black text-indigo-900 dark:text-white">
                 {questions.reduce((sum, q) => sum + q.points, 0)} <span className="text-sm opacity-50">ball</span>
               </p>
             </div>
 
             <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Status</p>
+              <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1">Status</p>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-slate-700 dark:text-slate-300">Topshirildi:</span>
                 <span className="text-sm font-black text-indigo-600">{Object.keys(answers).length} / {questions.length}</span>
@@ -207,10 +220,10 @@ export default function Exam() {
           <button
             onClick={handleSubmit}
             disabled={submitting}
-            className="w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 hover:bg-slate-800 dark:hover:bg-slate-100"
+            className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
           >
             {submitting ? <Icon icon="solar:refresh-bold-duotone" className="animate-spin" /> : <Icon icon="solar:check-circle-bold-duotone" className="w-5 h-5" />}
-            Imtihonni Yakunlash
+            Imtihonni topshirish
           </button>
         </div>
       </aside>
@@ -284,8 +297,8 @@ export default function Exam() {
                         handleAnswerChange(currentQuestion.id, newAnswers);
                       }}
                       className={`w-full text-left p-6 rounded-3xl border-2 transition-all flex items-center gap-4 group ${isSelected
-                        ? 'bg-emerald-600 border-emerald-600 text-white shadow-xl shadow-emerald-600/20'
-                        : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 hover:border-emerald-400 text-slate-700 dark:text-slate-300'
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-xl shadow-indigo-600/20'
+                        : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-600 text-slate-700 dark:text-slate-300'
                         }`}
                     >
                       <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${isSelected ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-700'
@@ -321,7 +334,7 @@ export default function Exam() {
               <button
                 onClick={currentQuestionIndex === questions.length - 1 ? handleSubmit : handleNext}
                 className={`flex items-center gap-2 px-6 py-4 rounded-2xl font-black text-sm shadow-xl transition-all active:scale-95 flex-1 justify-center ${currentQuestionIndex === questions.length - 1
-                  ? 'bg-green-600 text-white shadow-green-600/20 hover:bg-green-700'
+                  ? 'bg-indigo-600 text-white shadow-indigo-600/20 hover:bg-indigo-700'
                   : 'bg-indigo-600 text-white shadow-indigo-600/20 hover:bg-indigo-700'
                   }`}
               >

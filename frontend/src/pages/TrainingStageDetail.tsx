@@ -9,6 +9,8 @@ import { Icon } from '@iconify/react';
 import { SecureImage } from '../components/common/SecureImage';
 import RichTextEditor from '../components/RichTextEditor';
 import QuestionsModal from '../components/QuestionsModal';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 
 // Google Drive linkini rasm URL'iga o'tkazish
 const convertGoogleDriveUrl = (url: string): string => {
@@ -162,12 +164,12 @@ export default function TrainingStageDetail() {
         };
         setStage(stageWithExams);
       } else {
-        alert('Bosqich topilmadi');
+        toast.error('Bosqich topilmadi');
         navigate(`/training/${trainingId}/manage`);
       }
     } catch (error) {
       console.error('Error fetching data:', error);
-      alert('Ma\'lumotlarni yuklashda xatolik');
+      toast.error('Ma\'lumotlarni yuklashda xatolik');
       navigate(`/training/${trainingId}/manage`);
     } finally {
       setLoading(false);
@@ -188,7 +190,7 @@ export default function TrainingStageDetail() {
       await apiClient.post(`/lessons/${lessonId}/start`);
       fetchLessonsStatus();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Dars boshlanmadi"));
     }
   };
 
@@ -224,7 +226,7 @@ export default function TrainingStageDetail() {
       navigate(`/exam/${resp.data.exam.id}`);
     } catch (error: any) {
       console.error('Error starting exam:', error);
-      alert(error.response?.data?.error || 'Imtihon tuzishda xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, 'Imtihon tuzishda xatolik yuz berdi'));
     } finally {
       setGeneratingExam(null);
     }
@@ -238,7 +240,7 @@ export default function TrainingStageDetail() {
       navigate(`/training/${trainingId}`);
     } catch (error: any) {
       console.error('Error finishing course:', error);
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Bosqich yakunlanmadi"));
     } finally {
       setGeneratingExam(null);
     }
@@ -272,10 +274,10 @@ export default function TrainingStageDetail() {
       await fetchData();
       setEditingMaterialId(null);
       setEditMaterialContent('');
-      alert('Material muvaffaqiyatli saqlandi!');
+      toast.success('Material muvaffaqiyatli saqlandi!');
     } catch (error: any) {
       console.error('Error saving material:', error);
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Material saqlanmadi"));
     } finally {
       setSavingMaterial(false);
     }
@@ -302,7 +304,7 @@ export default function TrainingStageDetail() {
     if (!trainingId || !stageId) return;
 
     if (!editTitle.trim()) {
-      alert('Sarlavha bo\'sh bo\'lishi mumkin emas!');
+      toast.error('Sarlavha bo\'sh bo\'lishi mumkin emas!');
       return;
     }
 
@@ -316,10 +318,10 @@ export default function TrainingStageDetail() {
       // Ma'lumotlarni qayta yuklash
       await fetchData();
       setIsEditing(false);
-      alert('Ma\'lumotlar muvaffaqiyatli saqlandi!');
+      toast.success('Ma\'lumotlar muvaffaqiyatli saqlandi!');
     } catch (error: any) {
       console.error('Error saving stage:', error);
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "O'zgarishlar saqlanmadi"));
     } finally {
       setSaving(false);
     }
@@ -366,13 +368,13 @@ export default function TrainingStageDetail() {
           <div className="mb-12">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
-                <button
+                <button aria-label="Kursga qaytish"
                   onClick={() => navigate(`/training/${trainingId}`)}
                   className="p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-all"
                 >
                   <Icon icon="solar:arrow-left-bold-duotone" className="w-5 h-5" />
                 </button>
-                <span className="px-3 py-1 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-full text-[10px] font-black uppercase tracking-widest hidden sm:inline-block">O'qitish Materiali</span>
+                <span className="px-3 py-1 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-full text-[11px] font-black uppercase tracking-widest hidden sm:inline-block">O'qitish Materiali</span>
               </div>
               {canEdit && (
                 <div className="flex gap-2">
@@ -387,7 +389,7 @@ export default function TrainingStageDetail() {
                     onClick={isEditing ? handleSaveEdit : handleStartEdit}
                     disabled={saving}
                     className={`flex items-center gap-2 p-2.5 md:px-4 md:py-2 rounded-xl text-xs font-black transition-all shadow-md active:scale-95 ${isEditing
-                      ? 'bg-green-600 text-white hover:bg-green-700'
+                      ? 'bg-indigo-600 text-white hover:bg-indigo-700'
                       : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}
                   >
@@ -478,7 +480,7 @@ export default function TrainingStageDetail() {
                                 <h4 className="font-black text-slate-900 dark:text-white uppercase tracking-tighter">{material.title || 'Maqola Materiali'}</h4>
                               </div>
                               {canEdit && (
-                                <button
+                                <button aria-label="Materialni ochish"
                                   onClick={() => handleStartEditMaterial(material)}
                                   className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg text-slate-400 hover:text-indigo-600 transition-all"
                                 >
@@ -513,7 +515,7 @@ export default function TrainingStageDetail() {
                                 </div>
                                 <h4 className="font-extrabold text-white">{material.title}</h4>
                               </div>
-                              <div className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-black text-slate-400 uppercase tracking-widest">{material.type} CONTENT</div>
+                              <div className="px-3 py-1 bg-white/5 rounded-full text-[11px] font-black text-slate-400 uppercase tracking-widest">{material.type} CONTENT</div>
                             </div>
 
                             <div className="bg-black/40">
@@ -562,7 +564,7 @@ export default function TrainingStageDetail() {
                 <button
                   onClick={handleFinishNoExam}
                   disabled={generatingExam === -2}
-                  className="w-full py-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black shadow-lg shadow-blue-600/20 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+                  className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black shadow-lg shadow-indigo-600/20 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                 >
                   {generatingExam === -2 ? (
                     <Icon icon="solar:refresh-bold-duotone" className="w-6 h-6 animate-spin" />

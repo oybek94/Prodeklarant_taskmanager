@@ -86,3 +86,10 @@ export const RANK_GROUPS = [
     ]
   }
 ];
+
+/** Unvon ko'tarildimi. Tushgan, o'zgarmagan yoki noma'lum eski unvon — yo'q. */
+export const isRankPromotion = (from: string, to: string) => {
+  const order = RANK_GROUPS.flatMap((group) => group.ranks.map((rank) => rank.title));
+  const before = order.indexOf(from);
+  return before !== -1 && order.indexOf(to) > before;
+};

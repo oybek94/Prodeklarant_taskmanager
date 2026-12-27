@@ -62,7 +62,7 @@ export default function ClientPicker({ clients, value, fallbackName, disabled, l
         type="button"
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openList())}
-        className="w-full h-10 flex items-center justify-between gap-2 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-left text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-gray-50 dark:disabled:bg-slate-900"
+        className="w-full h-10 flex items-center justify-between gap-2 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-left text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-gray-50 dark:disabled:bg-slate-900"
       >
         <span className={`truncate ${selectedName ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400'}`}>
           {selectedName || (loading ? 'Mijozlar yuklanmoqda…' : 'Mijozni tanlang')}

@@ -13,6 +13,7 @@ import {
   type AgreementStatus,
   type AgreementSummary,
 } from '../features/serviceAgreement/types';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 const PAGE_SIZE = 50;
 
@@ -91,13 +92,6 @@ export default function ServiceAgreements() {
       .catch(() => setBhmUzs(0));
   }, []);
 
-  useEffect(() => {
-    if (!pendingDelete) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !deleting) setPendingDelete(null); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pendingDelete, deleting]);
-
   // Ro'yxat faqat jadval maydonlarini oladi — PDF uchun to'liq shartnoma alohida so'raladi
   const downloadPdf = async (a: AgreementSummary) => {
     setPdfLoadingId(a.id);
@@ -144,7 +138,7 @@ export default function ServiceAgreements() {
         </div>
         <button
           onClick={() => navigate('/shartnomalar/yangi')}
-          className="h-10 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700"
+          className="h-10 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-700"
         >
           <Icon icon="solar:add-circle-bold-duotone" className="w-5 h-5" />
           Yangi shartnoma
@@ -178,7 +172,7 @@ export default function ServiceAgreements() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Korxona, INN yoki shartnoma raqami…"
-            className="w-full h-10 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-gray-100 pl-10 pr-9 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="w-full h-10 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-gray-100 pl-10 pr-9 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
           />
           {query && (
             <button
@@ -250,9 +244,9 @@ export default function ServiceAgreements() {
                       className={`group cursor-pointer transition hover:bg-gray-50 dark:hover:bg-slate-800 ${a.status === 'TERMINATED' ? 'text-gray-500 dark:text-gray-500' : ''}`}
                     >
                       <td className="px-4 py-3 max-w-[280px]">
-                        <div className="font-medium text-gray-900 dark:text-gray-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400" title={a.customerName}>
+                        <Link to={`/shartnomalar/${a.id}`} onClick={(e) => e.stopPropagation()} className="block font-medium text-gray-900 dark:text-gray-100 truncate group-hover:text-indigo-600 dark:group-hover:text-blue-400" title={a.customerName}>
                           {a.customerName}
-                        </div>
+                        </Link>
                         <div className="flex items-center gap-0.5 text-xs tabular-nums text-gray-500 dark:text-gray-400">
                           INN {a.customerInn || '—'}
                           {a.customerInn && <CopyIconButton textToCopy={a.customerInn} toastMessage="INN nusxalandi" className="p-0.5" />}
@@ -304,7 +298,7 @@ export default function ServiceAgreements() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-medium text-gray-900 dark:text-gray-100 truncate">{a.customerName}</div>
+                      <Link to={`/shartnomalar/${a.id}`} onClick={(e) => e.stopPropagation()} className="block font-medium text-gray-900 dark:text-gray-100 truncate">{a.customerName}</Link>
                       <div className="text-xs tabular-nums text-gray-500 dark:text-gray-400 mt-0.5">
                         № {a.agreementNumber} · {new Date(a.agreementDate).toLocaleDateString('ru-RU')}
                       </div>
@@ -344,9 +338,10 @@ export default function ServiceAgreements() {
       )}
 
       {pendingDelete && (
-        <div
-          className="overlay-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onMouseDown={(e) => { if (e.target === e.currentTarget && !deleting) setPendingDelete(null); }}
+        <ModalOverlay
+          onClose={() => setPendingDelete(null)}
+          label="Shartnomani o'chirish"
+          compact role="alertdialog" dismissible={!deleting}
         >
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 p-5 shadow-2xl">
             <div className="flex items-start gap-3">
@@ -381,7 +376,7 @@ export default function ServiceAgreements() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

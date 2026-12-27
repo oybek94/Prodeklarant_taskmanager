@@ -110,9 +110,9 @@ const ClientTasksTab = ({ tasks, monthly, onOpenTask }: ClientTasksTabProps) => 
                 className="flex items-center gap-3 px-4 py-3 bg-white dark:bg-slate-800/60 hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer transition-colors"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate" title={task.title}>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); onOpenTask(task.id); }} className="block max-w-full text-left text-sm font-medium text-gray-900 dark:text-gray-100 truncate" title={task.title}>
                     {task.title || `Ish #${task.id}`}
-                  </div>
+                  </button>
                   <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 tabular-nums">
                     <span>#{task.id}</span>
                     <span className="text-gray-300 dark:text-gray-600">·</span>
@@ -157,7 +157,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       onClick={onClick}
       className={`h-7 px-2.5 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5 ${
         active
-          ? 'bg-blue-600 border-blue-600 text-white'
+          ? 'bg-indigo-600 border-indigo-600 text-white'
           : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-slate-600'
       }`}
     >
@@ -203,7 +203,7 @@ function MonthlyChart({
               }}
               className="group flex-1 h-full flex flex-col justify-end items-center min-w-0 disabled:cursor-default"
             >
-              <span className={`text-[10px] tabular-nums mb-0.5 ${m.count > 0 ? 'text-gray-500 dark:text-gray-400' : 'text-transparent'}`}>
+              <span className={`text-[11px] tabular-nums mb-0.5 ${m.count > 0 ? 'text-gray-500 dark:text-gray-400' : 'text-transparent'}`}>
                 {m.count}
               </span>
               <span
@@ -222,7 +222,7 @@ function MonthlyChart({
       </div>
       <div className="flex gap-1.5 mt-1.5 border-t border-gray-100 dark:border-slate-700/60 pt-1.5">
         {monthly.map((m) => (
-          <span key={`${m.year}-${m.monthIndex}`} className="flex-1 text-center text-[10px] text-gray-400 dark:text-gray-500 truncate">
+          <span key={`${m.year}-${m.monthIndex}`} className="flex-1 text-center text-[11px] text-gray-400 dark:text-gray-500 truncate">
             {m.month.substring(0, 3)}
           </span>
         ))}

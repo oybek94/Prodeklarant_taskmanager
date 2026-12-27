@@ -21,6 +21,8 @@ import {
   formatBxmAmountInSum as formatBxmAmountInSumHelper,
 } from './taskBusinessHelpers';
 import { LazyTaskDetailPanel as TaskDetailPanel } from './taskDetailPanelLoader';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface TaskProcessModalProps {
   taskId: number;
@@ -87,16 +89,6 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
     }
   }, [modals.showTaskModal, onClose]);
 
-  useEffect(() => {
-    const handleEscKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (modals.showEditModal) modals.setShowEditModal(false);
-      else if (modals.showTaskModal) onClose();
-    };
-    window.addEventListener('keydown', handleEscKey);
-    return () => window.removeEventListener('keydown', handleEscKey);
-  }, [modals, onClose]);
-
   const handleTelegramClick = () => {
     if (selectedTask) handleTelegramClickHelper(selectedTask, branches);
   };
@@ -106,14 +98,11 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
 
   if (!modals.showTaskModal) {
     return (
-      <div
-        className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
-        onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      >
+      <ModalOverlay onClose={onClose} label="Jarayonlar yuklanmoqda">
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 max-h-[80vh] overflow-auto">
           <TaskDetailSkeleton />
         </div>
-      </div>
+      </ModalOverlay>
     );
   }
 
@@ -189,7 +178,7 @@ const TaskProcessModal: React.FC<TaskProcessModalProps> = ({ taskId, onClose }) 
               toast.success(`${files.length} ta hujjat yuklandi`);
               await loadTaskDocuments(selectedTask.id);
             } catch (error: any) {
-              toast.error(error.response?.data?.error || 'Hujjat yuklashda xatolik');
+              toast.error(apiErrorMessage(error, 'Hujjat yuklashda xatolik'));
             }
           }}
           formatInvoiceExtractedText={formatInvoiceExtractedText}

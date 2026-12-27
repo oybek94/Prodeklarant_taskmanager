@@ -139,15 +139,13 @@ export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({
   }, [chartData, period]);
 
   return (
-    <div className="relative bg-white/60 dark:bg-gray-900/60 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border-[1.5px] border-white/80 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[420px] transition-all duration-300 overflow-hidden group">
+    <div className="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[420px] transition-all duration-300 overflow-hidden group">
       
-      {/* Background Glow */}
-      <div className="absolute top-0 left-0 w-[40rem] h-[40rem] bg-gradient-to-br from-indigo-400/10 via-purple-400/5 to-transparent rounded-full blur-3xl pointer-events-none opacity-60 transition-opacity group-hover:opacity-100"></div>
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 shrink-0 relative z-10">
         <div className="flex flex-col">
           <h2 className="text-xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">{PERIOD_TITLES[period]}</h2>
-          <p className="text-[10px] font-black tracking-widest text-gray-400 dark:text-gray-500 uppercase mt-1">Yangi kelgan vazifalar dinamikasi</p>
+          <p className="text-[11px] font-black tracking-widest text-gray-400 dark:text-gray-500 uppercase mt-1">Yangi kelgan vazifalar dinamikasi</p>
         </div>
         <div className="flex gap-1.5 sm:gap-2 bg-gray-100/50 dark:bg-gray-800/50 p-1 rounded-xl backdrop-blur-md border border-gray-200/50 dark:border-gray-700/50">
           <button
@@ -299,7 +297,7 @@ export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({
                   ticks: {
                     maxRotation: period === 'yearly' ? 0 : 45,
                     minRotation: period === 'yearly' ? 0 : 45,
-                    font: { family: 'inherit', size: 10, weight: 'bold' },
+                    font: { family: 'inherit', size: 11, weight: 'bold' },
                     color: '#9ca3af',
                     padding: 10,
                   },

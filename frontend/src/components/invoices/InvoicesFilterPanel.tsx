@@ -71,10 +71,10 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">Filtrlash</h3>
-              <p className="text-[10px] sm:text-xs text-gray-500 font-medium uppercase tracking-wider">Filial, mijoz, sana</p>
+              <p className="text-[11px] sm:text-xs text-gray-500 font-medium uppercase tracking-wider">Filial, mijoz, sana</p>
             </div>
           </div>
-          <button
+          <button aria-label="Filtrlarni yopish"
             type="button"
             onClick={() => setShowFiltersPanel(false)}
             className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-50 dark:bg-slate-700 rounded-full transition-colors"
@@ -85,11 +85,11 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide">
+              <label htmlFor="invoices-filter-panel-1" className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide">
                 <Icon icon="solar:buildings-2-bold-duotone" className="w-3.5 h-3.5 text-indigo-500" />
                 Filial
               </label>
-              <select
+              <select id="invoices-filter-panel-1"
                 value={filters.branchId}
                 onChange={(e) => setFilters({ ...filters, branchId: e.target.value })}
                 className="w-full px-3 py-2.5 bg-gray-50/50 dark:bg-slate-900/50 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm"
@@ -103,11 +103,11 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide">
+              <label htmlFor="invoices-filter-panel-2" className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide">
                 <Icon icon="solar:users-group-rounded-bold-duotone" className="w-3.5 h-3.5 text-indigo-500" />
                 Mijoz
               </label>
-              <select
+              <select id="invoices-filter-panel-2"
                 value={filters.clientId}
                 onChange={(e) => setFilters({ ...filters, clientId: e.target.value })}
                 className="w-full px-3 py-2.5 bg-gray-50/50 dark:bg-slate-900/50 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm"
@@ -123,20 +123,20 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide">
+            <label htmlFor="invoices-filter-panel-3" className="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5 flex items-center gap-1.5 uppercase tracking-wide">
               <Icon icon="solar:calendar-minimalistic-bold-duotone" className="w-3.5 h-3.5 text-indigo-500" />
               Sana oralig'i
             </label>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="text-[10px] text-gray-400 mb-1 uppercase tracking-wider font-semibold">Dan</p>
-                <DateInput
+                <p className="text-[11px] text-gray-400 mb-1 uppercase tracking-wider font-semibold">Dan</p>
+                <DateInput id="invoices-filter-panel-3"
                   value={filters.startDate}
                   onChange={(value) => setFilters({ ...filters, startDate: value })}
                 />
               </div>
               <div>
-                <p className="text-[10px] text-gray-400 mb-1 uppercase tracking-wider font-semibold">Gacha</p>
+                <p className="text-[11px] text-gray-400 mb-1 uppercase tracking-wider font-semibold">Gacha</p>
                 <DateInput
                   value={filters.endDate}
                   onChange={(value) => setFilters({ ...filters, endDate: value })}
@@ -153,7 +153,7 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
               className={`w-full px-4 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm ${
                 totalCount === 0
                   ? 'bg-gray-200 dark:bg-slate-700 text-gray-400 cursor-not-allowed'
-                  : 'bg-emerald-600 text-white hover:bg-emerald-700 hover:shadow-md active:scale-[0.98]'
+                  : 'bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-md active:scale-[0.98]'
               }`}
             >
               <Icon icon="solar:file-download-bold-duotone" className="w-4 h-4" />
@@ -162,14 +162,14 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
           ) : (
             <div className="pt-4 border-t border-gray-200 dark:border-slate-700">
               <div className="flex items-center justify-between mb-2.5">
-                <label className="text-xs font-bold text-gray-600 dark:text-gray-400 flex items-center gap-1.5 uppercase tracking-wide">
+                <div id="invoices-filter-panel-g4" className="text-xs font-bold text-gray-600 dark:text-gray-400 flex items-center gap-1.5 uppercase tracking-wide">
                   <Icon icon="solar:tablet-bold-duotone" className="w-3.5 h-3.5 text-emerald-600" />
                   Qaysi ustunlar kerak?
-                </label>
-                <button
+                </div>
+                <button role="group" aria-labelledby="invoices-filter-panel-g4"
                   type="button"
                   onClick={() => setSelectedColumns(allReportColumns(!allSelected))}
-                  className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 transition-colors uppercase tracking-wide"
+                  className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 transition-colors uppercase tracking-wide"
                 >
                   {allSelected ? 'Barchasini yechish' : 'Barchasini tanlash'}
                 </button>
@@ -211,7 +211,7 @@ export const InvoicesFilterPanel: React.FC<InvoicesFilterPanelProps> = ({
                   className={`flex-1 px-4 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm ${
                     selectedCount === 0 || reportLoading
                       ? 'bg-gray-200 dark:bg-slate-700 text-gray-400 cursor-not-allowed'
-                      : 'bg-emerald-600 text-white hover:bg-emerald-700 hover:shadow-md active:scale-[0.98]'
+                      : 'bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-md active:scale-[0.98]'
                   }`}
                 >
                   {reportLoading ? (

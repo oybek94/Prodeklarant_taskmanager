@@ -8,6 +8,8 @@ import { playNotificationSound } from '../../utils/sound';
 import { buildEmailSubject } from './emailSubject';
 import type { TaskStage, TaskDetail } from './types';
 import type { TaskModalsReturn } from './useTaskModals';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
+import { confirmAction } from '../../lib/confirmAction';
 
 interface UseTaskActionsParams {
   modals: TaskModalsReturn;
@@ -56,7 +58,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
       });
 
       if (response.status >= 400) {
-        toast.error(response.data?.error || 'Xatolik yuz berdi');
+        toast.error(response.data?.error || 'Jarayon holati saqlanmadi. Qayta urinib ko\'ring.');
         modals.setUpdatingStage(null);
         return;
       }
@@ -72,13 +74,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
       modals.setSelectedStageForReminder(null);
     } catch (error: any) {
       console.error('Error updating stage:', error);
-      if (error.response) {
-        toast.error(error.response.data?.error || error.message || 'Xatolik yuz berdi');
-      } else if (error.request) {
-        toast.error('Serverga javob kelmadi. Iltimos, qayta urinib ko\'ring.');
-      } else {
-        toast.error(error.message || 'Xatolik yuz berdi');
-      }
+      toast.error(apiErrorMessage(error, 'Jarayon holati saqlanmadi'));
     } finally {
       modals.setUpdatingStage(null);
     }
@@ -129,7 +125,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
       });
 
       if (response.status >= 400) {
-        toast.error(response.data?.error || 'Xatolik yuz berdi');
+        toast.error(response.data?.error || 'Jarayon holati saqlanmadi. Qayta urinib ko\'ring.');
         modals.setUpdatingStage(null);
         return;
       }
@@ -144,12 +140,11 @@ export function useTaskActions(params: UseTaskActionsParams) {
       // Admin boshqa ishchining jarayonini qaytarmoqchi bo'lganda tasdiqlash
       if (error.response?.status === 409 && error.response?.data?.requireConfirmation) {
         const { completedBy, stageName } = error.response.data;
-        const confirmed = confirm(
-          `⚠️ Diqqat!\n\n` +
-          `"${stageName}" jarayonini ${completedBy} tugatgan.\n\n` +
-          `Siz bu jarayonni tugallanmagan holatga qaytarmoqchimisiz?\n\n` +
-          `Tasdiqlash uchun "OK" tugmasini bosing.`
-        );
+        const confirmed = await confirmAction({
+          title: `"${stageName}" jarayoni qaytarilsinmi?`,
+          message: `Uni ${completedBy} tugatgan. Jarayon tugallanmagan holatga qaytadi.`,
+          confirmLabel: 'Qaytarish',
+        });
         if (confirmed) {
           try {
             const newStatus = currentStatus === 'BOSHLANMAGAN' ? 'TAYYOR' : 'BOSHLANMAGAN';
@@ -161,15 +156,11 @@ export function useTaskActions(params: UseTaskActionsParams) {
             toast.success(`"${stageName}" jarayoni muvaffaqiyatli qaytarildi`);
           } catch (forceError: any) {
             console.error('Error force updating stage:', forceError);
-            toast.error(forceError.response?.data?.error || 'Jarayonni qaytarishda xatolik yuz berdi');
+            toast.error(apiErrorMessage(forceError, 'Jarayonni qaytarishda xatolik yuz berdi'));
           }
         }
-      } else if (error.response) {
-        toast.error(error.response.data?.error || error.message || 'Xatolik yuz berdi');
-      } else if (error.request) {
-        toast.error('Serverga javob kelmadi. Iltimos, qayta urinib ko\'ring.');
       } else {
-        toast.error(error.message || 'Xatolik yuz berdi');
+        toast.error(apiErrorMessage(error, 'Jarayon holati saqlanmadi'));
       }
     } finally {
       modals.setUpdatingStage(null);
@@ -261,7 +252,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
       }
     } catch (error: any) {
       console.error('Error uploading file:', error);
-      toast.error(error.response?.data?.error || `${modals.fileUploadStageName || 'Fayl'} yuklashda xatolik yuz berdi`);
+      toast.error(apiErrorMessage(error, `${modals.fileUploadStageName || 'Fayl'} yuklashda xatolik yuz berdi`));
     } finally {
       modals.setUploadingFile(false);
       modals.setUploadProgress(0);
@@ -304,7 +295,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
       await loadTaskDocuments(selectedTask.id);
     } catch (error: any) {
       console.error('Error uploading documents:', error);
-      toast.error(error.response?.data?.error || 'Hujjat yuklashda xatolik');
+      toast.error(apiErrorMessage(error, 'Hujjat yuklashda xatolik'));
     } finally {
       modals.setUploadingFile(false);
       modals.setUploadProgress(0);
@@ -334,13 +325,13 @@ export function useTaskActions(params: UseTaskActionsParams) {
   }, [getPreviewBlobUrl, modals]);
 
   const handleDeleteDocument = useCallback(async (documentId: number) => {
-    if (!confirm('Bu hujjatni o\'chirishni xohlaysizmi?')) return;
+    if (!(await confirmAction({ title: "Hujjat o'chirilsinmi?", message: "Fayl vazifadan olib tashlanadi, uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/documents/${documentId}`);
       if (selectedTask) await loadTaskDocuments(selectedTask.id);
     } catch (error: any) {
       console.error('Error deleting document:', error);
-      toast.error(error.response?.data?.error || 'Hujjatni o\'chirishda xatolik');
+      toast.error(apiErrorMessage(error, 'Hujjatni o\'chirishda xatolik'));
     }
   }, [selectedTask, loadTaskDocuments]);
 
@@ -361,7 +352,7 @@ export function useTaskActions(params: UseTaskActionsParams) {
       await loadTaskDetail(selectedTask.id);
     } catch (error: any) {
       modals.setAfterHoursDeclaration(previous);
-      toast.error(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Ish vaqtidan tashqari belgisi saqlanmadi"));
     }
   }, [selectedTask, modals, loadTaskDetail]);
 
@@ -371,13 +362,13 @@ export function useTaskActions(params: UseTaskActionsParams) {
 
   const handleDeleteTask = useCallback(async () => {
     if (!selectedTask) return;
-    if (!confirm("Bu taskni o'chirishni xohlaysizmi?")) return;
+    if (!(await confirmAction({ title: "Vazifa o'chirilsinmi?", message: `"${selectedTask.title}" vazifasini qayta tiklab bo'lmaydi.`, confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/tasks/${selectedTask.id}`);
       modals.setShowTaskModal(false);
       setSelectedTask(null);
     } catch (error: any) {
-      toast.error(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Vazifa o'chirilmadi"));
     }
   }, [selectedTask, modals, setSelectedTask]);
 

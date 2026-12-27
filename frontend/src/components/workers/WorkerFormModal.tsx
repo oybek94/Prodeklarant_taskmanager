@@ -1,4 +1,5 @@
 import React from 'react';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface Worker {
     id: number;
@@ -44,16 +45,11 @@ const WorkerFormModal = React.memo(({
     if (!showWorkerForm) return null;
 
     return (
-        <div
-            className={isMobile && (isNewWorkerRoute || editWorkerId)
-                ? 'fixed inset-0 bg-white flex items-start justify-center z-50'
-                : 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm'}
-            style={isMobile && (isNewWorkerRoute || editWorkerId) ? undefined : { animation: 'backdropFadeIn 0.3s ease-out' }}
-            onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                    handleClose();
-                }
-            }}
+        <ModalOverlay
+          onClose={handleClose}
+          label={editingWorker ? 'Ishchini tahrirlash' : "Yangi ishchi qo'shish"}
+          guardInput
+          className={isMobile && (isNewWorkerRoute || editWorkerId) ? 'items-start bg-white backdrop-blur-none' : undefined}
         >
             <div
                 className={isMobile && (isNewWorkerRoute || editWorkerId)
@@ -66,7 +62,7 @@ const WorkerFormModal = React.memo(({
                     <h2 className="text-xl font-semibold text-gray-800">
                         {editingWorker ? 'Ishchini tahrirlash' : 'Yangi ishchi qo\'shish'}
                     </h2>
-                    <button
+                    <button aria-label="Yopish"
                         onClick={handleClose}
                         className="text-gray-400 hover:text-gray-600 text-2xl font-bold leading-none"
                     >
@@ -76,30 +72,30 @@ const WorkerFormModal = React.memo(({
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="worker-form-modal-1" className="block text-sm font-medium text-gray-700 mb-1">
                             Ism <span className="text-red-500">*</span>
                         </label>
-                        <input
+                        <input id="worker-form-modal-1"
                             type="text"
                             required
                             value={form.name}
                             onChange={(e) => setForm({ ...form, name: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             placeholder="Ishchi ismi"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="worker-form-modal-2" className="block text-sm font-medium text-gray-700 mb-1">
                             Telefon <span className="text-red-500">*</span>
                         </label>
-                        <input
+                        <input id="worker-form-modal-2"
                             type="tel"
                             inputMode="tel"
                             required
                             value={form.phone}
                             onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             placeholder="90 123 45 67"
                         />
                         <p className="mt-1 text-xs text-gray-500">
@@ -118,7 +114,7 @@ const WorkerFormModal = React.memo(({
                             autoComplete="off"
                             value={form.googleEmail}
                             onChange={(e) => setForm({ ...form, googleEmail: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             placeholder="xodim@gmail.com"
                         />
                         <p className="mt-1 text-xs text-gray-500">
@@ -127,17 +123,17 @@ const WorkerFormModal = React.memo(({
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="worker-form-modal-3" className="block text-sm font-medium text-gray-700 mb-1">
                             Parol {!editingWorker && <span className="text-red-500">*</span>}
                         </label>
-                        <input
+                        <input id="worker-form-modal-3"
                             type="password"
                             required={!editingWorker}
                             minLength={8}
                             autoComplete="new-password"
                             value={form.password}
                             onChange={(e) => setForm({ ...form, password: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             placeholder={editingWorker ? "O'zgartirmaslik uchun bo'sh qoldiring" : 'Kamida 8 belgi'}
                         />
                         <p className="mt-1 text-xs text-gray-500">
@@ -148,14 +144,14 @@ const WorkerFormModal = React.memo(({
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="worker-form-modal-4" className="block text-sm font-medium text-gray-700 mb-1">
                             Role <span className="text-red-500">*</span>
                         </label>
-                        <select
+                        <select id="worker-form-modal-4"
                             required
                             value={form.role}
                             onChange={(e) => setForm({ ...form, role: e.target.value as 'ADMIN' | 'MANAGER' | 'DEKLARANT' | 'SELLER', branchId: e.target.value === 'MANAGER' ? '' : form.branchId })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         >
                             <option value="DEKLARANT">DEKLARANT</option>
                             <option value="MANAGER">MANAGER</option>
@@ -166,14 +162,14 @@ const WorkerFormModal = React.memo(({
 
                     {form.role !== 'MANAGER' && (
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label htmlFor="worker-form-modal-5" className="block text-sm font-medium text-gray-700 mb-1">
                                 Filial <span className="text-red-500">*</span>
                             </label>
-                            <select
+                            <select id="worker-form-modal-5"
                                 required={form.role !== ('MANAGER' as any)}
                                 value={form.branchId}
                                 onChange={(e) => setForm({ ...form, branchId: e.target.value })}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             >
                                 <option value="">Filialni tanlang</option>
                                 {branches.map((branch) => (
@@ -186,15 +182,15 @@ const WorkerFormModal = React.memo(({
                     )}
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="worker-form-modal-6" className="block text-sm font-medium text-gray-700 mb-1">
                             Oylik maosh
                         </label>
-                        <input
+                        <input id="worker-form-modal-6"
                             type="number"
                             step="0.01"
                             value={form.salary}
                             onChange={(e) => setForm({ ...form, salary: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             placeholder="0.00"
                         />
                     </div>
@@ -209,14 +205,14 @@ const WorkerFormModal = React.memo(({
                         </button>
                         <button
                             type="submit"
-                            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                            className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                         >
                             Qo'shish
                         </button>
                     </div>
                 </form>
             </div>
-        </div>
+        </ModalOverlay>
     );
 });
 

@@ -20,7 +20,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
   medalsByUserId,
 }) => {
   return (
-    <div className="on-dark relative bg-[#0B1120]/95 dark:bg-gray-900/95 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border-[1.5px] border-slate-700/50 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[540px] overflow-hidden group ring-1 ring-white/5">
+    <div className="on-dark relative bg-[#0B1120]/95 dark:bg-gray-900/95 backdrop-blur-2xl rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-700/50 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[540px] overflow-hidden group ring-1 ring-white/5">
       {/* Premium Effect */}
       <div className="absolute -left-20 -bottom-20 w-[30rem] h-[30rem] bg-gradient-to-tr from-blue-500/10 via-indigo-500/5 to-transparent rounded-full blur-3xl opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
 
@@ -33,15 +33,15 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
           <div>
             <h2 className="text-lg sm:text-xl font-black text-white tracking-tight uppercase flex items-center gap-2 leading-tight">
               Peshqadamlar
-              <span className="text-[9px] font-black bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded border border-red-500/30 tracking-widest leading-none">RANKED</span>
+              <span className="text-[11px] font-black bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded border border-red-500/30 tracking-wide leading-none">RANKED</span>
             </h2>
-            <p className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mt-1">Xodimlar o'rtasidagi raqobat</p>
+            <p className="text-[11px] uppercase tracking-wide text-slate-400 font-bold mt-1">Xodimlar o'rtasidagi raqobat</p>
           </div>
         </div>
         <div className="flex gap-1.5 bg-slate-800/60 p-1 rounded-xl border border-slate-700/50 backdrop-blur-md">
           <button
             onClick={() => setRankingPeriod('weekly')}
-            className={`flex-1 py-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 ${rankingPeriod === 'weekly'
+            className={`flex-1 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 ${rankingPeriod === 'weekly'
               ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25 ring-1 ring-white/10'
               : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
               }`}
@@ -50,7 +50,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
           </button>
           <button
             onClick={() => setRankingPeriod('monthly')}
-            className={`flex-1 py-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 ${rankingPeriod === 'monthly'
+            className={`flex-1 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 ${rankingPeriod === 'monthly'
               ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25 ring-1 ring-white/10'
               : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
               }`}
@@ -59,7 +59,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
           </button>
           <button
             onClick={() => setRankingPeriod('yearly')}
-            className={`flex-1 py-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 ${rankingPeriod === 'yearly'
+            className={`flex-1 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 ${rankingPeriod === 'yearly'
               ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25 ring-1 ring-white/10'
               : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
               }`}
@@ -80,7 +80,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
 
         if (!Array.isArray(ranking) || ranking.length === 0) {
           return (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-12 text-slate-500 relative z-10">
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-12 text-slate-400 relative z-10">
               <Icon icon="solar:medal-star-bold-duotone" className="w-10 h-10 mx-auto mb-3 opacity-30" />
               <p className="font-bold text-sm">Reyting uchun ma'lumotlar topilmadi</p>
             </div>
@@ -100,7 +100,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
                 const progressPct = rank.target ? Math.min(100, Math.max(0, (seasonXp / rank.target) * 100)) : 100;
 
                 const isMvp = w.errorCount === 0 && w.invoiceCount > 0;
-                const posColor = index === 0 ? 'text-yellow-400' : index === 1 ? 'text-slate-200' : index === 2 ? 'text-amber-600' : 'text-slate-500';
+                const posColor = index === 0 ? 'text-yellow-400' : index === 1 ? 'text-slate-200' : index === 2 ? 'text-amber-500' : 'text-slate-400';
 
                 return (
                   <div key={w.userId} className="relative group/row">
@@ -149,7 +149,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
                                   return (
                                     <div key={medal.id || medalIndex} className="group/medal relative cursor-help flex items-center justify-center hover:z-[100]">
                                       <img src={details.image} alt={details.name} className="w-4 h-4 drop-shadow-md rounded-full" />
-                                      <div className={`absolute ${index < 2 ? 'top-full mt-2' : 'bottom-full mb-2'} left-1/2 -translate-x-1/2 w-max max-w-[200px] p-2 bg-gray-900/95 text-white text-[10px] rounded-lg opacity-0 invisible group-hover/medal:opacity-100 group-hover/medal:visible transition-all z-[100] pointer-events-none whitespace-normal text-center border border-gray-700 shadow-xl`}>
+                                      <div className={`absolute ${index < 2 ? 'top-full mt-2' : 'bottom-full mb-2'} left-1/2 -translate-x-1/2 w-max max-w-[200px] p-2 bg-gray-900/95 text-white text-[11px] rounded-lg opacity-0 invisible group-hover/medal:opacity-100 group-hover/medal:visible transition-all z-[100] pointer-events-none whitespace-normal text-center border border-gray-700 shadow-xl`}>
                                         <div className={`font-bold ${details.color}`}>{details.name}</div>
                                         <div className="text-gray-400 mt-0.5">{TIER_LABELS[details.tier]}</div>
                                       </div>
@@ -161,16 +161,16 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
                           })()}
 
                           {/* K/D scoreboard stat */}
-                          <div className="flex items-center gap-2 text-[10px] font-bold">
-                            <span className="uppercase tracking-widest text-[8px] text-slate-500">K/D</span>
+                          <div className="flex items-center gap-2 text-[11px] font-bold">
+                            <span className="uppercase tracking-wide text-[11px] text-slate-400">K/D</span>
                             <span className={isMvp ? 'text-amber-400 font-black' : 'text-emerald-400 font-black'}>
                               {isMvp ? '∞' : (w.errorCount ? Math.round(w.invoiceCount / w.errorCount) : w.invoiceCount)}
                             </span>
-                            <span className="text-slate-600">·</span>
+                            <span className="text-slate-400">·</span>
                             <span className="text-blue-400 tabular-nums">{w.invoiceCount || 0}</span>
-                            <span className="text-slate-600 text-[8px]">ish</span>
-                            <span className="text-red-500 tabular-nums">{w.errorCount || 0}</span>
-                            <span className="text-slate-600 text-[8px]">xato</span>
+                            <span className="text-slate-400 text-[11px]">ish</span>
+                            <span className="text-red-400 tabular-nums">{w.errorCount || 0}</span>
+                            <span className="text-slate-400 text-[11px]">xato</span>
                           </div>
 
                           {/* Slim rank progress */}
@@ -183,7 +183,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
                                 <div className="absolute inset-0 bg-white/25 w-1/2 blur-sm rotate-12 transform -translate-x-full animate-[shimmer_2s_infinite]"></div>
                               </div>
                             </div>
-                            <span className="text-[7px] font-black uppercase tracking-widest text-slate-500 shrink-0">
+                            <span className="text-[11px] font-black uppercase tracking-wide text-slate-400 shrink-0">
                               {rank.next ? `→ ${rank.target}` : 'MAX'}
                             </span>
                           </div>
@@ -191,11 +191,11 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
 
                         {/* Score / XP */}
                         <div className="flex flex-col items-end pl-1 shrink-0">
-                          {index === 0 && <span className="text-[8px] text-yellow-400 font-black uppercase tracking-widest bg-yellow-500/10 px-1.5 py-0.5 rounded-[3px] border border-yellow-500/30 leading-none mb-1">First Blood</span>}
-                          {index === 1 && <span className="text-[8px] text-slate-300 font-black uppercase tracking-widest bg-slate-500/10 px-1.5 py-0.5 rounded-[3px] border border-slate-400/30 leading-none mb-1">Silver</span>}
-                          {index === 2 && <span className="text-[8px] text-amber-600 font-black uppercase tracking-widest bg-amber-700/10 px-1.5 py-0.5 rounded-[3px] border border-amber-700/30 leading-none mb-1">Bronze</span>}
+                          {index === 0 && <span className="text-[11px] text-yellow-400 font-black uppercase tracking-wide bg-yellow-500/10 px-1.5 py-0.5 rounded-[3px] border border-yellow-500/30 leading-none mb-1">First Blood</span>}
+                          {index === 1 && <span className="text-[11px] text-slate-300 font-black uppercase tracking-wide bg-slate-500/10 px-1.5 py-0.5 rounded-[3px] border border-slate-400/30 leading-none mb-1">Silver</span>}
+                          {index === 2 && <span className="text-[11px] text-amber-500 font-black uppercase tracking-wide bg-amber-700/10 px-1.5 py-0.5 rounded-[3px] border border-amber-700/30 leading-none mb-1">Bronze</span>}
                           <span className="font-black text-white text-[18px] leading-none tracking-tight italic tabular-nums">{w.completedStages}</span>
-                          <span className="text-blue-400 font-black text-[8px] uppercase tracking-widest mt-0.5">XP</span>
+                          <span className="text-blue-400 font-black text-[11px] uppercase tracking-wide mt-0.5">XP</span>
                         </div>
                       </div>
                     </div>

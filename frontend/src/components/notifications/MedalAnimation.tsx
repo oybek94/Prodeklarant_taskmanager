@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Confetti from 'react-confetti';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useDialog } from '../common/useDialog';
 import { useWindowSize } from 'react-use';
 import { MEDAL_DETAILS, type MedalType } from '../../types/medals';
 import { useSocket } from '../../contexts/SocketContext';
@@ -105,20 +106,26 @@ const MedalAnimation: React.FC = () => {
     setShowContent(false);
   };
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
+  useDialog(dialogRef, { open: !!data, onClose: () => { void handleClose(); } });
+
   if (!data) return null;
 
   const details = MEDAL_DETAILS[data.medalType] || MEDAL_DETAILS['FAST_WORKER'];
 
   return (
-    <div className="overlay-dialog fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-md">
-      <Confetti
-        width={width}
-        height={height}
-        recycle={true}
-        numberOfPieces={400}
-        gravity={0.12}
-        colors={['#FFD700', '#FFA500', '#FF6347', '#00FA9A', '#00BFFF', '#EE82EE']}
-      />
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Medal: ${details.name}`} tabIndex={-1} className="outline-none overlay-dialog fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-md">
+      {!reducedMotion && (
+        <Confetti
+          width={width}
+          height={height}
+          recycle={false}
+          numberOfPieces={400}
+          gravity={0.12}
+          colors={['#FFD700', '#FFA500', '#FF6347', '#00FA9A', '#00BFFF', '#EE82EE']}
+        />
+      )}
 
       <AnimatePresence>
         {showContent && (
@@ -188,7 +195,7 @@ const MedalAnimation: React.FC = () => {
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1 }}
                 onClick={handleClose}
-                className="mt-10 px-10 py-4 bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 rounded-xl font-bold text-lg transition-all hover:scale-105 shadow-xl"
+                className="mt-10 px-10 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-lg transition-all hover:scale-105 shadow-xl"
               >
                 Ajoyib, davom etamiz!
               </motion.button>

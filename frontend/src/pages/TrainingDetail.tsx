@@ -3,6 +3,8 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import apiClient from '../lib/api';
 import { getReadArticles } from '../utils/articleStorage';
 import { Icon } from '@iconify/react';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
 
 // Google Drive linkini rasm URL'iga o'tkazish
 const convertGoogleDriveUrl = (url: string): string => {
@@ -203,14 +205,10 @@ export default function TrainingDetail() {
     try {
       await apiClient.post(`/training/${id}/materials/${materialId}/complete`);
       fetchTraining();
-      alert('Material muvaffaqiyatli yakunlandi!');
+      toast.success('Material muvaffaqiyatli yakunlandi!');
     } catch (error: any) {
       console.error('Error completing material:', error);
-      if (error.response?.status === 400) {
-        alert(error.response.data.error);
-      } else {
-        alert('Xatolik yuz berdi');
-      }
+      toast.error(apiErrorMessage(error, 'Material yakunlanmadi'));
     }
   };
 
@@ -355,7 +353,7 @@ export default function TrainingDetail() {
                   >
                     {/* Status Badge */}
                     <div className="absolute -top-3 left-6">
-                      <div className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter border shadow-sm ${statusColor}`}>
+                      <div className={`px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-tighter border shadow-sm ${statusColor}`}>
                         {statusLabel}
                       </div>
                     </div>
@@ -371,7 +369,9 @@ export default function TrainingDetail() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                          {stage.title}
+                          {isUnlocked
+                            ? <Link to={`/training/${id}/stage/${stage.id}`} onClick={(e) => e.stopPropagation()}>{stage.title}</Link>
+                            : stage.title}
                         </h3>
                         <p className="text-xs text-slate-400 font-bold">{totalMaterials} ta material</p>
                       </div>
@@ -429,7 +429,7 @@ export default function TrainingDetail() {
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-2">
-                          <span className="px-2 py-0.5 bg-indigo-500/20 text-indigo-300 rounded text-[10px] font-black uppercase">Final</span>
+                          <span className="px-2 py-0.5 bg-indigo-500/20 text-indigo-300 rounded text-[11px] font-black uppercase">Final</span>
                           <h3 className="text-xl font-bold text-white">{exam.title}</h3>
                         </div>
                         {exam.description && (

@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Icon } from '@iconify/react';
+import { useDialog } from './common/useDialog';
 
 interface RankUpData {
   oldRank: string;
@@ -13,17 +15,22 @@ interface Props {
 }
 
 export const RankUpCeremony = ({ rankUpData, onClose }: Props) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useDialog(ref, { onClose, open: !!rankUpData });
   if (!rankUpData) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden"
-      style={{ background: '#080b13', fontFamily: "'Inter', sans-serif" }}
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Yangi unvon: ${rankUpData.newRank}`}
+      tabIndex={-1}
+      className="on-dark fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden outline-none"
+      style={{ background: '#080b13' }}
       onClick={onClose}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
-        
         @keyframes neo-bg-pulse {
           0%,100% { transform: scale(1) translate(-50%, -50%); opacity: 0.5; }
           50% { transform: scale(1.1) translate(-50%, -50%); opacity: 0.8; }
@@ -138,10 +145,10 @@ export const RankUpCeremony = ({ rankUpData, onClose }: Props) => {
           gap: '1rem'
         }}>
           <div className="w-8 h-[1px] bg-yellow-500" />
-          <span className="font-black text-[10px] sm:text-xs uppercase tracking-[0.3em] text-yellow-500" style={{
+          <span className="font-black text-[11px] sm:text-xs uppercase tracking-[0.3em] text-yellow-500" style={{
             textShadow: '0 0 10px rgba(251,191,36,0.5)'
           }}>
-            PROMOTED / UNVON QO'LGA KIRITILDI
+            Yangi unvon
           </span>
           <div className="w-8 h-[1px] bg-yellow-500" />
         </div>
@@ -205,7 +212,7 @@ export const RankUpCeremony = ({ rankUpData, onClose }: Props) => {
             animation: 'neo-shimmer 2s linear infinite'
           }} />
           <span className="relative z-10 flex items-center gap-3 drop-shadow-md text-sm">
-            Tasdiqlash <Icon icon="solar:target-bold-duotone" className="w-5 h-5 group-hover:rotate-90 transition-transform duration-500" />
+            Davom etish <Icon icon="solar:target-bold-duotone" className="w-5 h-5 group-hover:rotate-90 transition-transform duration-500" />
           </span>
         </button>
       </div>

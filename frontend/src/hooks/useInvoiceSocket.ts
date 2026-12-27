@@ -43,7 +43,7 @@ export const useInvoiceSocket = (socket: any, loadInvoices: (isBackground?: bool
       console.log('Socket event (task) received in Invoices:', data);
       const action = data.deletedBy ? "o'chirdi" : data.createdBy ? "yaratdi" : "o'zgartirdi";
       const user = data.updatedBy || data.createdBy || data.deletedBy || 'Foydalanuvchi';
-      const target = data?.task?.title ? `"${data.task.title}" taskini` : "Taskni";
+      const target = data?.task?.title ? `"${data.task.title}" vazifasini` : "Vazifani";
       
       playNotificationSound();
       toast(`${user} ${target} ${action}`, { icon: '✏️' });
@@ -62,13 +62,13 @@ export const useInvoiceSocket = (socket: any, loadInvoices: (isBackground?: bool
     const onInvoiceSaved = (data: any) => { 
       console.log('Socket event (invoice) received in Invoices:', data);
       playNotificationSound();
-      toast(`Invoice saqlandi`, { icon: '💾' });
+      toast(`Invoys saqlandi`, { icon: '💾' });
       refresh(); 
     };
     const onInvoiceDeleted = (data: any) => { 
       console.log('Socket event (invoice deleted) received in Invoices:', data);
       playNotificationSound();
-      toast(`Invoice o'chirildi`, { icon: '🗑️' });
+      toast(`Invoys o'chirildi`, { icon: '🗑️' });
       refresh(); 
     };
     

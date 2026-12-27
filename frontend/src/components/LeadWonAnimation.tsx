@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSocket } from '../contexts/SocketContext';
 import { useAuth } from '../contexts/AuthContext';
 import { Icon } from '@iconify/react';
+import { useDialog } from './common/useDialog';
 import confetti from 'canvas-confetti';
 import apiClient from '../lib/api';
 import { fetchUnreadNotifications } from '../lib/unreadNotifications';
@@ -143,11 +144,19 @@ export default function LeadWonAnimation() {
         setData(null);
     };
 
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useDialog(dialogRef, { open: !!data, onClose: () => { void handleClose(); } });
+
     if (!data) return null;
 
     return (
-        <div 
-            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center p-4 bg-zinc-950/95 backdrop-blur-sm overflow-hidden" 
+        <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Yangi mijoz: ${data.companyName}`}
+            tabIndex={-1}
+            className="on-dark outline-none fixed inset-0 z-[9999] flex flex-col items-center justify-center p-4 bg-zinc-950/95 backdrop-blur-sm overflow-hidden" 
         >
             {/* Orqa fon nur effekti */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[800px] h-[60vh] bg-amber-500/10 rounded-full blur-[80px] pointer-events-none" />
@@ -176,7 +185,7 @@ export default function LeadWonAnimation() {
                 <div className="flex flex-row flex-wrap items-center justify-center gap-4 md:gap-12 w-full px-2 mb-10">
                     {data.sellerName && (
                         <div className="flex flex-col items-center gap-1.5 md:gap-2">
-                            <span className="text-[10px] md:text-sm text-gray-400 uppercase tracking-[0.2em] font-bold">Sotuvchi</span>
+                            <span className="text-[11px] md:text-sm text-gray-400 uppercase tracking-[0.2em] font-bold">Sotuvchi</span>
                             <div className="text-base md:text-2xl text-white font-semibold flex items-center gap-2">
                                 <Icon icon="solar:user-bold-duotone" className="w-4 h-4 md:w-6 md:h-6 text-blue-400" />
                                 {data.sellerName}
@@ -186,7 +195,7 @@ export default function LeadWonAnimation() {
 
                     {data.amount && (
                         <div className="flex flex-col items-center gap-1.5 md:gap-2">
-                            <span className="text-[10px] md:text-sm text-gray-400 uppercase tracking-[0.2em] font-bold">Hajm</span>
+                            <span className="text-[11px] md:text-sm text-gray-400 uppercase tracking-[0.2em] font-bold">Hajm</span>
                             <div className="text-base md:text-2xl text-white font-semibold flex items-center gap-2">
                                 <Icon icon="solar:graph-up-bold-duotone" className="w-4 h-4 md:w-6 md:h-6 text-amber-400" />
                                 {data.amount}

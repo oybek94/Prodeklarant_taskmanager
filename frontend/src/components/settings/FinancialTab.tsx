@@ -9,6 +9,10 @@ import type {
   KpiConfig,
 } from '../../types/settings';
 import { STAGE_PRICE_DEFAULTS } from '../../types/settings';
+import toast from 'react-hot-toast';
+import { confirmAction } from '../../lib/confirmAction';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 export const FinancialTab = () => {
   const [bxmConfigs, setBxmConfigs] = useState<BXMConfig[]>([]);
@@ -97,15 +101,15 @@ export const FinancialTab = () => {
       const amountUsd = parseFloat(editAmountUsd);
       const amountUzs = parseFloat(editAmountUzs);
       if (isNaN(amountUsd) || amountUsd < 0 || isNaN(amountUzs) || amountUzs < 0) {
-        alert('Noto\'g\'ri summa');
+        toast.error('Noto\'g\'ri summa');
         return;
       }
       await apiClient.put(`/bxm/${id}`, { amountUsd, amountUzs });
       await Promise.all([loadBXMConfigs(), loadCurrentBXM()]);
       cancelEditBxm();
-      alert('BXM muvaffaqiyatli yangilandi');
+      toast.success('BXM muvaffaqiyatli yangilandi');
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "BXM saqlanmadi"));
     }
   };
 
@@ -114,7 +118,7 @@ export const FinancialTab = () => {
       const amountUsd = parseFloat(newBxmUsd);
       const amountUzs = parseFloat(newBxmUzs);
       if (isNaN(amountUsd) || amountUsd < 0 || isNaN(amountUzs) || amountUzs < 0) {
-        alert('Noto\'g\'ri summa');
+        toast.error('Noto\'g\'ri summa');
         return;
       }
       await apiClient.post('/bxm', {
@@ -129,19 +133,19 @@ export const FinancialTab = () => {
       setNewBxmUzs('');
       setNewBxmEffective(new Date().toISOString().slice(0, 16));
       setNewBxmNote('');
-      alert('Yangi BXM qo\'shildi');
+      toast.success('Yangi BXM qo\'shildi');
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Yangi BXM qo'shilmadi"));
     }
   };
 
   const handleDeleteBxm = async (id: number) => {
-    if (!confirm('Ushbu BXM yozuvini o\'chirishni istaysizmi?')) return;
+    if (!(await confirmAction({ title: "BXM yozuvi o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/bxm/${id}`);
       await Promise.all([loadBXMConfigs(), loadCurrentBXM()]);
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "BXM yozuvi o'chirilmadi"));
     }
   };
 
@@ -178,17 +182,17 @@ export const FinancialTab = () => {
       });
       await loadStatePayments();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Davlat to'lovi saqlanmadi"));
     }
   };
 
   const handleDeleteStatePayment = async (id: number) => {
-    if (!confirm('Bu davlat to\'lovini o\'chirishni xohlaysizmi?')) return;
+    if (!(await confirmAction({ title: "Davlat to'lovi o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/state-payments/${id}`);
       await loadStatePayments();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Davlat to'lovi o'chirilmadi"));
     }
   };
 
@@ -220,9 +224,9 @@ export const FinancialTab = () => {
       });
       setShowCertifierFeeForm(false);
       await loadCertifierFeeConfig();
-      alert('Sertifikatchi tarifi muvaffaqiyatli saqlandi');
+      toast.success('Sertifikatchi tarifi muvaffaqiyatli saqlandi');
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Sertifikatchi tarifi saqlanmadi"));
     }
   };
 
@@ -272,9 +276,9 @@ export const FinancialTab = () => {
       });
       await apiClient.put('/kpi/configs', payload);
       await loadKpiConfigs();
-      alert('Jarayonlar bo\'yicha summalar saqlandi');
+      toast.success('Jarayonlar bo\'yicha summalar saqlandi');
     } catch (error: any) {
-      alert(error.response?.data?.error || error.message || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "KPI narxlari saqlanmadi"));
     } finally {
       setSavingKpiConfigs(false);
     }
@@ -301,9 +305,9 @@ export const FinancialTab = () => {
       setNewKpiPrices({});
       setNewKpiNote('');
       setNewKpiEffective(new Date().toISOString().slice(0, 16));
-      alert('Yangi KPI narxlari qo\'shildi');
+      toast.success('Yangi KPI narxlari qo\'shildi');
     } catch (error: any) {
-      alert(error.response?.data?.error || error.message || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Yangi KPI narxlari qo'shilmadi"));
     } finally {
       setSavingKpiConfigs(false);
     }
@@ -311,12 +315,12 @@ export const FinancialTab = () => {
 
   const handleAddStage = async () => {
     if (!newStageName.trim()) {
-      alert('Jarayon nomini kiriting');
+      toast.error('Jarayon nomini kiriting');
       return;
     }
     const price = parseFloat(newStagePrice);
     if (isNaN(price) || price < 0) {
-      alert('Noto\'g\'ri narx');
+      toast.error('Noto\'g\'ri narx');
       return;
     }
     try {
@@ -325,19 +329,19 @@ export const FinancialTab = () => {
       setShowAddStageForm(false);
       setNewStageName('');
       setNewStagePrice('0');
-      alert(`"${newStageName.trim()}" jarayoni qo'shildi`);
+      toast.success(`"${newStageName.trim()}" jarayoni qo'shildi`);
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Jarayon qo'shilmadi"));
     }
   };
 
   const handleDeleteStage = async (stageName: string) => {
-    if (!confirm(`"${stageName}" jarayonini o'chirishni istaysizmi?\n\nEslatma: Tarixiy hisob-kitoblar (KPI log) saqlanib qoladi.`)) return;
+    if (!(await confirmAction({ title: `"${stageName}" jarayoni o'chirilsinmi?`, message: 'Oldingi KPI hisob-kitoblari saqlanib qoladi.', confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/kpi/stages/${encodeURIComponent(stageName)}`);
       await loadKpiConfigs();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Jarayon o'chirilmadi"));
     }
   };
 
@@ -404,12 +408,12 @@ export const FinancialTab = () => {
             <div className="text-sm text-indigo-200 font-medium mb-3">Yangi qiymat kiriting:</div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-indigo-300 mb-1 block">BXM (USD)</label>
-                <input type="number" step="0.01" value={editAmountUsd} onChange={(e) => setEditAmountUsd(e.target.value)} className="w-full px-4 py-2.5 bg-white dark:bg-slate-800/10 border border-white/30 rounded-xl text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-white/50" />
+                <label htmlFor="financial-tab-1" className="text-xs text-indigo-300 mb-1 block">BXM (USD)</label>
+                <input id="financial-tab-1" type="number" step="0.01" value={editAmountUsd} onChange={(e) => setEditAmountUsd(e.target.value)} className="w-full px-4 py-2.5 bg-white dark:bg-slate-800/10 border border-white/30 rounded-xl text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-white/50" />
               </div>
               <div>
-                <label className="text-xs text-indigo-300 mb-1 block">BXM (UZS)</label>
-                <input type="number" step="1" value={editAmountUzs} onChange={(e) => setEditAmountUzs(e.target.value)} className="w-full px-4 py-2.5 bg-white dark:bg-slate-800/10 border border-white/30 rounded-xl text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-white/50" />
+                <label htmlFor="financial-tab-2" className="text-xs text-indigo-300 mb-1 block">BXM (UZS)</label>
+                <input id="financial-tab-2" type="number" step="1" value={editAmountUzs} onChange={(e) => setEditAmountUzs(e.target.value)} className="w-full px-4 py-2.5 bg-white dark:bg-slate-800/10 border border-white/30 rounded-xl text-white placeholder-indigo-300 focus:outline-none focus:ring-2 focus:ring-white/50" />
               </div>
             </div>
             <div className="flex gap-3 mt-3">
@@ -444,24 +448,24 @@ export const FinancialTab = () => {
               <div className="text-sm font-semibold text-emerald-700 mb-3">Yangi BXM qiymati</div>
               <div className="grid grid-cols-2 gap-2 mb-2">
                 <div>
-                  <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">USD</label>
-                  <input type="number" step="0.01" value={newBxmUsd} onChange={(e) => setNewBxmUsd(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+                  <label htmlFor="financial-tab-3" className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">USD</label>
+                  <input id="financial-tab-3" type="number" step="0.01" value={newBxmUsd} onChange={(e) => setNewBxmUsd(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">UZS</label>
-                  <input type="number" step="1" value={newBxmUzs} onChange={(e) => setNewBxmUzs(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+                  <label htmlFor="financial-tab-4" className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">UZS</label>
+                  <input id="financial-tab-4" type="number" step="1" value={newBxmUzs} onChange={(e) => setNewBxmUzs(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
                 </div>
               </div>
               <div className="mb-2">
-                <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Kuchga kirish sanasi</label>
-                <input type="datetime-local" value={newBxmEffective} onChange={(e) => setNewBxmEffective(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+                <label htmlFor="financial-tab-5" className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Kuchga kirish sanasi</label>
+                <input id="financial-tab-5" type="datetime-local" value={newBxmEffective} onChange={(e) => setNewBxmEffective(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
               </div>
               <div className="mb-3">
-                <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Izoh (ixtiyoriy)</label>
-                <input type="text" value={newBxmNote} onChange={(e) => setNewBxmNote(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none" />
+                <label htmlFor="financial-tab-6" className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Izoh (ixtiyoriy)</label>
+                <input id="financial-tab-6" type="text" value={newBxmNote} onChange={(e) => setNewBxmNote(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none" />
               </div>
               <div className="flex gap-2">
-                <button onClick={handleAddBXM} className="flex-1 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700">Qo'shish</button>
+                <button onClick={handleAddBXM} className="flex-1 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">Qo'shish</button>
                 <button onClick={() => setShowAddBXMForm(false)} className="px-4 py-2 bg-gray-200 text-gray-700 dark:text-slate-300 rounded-lg text-sm hover:bg-gray-300">Bekor</button>
               </div>
             </div>
@@ -528,7 +532,7 @@ export const FinancialTab = () => {
                 <div key={config.id} className="border border-gray-200 dark:border-slate-700 rounded-xl p-4">
                    <div className="flex justify-between items-center mb-3">
                      <h3 className="font-bold text-gray-800 dark:text-slate-200">{config.branch?.name || `Filial #${config.branchId}`}</h3>
-                     <button onClick={() => {
+                     <button aria-label="Tarifni tahrirlash" onClick={() => {
                        setCertifierFeeForm({
                          branchId: config.branchId,
                          st1Rate: config.st1Rate.toString(),
@@ -589,9 +593,9 @@ export const FinancialTab = () => {
             </div>
             <h2 className="text-base font-bold text-gray-800 dark:text-slate-200">Davlat to'lovlari</h2>
           </div>
-          <button
+          <button aria-label="Davlat to'lovi qo'shish"
             onClick={() => setShowStatePaymentForm(true)}
-            className="inline-flex items-center justify-center p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+            className="inline-flex items-center justify-center p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
           >
             <IconAdd />
           </button>
@@ -625,7 +629,7 @@ export const FinancialTab = () => {
                     <td className="py-3 px-4 text-right font-medium text-gray-800 dark:text-slate-200">{formatCurrency(Number(payment.internalCertPayment), 'UZS')}</td>
                     <td className="py-3 px-4 text-sm text-gray-500 dark:text-slate-400">{formatDate(payment.createdAt)}</td>
                     <td className="py-3 px-4 text-center">
-                      <button
+                      <button aria-label="Davlat to'lovini o'chirish"
                         onClick={() => handleDeleteStatePayment(payment.id)}
                         className="inline-flex items-center justify-center p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
                       >
@@ -687,16 +691,16 @@ export const FinancialTab = () => {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
-                <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Jarayon nomi</label>
-                <input type="text" value={newStageName} onChange={(e) => setNewStageName(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+                <label htmlFor="financial-tab-7" className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Jarayon nomi</label>
+                <input id="financial-tab-7" type="text" value={newStageName} onChange={(e) => setNewStageName(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Boshlang'ich narx (UZS)</label>
-                <input type="number" step="0.01" min="0" value={newStagePrice} onChange={(e) => setNewStagePrice(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 text-center font-semibold" />
+                <label htmlFor="financial-tab-8" className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Boshlang'ich narx (UZS)</label>
+                <input id="financial-tab-8" type="number" step="0.01" min="0" value={newStagePrice} onChange={(e) => setNewStagePrice(e.target.value)} className="w-full px-3 py-2 border border-emerald-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 text-center font-semibold" />
               </div>
             </div>
             <div className="flex gap-2 mt-3">
-              <button onClick={handleAddStage} className="flex-1 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 flex items-center justify-center gap-2">
+              <button onClick={handleAddStage} className="flex-1 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 flex items-center justify-center gap-2">
                 <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4" />Qo'shish
               </button>
               <button onClick={() => { setShowAddStageForm(false); setNewStageName(''); setNewStagePrice('0'); }} className="px-4 py-2 bg-gray-200 text-gray-700 dark:text-slate-300 rounded-lg text-sm hover:bg-gray-300">Bekor</button>
@@ -712,19 +716,20 @@ export const FinancialTab = () => {
             </div>
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div>
-                <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Kuchga kirish sanasi</label>
-                <input type="datetime-local" value={newKpiEffective} onChange={(e) => setNewKpiEffective(e.target.value)} className="w-full px-3 py-2 border border-violet-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-400" />
+                <label htmlFor="financial-tab-9" className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Kuchga kirish sanasi</label>
+                <input id="financial-tab-9" type="datetime-local" value={newKpiEffective} onChange={(e) => setNewKpiEffective(e.target.value)} className="w-full px-3 py-2 border border-violet-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-400" />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Izoh (ixtiyoriy)</label>
-                <input type="text" value={newKpiNote} onChange={(e) => setNewKpiNote(e.target.value)} className="w-full px-3 py-2 border border-violet-200 rounded-lg text-sm focus:outline-none" />
+                <label htmlFor="financial-tab-10" className="text-xs text-gray-500 dark:text-slate-400 mb-1 block">Izoh (ixtiyoriy)</label>
+                <input id="financial-tab-10" type="text" value={newKpiNote} onChange={(e) => setNewKpiNote(e.target.value)} className="w-full px-3 py-2 border border-violet-200 rounded-lg text-sm focus:outline-none" />
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
               {activeKpiStages.map((stage) => (
                 <div key={stage.stageName} className="bg-white dark:bg-slate-800 rounded-lg p-3 border border-violet-100">
-                  <label className="text-xs text-gray-500 dark:text-slate-400 mb-1 block truncate" title={stage.stageName}>{stage.stageName}</label>
+                  <label htmlFor={`kpi-price-${stage.stageName}`} className="text-xs text-gray-500 dark:text-slate-400 mb-1 block truncate" title={stage.stageName}>{stage.stageName}</label>
                   <input
+                    id={`kpi-price-${stage.stageName}`}
                     type="number"
                     step="0.01"
                     min="0"
@@ -736,7 +741,7 @@ export const FinancialTab = () => {
               ))}
             </div>
             <div className="flex gap-2">
-              <button onClick={handleAddKpiBatch} disabled={savingKpiConfigs} className="flex-1 py-2 bg-violet-600 text-white rounded-lg text-sm font-medium hover:bg-violet-700 disabled:opacity-50 flex items-center justify-center gap-2">
+              <button onClick={handleAddKpiBatch} disabled={savingKpiConfigs} className="flex-1 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
                 Qo'shish
               </button>
               <button onClick={() => setShowAddKpiForm(false)} className="px-4 py-2 bg-gray-200 text-gray-700 dark:text-slate-300 rounded-lg text-sm hover:bg-gray-300">Bekor</button>
@@ -800,103 +805,94 @@ export const FinancialTab = () => {
       </div>
 
       {showCertifierFeeForm && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowCertifierFeeForm(false); }}
-        >
+        <ModalOverlay onClose={() => setShowCertifierFeeForm(false)} label="Sertifikatchi tarifi" guardInput>
           <div className="bg-white dark:bg-slate-800 rounded-lg shadow-2xl p-6 max-w-md w-full mx-4">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold text-gray-800 dark:text-slate-200">Sertifikatchi tarifi</h3>
-              <button onClick={() => setShowCertifierFeeForm(false)} className="inline-flex items-center justify-center p-2 text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:text-slate-300">
+              <button aria-label="Bekor qilish" onClick={() => setShowCertifierFeeForm(false)} className="inline-flex items-center justify-center p-2 text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:text-slate-300">
                 <IconCancel />
               </button>
             </div>
             <form onSubmit={handleCertifierFeeSubmit}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">ST-1 (UZS)</label>
-                  <input type="number" min="0" value={certifierFeeForm.st1Rate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, st1Rate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none" />
+                  <label htmlFor="financial-tab-11" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">ST-1 (UZS)</label>
+                  <input id="financial-tab-11" type="number" min="0" value={certifierFeeForm.st1Rate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, st1Rate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">FITO (UZS)</label>
-                  <input type="number" min="0" value={certifierFeeForm.fitoRate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, fitoRate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none" />
+                  <label htmlFor="financial-tab-12" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">FITO (UZS)</label>
+                  <input id="financial-tab-12" type="number" min="0" value={certifierFeeForm.fitoRate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, fitoRate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Ichki AKT (UZS)</label>
-                  <input type="number" min="0" value={certifierFeeForm.aktRate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, aktRate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none" />
+                  <label htmlFor="financial-tab-13" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Ichki AKT (UZS)</label>
+                  <input id="financial-tab-13" type="number" min="0" value={certifierFeeForm.aktRate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, aktRate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Fumigatsiya (UZS)</label>
-                  <input type="number" min="0" value={certifierFeeForm.fumigationRate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, fumigationRate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none" />
+                  <label htmlFor="financial-tab-14" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Fumigatsiya (UZS)</label>
+                  <input id="financial-tab-14" type="number" min="0" value={certifierFeeForm.fumigationRate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, fumigationRate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Yollanma ishchi (UZS)</label>
-                  <input type="number" min="0" value={certifierFeeForm.hiredWorkerRate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, hiredWorkerRate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none" />
+                  <label htmlFor="financial-tab-15" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Yollanma ishchi (UZS)</label>
+                  <input id="financial-tab-15" type="number" min="0" value={certifierFeeForm.hiredWorkerRate} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, hiredWorkerRate: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Xizmat haqi soliq stavkasi (%)</label>
-                  <input type="number" min="0" max="100" step="0.1" value={certifierFeeForm.serviceFeeTaxRatePercent} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, serviceFeeTaxRatePercent: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 transition-colors outline-none" />
+                  <label htmlFor="financial-tab-16" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Xizmat haqi soliq stavkasi (%)</label>
+                  <input id="financial-tab-16" type="number" min="0" max="100" step="0.1" value={certifierFeeForm.serviceFeeTaxRatePercent} onChange={(e) => setCertifierFeeForm({ ...certifierFeeForm, serviceFeeTaxRatePercent: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 transition-colors outline-none" />
                 </div>
               </div>
               <div className="flex gap-3 mt-6">
-                <button type="submit" className="flex-1 inline-flex items-center justify-center p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"><IconSave /></button>
-                <button type="button" onClick={() => setShowCertifierFeeForm(false)} className="flex-1 inline-flex items-center justify-center p-2 bg-gray-300 text-gray-700 dark:text-slate-300 rounded-lg hover:bg-gray-400 transition-colors"><IconCancel /></button>
+                <button aria-label="Saqlash" type="submit" className="flex-1 inline-flex items-center justify-center p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"><IconSave /></button>
+                <button aria-label="Bekor qilish" type="button" onClick={() => setShowCertifierFeeForm(false)} className="flex-1 inline-flex items-center justify-center p-2 bg-gray-300 text-gray-700 dark:text-slate-300 rounded-lg hover:bg-gray-400 transition-colors"><IconCancel /></button>
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {showStatePaymentForm && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowStatePaymentForm(false); }}
-        >
+        <ModalOverlay onClose={() => setShowStatePaymentForm(false)} label="Yangi davlat to'lovi" guardInput>
           <div className="bg-white dark:bg-slate-800 rounded-lg shadow-2xl p-6 max-w-md w-full mx-4">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold text-gray-800 dark:text-slate-200">Yangi davlat to'lovi</h3>
-              <button onClick={() => setShowStatePaymentForm(false)} className="inline-flex items-center justify-center p-2 text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:text-slate-300"><IconCancel /></button>
+              <button aria-label="Bekor qilish" onClick={() => setShowStatePaymentForm(false)} className="inline-flex items-center justify-center p-2 text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:text-slate-300"><IconCancel /></button>
             </div>
             <form onSubmit={handleStatePaymentSubmit}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">ST-1 to'lovi <span className="text-red-500">*</span></label>
-                  <input type="number" step="1" value={statePaymentForm.st1Payment} onChange={(e) => setStatePaymentForm({ ...statePaymentForm, st1Payment: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 outline-none" />
+                  <label htmlFor="financial-tab-17" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">ST-1 to'lovi <span className="text-red-500">*</span></label>
+                  <input id="financial-tab-17" type="number" step="1" value={statePaymentForm.st1Payment} onChange={(e) => setStatePaymentForm({ ...statePaymentForm, st1Payment: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">FITO to'lovi <span className="text-red-500">*</span></label>
-                  <input type="number" step="1" value={statePaymentForm.fitoPayment} onChange={(e) => setStatePaymentForm({ ...statePaymentForm, fitoPayment: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 outline-none" />
+                  <label htmlFor="financial-tab-18" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">FITO to'lovi <span className="text-red-500">*</span></label>
+                  <input id="financial-tab-18" type="number" step="1" value={statePaymentForm.fitoPayment} onChange={(e) => setStatePaymentForm({ ...statePaymentForm, fitoPayment: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Fumigatsiya to'lovi <span className="text-red-500">*</span></label>
-                  <input type="number" step="1" value={statePaymentForm.fumigationPayment} onChange={(e) => setStatePaymentForm({ ...statePaymentForm, fumigationPayment: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 outline-none" />
+                  <label htmlFor="financial-tab-19" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Fumigatsiya to'lovi <span className="text-red-500">*</span></label>
+                  <input id="financial-tab-19" type="number" step="1" value={statePaymentForm.fumigationPayment} onChange={(e) => setStatePaymentForm({ ...statePaymentForm, fumigationPayment: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Ichki sertifikat <span className="text-red-500">*</span></label>
-                  <input type="number" step="1" value={statePaymentForm.internalCertPayment} onChange={(e) => setStatePaymentForm({ ...statePaymentForm, internalCertPayment: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-blue-500 outline-none" />
+                  <label htmlFor="financial-tab-20" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Ichki sertifikat <span className="text-red-500">*</span></label>
+                  <input id="financial-tab-20" type="number" step="1" value={statePaymentForm.internalCertPayment} onChange={(e) => setStatePaymentForm({ ...statePaymentForm, internalCertPayment: e.target.value })} required className="w-full px-3 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg focus:ring-0 focus:border-indigo-500 outline-none" />
                 </div>
               </div>
               <div className="flex gap-3 mt-6">
-                <button type="submit" className="flex-1 inline-flex items-center justify-center p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"><IconSave /></button>
-                <button type="button" onClick={() => setShowStatePaymentForm(false)} className="flex-1 inline-flex items-center justify-center p-2 bg-gray-300 text-gray-700 dark:text-slate-300 rounded-lg hover:bg-gray-400 transition-colors"><IconCancel /></button>
+                <button aria-label="Saqlash" type="submit" className="flex-1 inline-flex items-center justify-center p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"><IconSave /></button>
+                <button aria-label="Bekor qilish" type="button" onClick={() => setShowStatePaymentForm(false)} className="flex-1 inline-flex items-center justify-center p-2 bg-gray-300 text-gray-700 dark:text-slate-300 rounded-lg hover:bg-gray-400 transition-colors"><IconCancel /></button>
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {showKpiHistoryModal && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowKpiHistoryModal(false); }}
-        >
+        <ModalOverlay onClose={() => setShowKpiHistoryModal(false)} label="KPI narxlar tarixi">
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[80vh] overflow-hidden">
             <div className="bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-4 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Icon icon="solar:history-bold-duotone" className="w-5 h-5" />
                 <h3 className="text-lg font-bold">KPI narxlar tarixi</h3>
               </div>
-              <button onClick={() => setShowKpiHistoryModal(false)} className="p-1.5 hover:bg-white dark:bg-slate-800/20 rounded-lg transition-colors">
+              <button aria-label="Yopish" onClick={() => setShowKpiHistoryModal(false)} className="p-1.5 hover:bg-white dark:bg-slate-800/20 rounded-lg transition-colors">
                 <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5" />
               </button>
             </div>
@@ -934,7 +930,7 @@ export const FinancialTab = () => {
               )}
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

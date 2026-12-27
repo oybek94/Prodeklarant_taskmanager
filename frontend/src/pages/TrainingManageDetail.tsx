@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../lib/api';
 import RichTextEditor from '../components/RichTextEditor';
+import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { confirmAction } from '../lib/confirmAction';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 interface Material {
   id: number;
@@ -168,8 +172,7 @@ export default function TrainingManageDetail() {
       return fullUrl;
     } catch (error: any) {
       console.error('Error uploading file:', error);
-      const errorMessage = error.response?.data?.error || 'Fayl yuklashda xatolik yuz berdi';
-      alert(errorMessage);
+      toast.error(apiErrorMessage(error, 'Fayl yuklanmadi'));
       throw error;
     } finally {
       setUploadingFile(false);
@@ -219,44 +222,18 @@ export default function TrainingManageDetail() {
       fetchTraining();
     } catch (error: any) {
       console.error('Error submitting material:', error);
-      let errorMessage = 'Xatolik yuz berdi';
-
-      if (error.response?.data) {
-        const errorData = error.response.data;
-
-        // Agar details array bo'lsa
-        if (Array.isArray(errorData.details)) {
-          errorMessage = errorData.details
-            .map((e: any) => {
-              const path = Array.isArray(e.path) ? e.path.join('.') : e.path || '';
-              return path ? `${path}: ${e.message || e}` : (e.message || e);
-            })
-            .join('\n');
-        }
-        // Agar details string bo'lsa
-        else if (typeof errorData.details === 'string') {
-          errorMessage = errorData.details;
-        }
-        // Agar error bor bo'lsa
-        else if (errorData.error) {
-          errorMessage = typeof errorData.error === 'string'
-            ? errorData.error
-            : JSON.stringify(errorData.error);
-        }
-      }
-
-      alert(errorMessage);
+      toast.error(apiErrorMessage(error, 'Material saqlanmadi'));
     }
   };
 
   const handleDeleteMaterial = async (materialId: number) => {
-    if (!confirm('Materialni o\'chirishni tasdiqlaysizmi?')) return;
+    if (!(await confirmAction({ title: "Material o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
 
     try {
       await apiClient.delete(`/training/${id}/materials/${materialId}`);
       fetchTraining();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Material o'chirilmadi"));
     }
   };
 
@@ -297,7 +274,7 @@ export default function TrainingManageDetail() {
       setSelectedExam(null);
       fetchTraining();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Imtihon saqlanmadi"));
     }
   };
 
@@ -324,17 +301,17 @@ export default function TrainingManageDetail() {
       setSelectedStage(null);
       fetchTraining();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Bosqich saqlanmadi"));
     }
   };
 
   const handleDeleteStage = async (stageId: number) => {
-    if (!confirm('Bosqichni o\'chirishni tasdiqlaysizmi? Barcha qadamlar va materiallar ham o\'chiriladi.')) return;
+    if (!(await confirmAction({ title: "Bosqich o'chirilsinmi?", message: "Undagi barcha qadamlar va materiallar ham o'chadi.", confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/training/${id}/stages/${stageId}`);
       fetchTraining();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Bosqich o'chirilmadi"));
     }
   };
 
@@ -376,17 +353,17 @@ export default function TrainingManageDetail() {
       setSelectedStep(null);
       fetchTraining();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Qadam saqlanmadi"));
     }
   };
 
   const handleDeleteStep = async (stageId: number, stepId: number) => {
-    if (!confirm('Qadamni o\'chirishni tasdiqlaysizmi? Barcha materiallar ham o\'chiriladi.')) return;
+    if (!(await confirmAction({ title: "Qadam o'chirilsinmi?", message: "Undagi barcha materiallar ham o'chadi.", confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/training/${id}/stages/${stageId}/steps/${stepId}`);
       fetchTraining();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Xatolik yuz berdi');
+      toast.error(apiErrorMessage(error, "Qadam o'chirilmadi"));
     }
   };
 
@@ -417,7 +394,7 @@ export default function TrainingManageDetail() {
       try {
         // Validation: IMAGE, AUDIO, VIDEO uchun fileUrl required
         if ((materialForm.type === 'IMAGE' || materialForm.type === 'AUDIO' || materialForm.type === 'VIDEO') && !materialForm.fileUrl) {
-          alert('Fayl URL kiritilishi shart');
+          toast.error('Fayl URL kiritilishi shart');
           return;
         }
 
@@ -460,33 +437,7 @@ export default function TrainingManageDetail() {
         fetchTraining();
       } catch (error: any) {
         console.error('Error submitting material:', error);
-        let errorMessage = 'Xatolik yuz berdi';
-
-        if (error.response?.data) {
-          const errorData = error.response.data;
-
-          // Agar details array bo'lsa
-          if (Array.isArray(errorData.details)) {
-            errorMessage = errorData.details
-              .map((e: any) => {
-                const path = Array.isArray(e.path) ? e.path.join('.') : e.path || '';
-                return path ? `${path}: ${e.message || e}` : (e.message || e);
-              })
-              .join('\n');
-          }
-          // Agar details string bo'lsa
-          else if (typeof errorData.details === 'string') {
-            errorMessage = errorData.details;
-          }
-          // Agar error bor bo'lsa
-          else if (errorData.error) {
-            errorMessage = typeof errorData.error === 'string'
-              ? errorData.error
-              : JSON.stringify(errorData.error);
-          }
-        }
-
-        alert(errorMessage);
+        toast.error(apiErrorMessage(error, 'Material saqlanmadi'));
       }
     } else {
       // Old material submission (backward compatibility)
@@ -567,7 +518,7 @@ export default function TrainingManageDetail() {
             <h2 className="text-lg font-semibold">Bosqichlar</h2>
             <button
               onClick={handleAddStage}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
             >
               + Bosqich qo'shish
             </button>
@@ -596,7 +547,7 @@ export default function TrainingManageDetail() {
                         <div className="flex-1">
                           <div className="flex items-center gap-3">
                             <span className="text-xl">📖</span>
-                            <h3 className="text-lg font-semibold">{stage.title}</h3>
+                            <h3 className="text-lg font-semibold"><Link to={`/training/${id}/stage/${stage.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{stage.title}</Link></h3>
                           </div>
                           {stage.description && (
                             <p className="text-sm text-gray-500 mt-1 line-clamp-2">{stage.description}</p>
@@ -642,7 +593,7 @@ export default function TrainingManageDetail() {
             <h2 className="text-lg font-semibold">Materiallar</h2>
             <button
               onClick={handleAddMaterial}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
             >
               + Material qo'shish
             </button>
@@ -705,7 +656,7 @@ export default function TrainingManageDetail() {
             <h2 className="text-lg font-semibold">Imtihonlar</h2>
             <button
               onClick={handleAddExam}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
             >
               + Imtihon qo'shish
             </button>
@@ -779,14 +730,19 @@ export default function TrainingManageDetail() {
 
       {/* Stage Modal - Full Screen Editor */}
       {showStageModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 overflow-y-auto">
+        <ModalOverlay
+          onClose={() => { setShowStageModal(false); setSelectedStage(null); }}
+          label={selectedStage ? 'Bosqichni tahrirlash' : 'Yangi bosqich'}
+          guardInput
+          className="overflow-y-auto"
+        >
           <div className="bg-white rounded-lg w-full max-w-7xl mx-4 my-8 min-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="border-b p-6 flex items-center justify-between">
               <h2 className="text-2xl font-bold">
                 {selectedStage ? 'Bosqichni Tahrirlash' : 'Yangi Bosqich - Maqola Tahrirlash'}
               </h2>
-              <button
+              <button aria-label="Yopish"
                 onClick={() => {
                   setShowStageModal(false);
                   setSelectedStage(null);
@@ -802,10 +758,10 @@ export default function TrainingManageDetail() {
               <div className="flex-1 overflow-y-auto p-6 space-y-6">
                 {/* Sarlavha */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="training-manage-detail-1" className="block text-sm font-medium text-gray-700 mb-2">
                     Sarlavha * (masalan: "1. KOMPANIYA BILAN TANISHUV")
                   </label>
-                  <input
+                  <input id="training-manage-detail-1"
                     type="text"
                     required
                     value={stageForm.title}
@@ -819,22 +775,22 @@ export default function TrainingManageDetail() {
 
                 {/* Tavsif - Rich Text Editor */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Maqola Kontenti
-                  </label>
+                  <div id="training-manage-detail-g2" className="block text-sm font-medium text-gray-700 mb-2">
+                    Maqola matni
+                  </div>
 
-                  <RichTextEditor
+                  <div role="group" aria-labelledby="training-manage-detail-g2"><RichTextEditor
                     content={stageForm.description || ''}
                     onChange={(content) => setStageForm({ ...stageForm, description: content })}
-                  />
+                  /></div>
                 </div>
 
                 {/* Tartib raqami */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="training-manage-detail-3" className="block text-sm font-medium text-gray-700 mb-2">
                     Tartib raqami
                   </label>
-                  <input
+                  <input id="training-manage-detail-3"
                     type="number"
                     value={stageForm.orderIndex}
                     onChange={(e) =>
@@ -862,19 +818,23 @@ export default function TrainingManageDetail() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
                 >
                   Saqlash
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {/* Step Modal */}
       {showStepModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <ModalOverlay
+          onClose={() => { setShowStepModal(false); setSelectedStep(null); }}
+          label={selectedStep?.step ? 'Qadamni tahrirlash' : 'Yangi qadam'}
+          guardInput
+        >
           <div className="bg-white rounded-lg p-6 w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">
               {selectedStep?.step ? 'Qadamni Tahrirlash' : 'Yangi Qadam'}
@@ -882,10 +842,10 @@ export default function TrainingManageDetail() {
             <form onSubmit={handleSubmitStep}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-4" className="block text-sm font-medium text-gray-700 mb-1">
                     Sarlavha * (masalan: "1. KOMPANIYA HAQIDA QISQACHA")
                   </label>
-                  <input
+                  <input id="training-manage-detail-4"
                     type="text"
                     required
                     value={stepForm.title}
@@ -897,10 +857,10 @@ export default function TrainingManageDetail() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-5" className="block text-sm font-medium text-gray-700 mb-1">
                     Tavsif
                   </label>
-                  <textarea
+                  <textarea id="training-manage-detail-5"
                     value={stepForm.description}
                     onChange={(e) =>
                       setStepForm({ ...stepForm, description: e.target.value })
@@ -910,10 +870,10 @@ export default function TrainingManageDetail() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-6" className="block text-sm font-medium text-gray-700 mb-1">
                     Tartib raqami
                   </label>
-                  <input
+                  <input id="training-manage-detail-6"
                     type="number"
                     value={stepForm.orderIndex}
                     onChange={(e) =>
@@ -929,7 +889,7 @@ export default function TrainingManageDetail() {
               <div className="flex gap-2 mt-6">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
                 >
                   Saqlash
                 </button>
@@ -946,12 +906,16 @@ export default function TrainingManageDetail() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {/* Material Modal */}
       {showMaterialModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <ModalOverlay
+          onClose={() => { setShowMaterialModal(false); setSelectedMaterial(null); setMaterialContext(null); }}
+          label={selectedMaterial ? 'Materialni tahrirlash' : 'Yangi material'}
+          guardInput
+        >
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">
               {selectedMaterial ? 'Materialni Tahrirlash' : 'Yangi Material'}
@@ -966,10 +930,10 @@ export default function TrainingManageDetail() {
             }}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-7" className="block text-sm font-medium text-gray-700 mb-1">
                     Sarlavha *
                   </label>
-                  <input
+                  <input id="training-manage-detail-7"
                     type="text"
                     required
                     value={materialForm.title}
@@ -980,10 +944,10 @@ export default function TrainingManageDetail() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-8" className="block text-sm font-medium text-gray-700 mb-1">
                     Turi *
                   </label>
-                  <select
+                  <select id="training-manage-detail-8"
                     value={materialForm.type}
                     onChange={(e) =>
                       setMaterialForm({
@@ -1001,10 +965,10 @@ export default function TrainingManageDetail() {
                 </div>
                 {materialForm.type === 'TEXT' && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <div id="training-manage-detail-g9" className="block text-sm font-medium text-gray-700 mb-1">
                       Kontent
-                    </label>
-                    <RichTextEditor
+                    </div>
+                    <div role="group" aria-labelledby="training-manage-detail-g9"><RichTextEditor
                       content={materialForm.content || ''}
                       onChange={(content) =>
                         setMaterialForm({
@@ -1012,22 +976,22 @@ export default function TrainingManageDetail() {
                           content: content,
                         })
                       }
-                    />
+                    /></div>
                   </div>
                 )}
                 {(materialForm.type === 'AUDIO' || materialForm.type === 'VIDEO' || materialForm.type === 'IMAGE') && (
                   <>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="training-manage-detail-11" className="block text-sm font-medium text-gray-700 mb-1">
                         Fayl yuklash yoki URL kiritish *
                       </label>
 
                       {/* File Upload */}
                       <div className="mb-3">
-                        <label className="block text-sm text-gray-600 mb-2">
+                        <label htmlFor="training-manage-detail-11" className="block text-sm text-gray-600 mb-2">
                           Serverga yuklash:
                         </label>
-                        <input
+                        <input id="training-manage-detail-11"
                           type="file"
                           accept={
                             materialForm.type === 'IMAGE'
@@ -1057,10 +1021,10 @@ export default function TrainingManageDetail() {
 
                       {/* URL Input */}
                       <div>
-                        <label className="block text-sm text-gray-600 mb-2">
+                        <label htmlFor="training-manage-detail-12" className="block text-sm text-gray-600 mb-2">
                           Yoki URL kiritish:
                         </label>
-                        <input
+                        <input id="training-manage-detail-12"
                           type="url"
                           value={materialForm.fileUrl}
                           onChange={(e) =>
@@ -1087,10 +1051,10 @@ export default function TrainingManageDetail() {
                     </div>
                     {(materialForm.type === 'AUDIO' || materialForm.type === 'VIDEO') && (
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="training-manage-detail-13" className="block text-sm font-medium text-gray-700 mb-1">
                           Davomiyligi (daqiqa)
                         </label>
-                        <input
+                        <input id="training-manage-detail-13"
                           type="number"
                           value={materialForm.durationMin || ''}
                           onChange={(e) =>
@@ -1108,10 +1072,10 @@ export default function TrainingManageDetail() {
                   </>
                 )}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-14" className="block text-sm font-medium text-gray-700 mb-1">
                     Tartib raqami
                   </label>
-                  <input
+                  <input id="training-manage-detail-14"
                     type="number"
                     value={materialForm.orderIndex}
                     onChange={(e) =>
@@ -1127,7 +1091,7 @@ export default function TrainingManageDetail() {
               <div className="flex gap-2 mt-6">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
                 >
                   Saqlash
                 </button>
@@ -1145,12 +1109,16 @@ export default function TrainingManageDetail() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {/* Exam Modal */}
       {showExamModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <ModalOverlay
+          onClose={() => { setShowExamModal(false); setSelectedExam(null); }}
+          label={selectedExam ? 'Imtihonni tahrirlash' : 'Yangi imtihon'}
+          guardInput
+        >
           <div className="bg-white rounded-lg p-6 w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">
               {selectedExam ? 'Imtihonni Tahrirlash' : 'Yangi Imtihon'}
@@ -1158,10 +1126,10 @@ export default function TrainingManageDetail() {
             <form onSubmit={handleSubmitExam}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-15" className="block text-sm font-medium text-gray-700 mb-1">
                     Sarlavha *
                   </label>
-                  <input
+                  <input id="training-manage-detail-15"
                     type="text"
                     required
                     value={examForm.title}
@@ -1172,10 +1140,10 @@ export default function TrainingManageDetail() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-16" className="block text-sm font-medium text-gray-700 mb-1">
                     Tavsif
                   </label>
-                  <textarea
+                  <textarea id="training-manage-detail-16"
                     value={examForm.description}
                     onChange={(e) =>
                       setExamForm({ ...examForm, description: e.target.value })
@@ -1185,10 +1153,10 @@ export default function TrainingManageDetail() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-17" className="block text-sm font-medium text-gray-700 mb-1">
                     O'tish balli (foiz) *
                   </label>
-                  <input
+                  <input id="training-manage-detail-17"
                     type="number"
                     required
                     min="0"
@@ -1204,10 +1172,10 @@ export default function TrainingManageDetail() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="training-manage-detail-18" className="block text-sm font-medium text-gray-700 mb-1">
                     Vaqt cheklovi (daqiqa)
                   </label>
-                  <input
+                  <input id="training-manage-detail-18"
                     type="number"
                     value={examForm.timeLimitMin || ''}
                     onChange={(e) =>
@@ -1225,7 +1193,7 @@ export default function TrainingManageDetail() {
               <div className="flex gap-2 mt-6">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
                 >
                   Saqlash
                 </button>
@@ -1242,7 +1210,7 @@ export default function TrainingManageDetail() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

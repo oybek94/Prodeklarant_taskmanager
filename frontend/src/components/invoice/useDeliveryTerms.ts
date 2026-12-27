@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import apiClient from '../../lib/api';
 import type { ColumnLabels } from './types';
 import { DEFAULT_COLUMN_LABELS } from './types';
+import toast from 'react-hot-toast';
 
 // --- localStorage key generatorlar ---
 
@@ -122,7 +123,7 @@ export const useDeliveryTerms = ({ selectedContractId, contractIdFromQuery }: Us
       localStorage.setItem(getDeliveryTermsKey(key), JSON.stringify(next));
       const ok = await persistDeliveryTermsToContract(next);
       if (!ok) {
-        alert("Условия поставки shartnomaga saqlanmadi. Qaytadan urinib ko'ring yoki administrator bilan bog'laning.");
+        toast.error("Условия поставки shartnomaga saqlanmadi. Qaytadan urinib ko'ring yoki administrator bilan bog'laning.");
       }
     },
     [contractDeliveryTerms, getContractKey, persistDeliveryTermsToContract]

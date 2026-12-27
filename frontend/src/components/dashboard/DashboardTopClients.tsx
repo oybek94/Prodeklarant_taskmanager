@@ -17,17 +17,15 @@ export const DashboardTopClients: React.FC<DashboardTopClientsProps> = ({ premiu
   // Kontekstdan — mavzu almashtirilganda diagramma ranglari ham yangilanadi
   const isDark = useTheme().theme === 'dark';
   return (
-    <div className="relative bg-white/60 dark:bg-gray-900/60 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border-[1.5px] border-white/80 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[540px] overflow-hidden group">
-      {/* Premium Glow Effect */}
-      <div className="absolute -left-20 -bottom-20 w-[30rem] h-[30rem] bg-gradient-to-tr from-yellow-400/10 via-amber-400/5 to-transparent rounded-full blur-3xl opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
+    <div className="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 lg:p-8 flex flex-col h-[540px] overflow-hidden group">
 
       <div className="flex items-center gap-4 mb-4 relative z-10 shrink-0">
-        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shadow-inner border border-white dark:border-gray-700/50 bg-gradient-to-br from-yellow-50 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 shrink-0">
+        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center bg-yellow-50 dark:bg-yellow-900/30 shrink-0">
           <Icon icon="solar:crown-bold-duotone" className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-600 dark:text-yellow-400" />
         </div>
         <div>
-          <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">Top Mijozlar</h2>
-          <p className="text-[10px] uppercase tracking-widest text-gray-500 dark:text-gray-400 font-bold mt-1">Vazifalar soni bo'yicha</p>
+          <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">Eng faol mijozlar</h2>
+          <p className="text-[11px] uppercase tracking-widest text-gray-500 dark:text-gray-400 font-bold mt-1">Vazifalar soni bo'yicha</p>
         </div>
       </div>
 
@@ -111,7 +109,7 @@ export const DashboardTopClients: React.FC<DashboardTopClientsProps> = ({ premiu
                     <div className="flex items-center gap-2">
                       <span className="font-black text-gray-900 dark:text-white">{client.count} ta</span>
                       <div className="w-10 text-right">
-                        <span className="text-[9px] font-bold text-gray-500 dark:text-gray-300 bg-gray-200/50 dark:bg-gray-700/50 px-1.5 py-0.5 rounded text-center inline-block min-w-full">
+                        <span className="text-[11px] font-bold text-gray-500 dark:text-gray-300 bg-gray-200/50 dark:bg-gray-700/50 px-1.5 py-0.5 rounded text-center inline-block min-w-full">
                           {percent}%
                         </span>
                       </div>

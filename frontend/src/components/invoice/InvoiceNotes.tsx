@@ -20,7 +20,7 @@ export const InvoiceNotes: React.FC<InvoiceNotesProps> = React.memo(({
   return (
     <div className="mb-8">
       <div className="flex items-center gap-1.5 mb-2">
-        <label className="block text-sm font-semibold text-gray-700">Особые примечания</label>
+        <label htmlFor="invoice-notes" className="block text-sm font-semibold text-gray-700">Особые примечания</label>
         {!isPdfMode && <InvoiceFieldHint field="notes" />}
       </div>
       {isPdfMode || viewTab === 'packing' ? (
@@ -32,6 +32,7 @@ export const InvoiceNotes: React.FC<InvoiceNotesProps> = React.memo(({
         </div>
       ) : (
         <textarea
+          id="invoice-notes"
           value={notes ? notes.replace(/^\s+/, '') : ''}
           onChange={(e) => setNotes(e.target.value)}
           className="w-full px-4 py-2 border border-gray-300 rounded-lg text-base"

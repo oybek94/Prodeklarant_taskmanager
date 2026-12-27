@@ -51,7 +51,7 @@ export function ClientPicker({ clients, value, onChange, invalid }: ClientPicker
         placeholder="Mijoz nomini yozing"
         role="combobox"
         aria-expanded={open}
-        className={`w-full rounded-lg border bg-white py-2 pl-9 pr-8 text-sm text-gray-900 focus:outline-none focus:ring-2 ${invalid ? 'border-rose-400 focus:ring-rose-500/20' : 'border-gray-200 focus:border-blue-500 focus:ring-blue-500/20'}`}
+        className={`w-full rounded-lg border bg-white py-2 pl-9 pr-8 text-sm text-gray-900 focus:outline-none focus:ring-2 ${invalid ? 'border-rose-400 focus:ring-rose-500/20' : 'border-gray-200 focus:border-indigo-500 focus:ring-indigo-500/20'}`}
       />
       {selected && !open && (
         <button type="button" onClick={() => { onChange(''); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 hover:text-gray-700" aria-label="Tozalash">

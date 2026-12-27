@@ -4,6 +4,9 @@ import { SecureImage } from '../components/common/SecureImage';
 import toast from 'react-hot-toast';
 import apiClient from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { confirmAction } from '../lib/confirmAction';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 interface FAQItem {
   id: number;
@@ -67,12 +70,12 @@ const FAQ = () => {
       setModalOpen(false);
       fetchFaqs();
     } catch (error: any) {
-      toast.error(error.response?.data?.error || "Saqlashda xatolik");
+      toast.error(apiErrorMessage(error, 'Savol-javob saqlanmadi'));
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Rostdan ham ushbu FAQ ni o'chirmoqchimisiz?")) return;
+    if (!(await confirmAction({ title: "Savol-javob o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/faq/${id}`);
       toast.success("FAQ o'chirildi");
@@ -199,16 +202,24 @@ const FAQ = () => {
               >
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex-1 select-none">
                   {faq.topic && <span className="text-xs bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 px-2 py-1 rounded-md mr-2 align-middle">{faq.topic}</span>}
-                  <span className="align-middle">{faq.question}</span>
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={`faq-${faq.id}`}
+                    onClick={(e) => { e.stopPropagation(); toggleExpand(faq.id); }}
+                    className="text-left align-middle"
+                  >
+                    {faq.question}
+                  </button>
                 </h3>
                 
                 <div className="flex items-center gap-2 flex-shrink-0">
                   {isAdmin && (
                     <div className="flex items-center gap-1 mr-2" onClick={e => e.stopPropagation()}>
-                      <button onClick={() => openModal(faq)} className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition dark:hover:bg-gray-700">
+                      <button onClick={() => openModal(faq)} aria-label="Savolni tahrirlash" title="Tahrirlash" className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition dark:hover:bg-gray-700">
                         <Icon icon="solar:pen-bold-duotone" className="w-4 h-4" />
                       </button>
-                      <button onClick={() => handleDelete(faq.id)} className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition dark:hover:bg-gray-700">
+                      <button onClick={() => handleDelete(faq.id)} aria-label="Savolni o'chirish" title="O'chirish" className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition dark:hover:bg-gray-700">
                         <Icon icon="solar:trash-bin-trash-bold-duotone" className="w-4 h-4" />
                       </button>
                     </div>
@@ -220,7 +231,7 @@ const FAQ = () => {
                 </div>
               </div>
               
-              <div className={`transition-all duration-300 ease-in-out ${isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden'}`}>
+              <div id={`faq-${faq.id}`} inert={!isExpanded} className={`transition-all duration-300 ease-in-out ${isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden'}`}>
                 <div className="p-5 pt-0 border-t border-gray-100 dark:border-gray-700">
                   <div className="mt-3 text-gray-700 dark:text-gray-300 whitespace-pre-wrap text-sm leading-relaxed">
                     {faq.answer.split('\n').map((line, i) => (
@@ -241,12 +252,12 @@ const FAQ = () => {
                       {faq.imageUrl.match(/\.(mp4|webm|ogg)$/i) || faq.imageUrl.includes('/videos/') ? (
                         <video src={faq.imageUrl} controls className="w-full max-h-[400px] bg-black" />
                       ) : (
-                        <div className="cursor-pointer hover:opacity-90 transition group relative" onClick={() => setLightboxImage(faq.imageUrl!)}>
+                        <button type="button" aria-label="Rasmni kattalashtirish" className="block w-full cursor-pointer hover:opacity-90 transition group relative" onClick={() => setLightboxImage(faq.imageUrl!)}>
                           <SecureImage src={faq.imageUrl} alt={faq.imageDescription || 'FAQ rasm'} className="w-full max-h-64 object-cover" />
                           <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                             <Icon icon="solar:magnifer-zoom-in-bold-duotone" className="w-8 h-8 text-white drop-shadow" />
                           </div>
-                        </div>
+                        </button>
                       )}
                       {faq.imageDescription && (
                         <div className="bg-gray-50 dark:bg-gray-900 p-2 text-xs text-gray-500 text-center border-t border-gray-200 dark:border-gray-700">
@@ -265,18 +276,23 @@ const FAQ = () => {
 
       {/* Modal form */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <ModalOverlay
+          onClose={() => setModalOpen(false)}
+          label={editingId ? 'Savol-javobni tahrirlash' : "Yangi savol-javob"}
+          guardInput
+          className="p-4"
+        >
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-5 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center sticky top-0 bg-white dark:bg-gray-800 z-10">
               <h2 className="text-lg font-bold">{editingId ? 'FAQ Tahrirlash' : "Yangi FAQ Qo'shish"}</h2>
-              <button onClick={() => setModalOpen(false)} className="p-2 hover:bg-gray-100 rounded-lg dark:hover:bg-gray-700 transition">
+              <button aria-label="Yopish" onClick={() => setModalOpen(false)} className="p-2 hover:bg-gray-100 rounded-lg dark:hover:bg-gray-700 transition">
                 <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleSave} className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Mavzu (ixtiyoriy)</label>
-                <input
+                <label htmlFor="faq-1" className="block text-sm font-medium mb-1">Mavzu (ixtiyoriy)</label>
+                <input id="faq-1"
                   type="text"
                   value={formData.topic}
                   onChange={(e) => setFormData({...formData, topic: e.target.value})}
@@ -285,8 +301,8 @@ const FAQ = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Savol <span className="text-red-500">*</span></label>
-                <input
+                <label htmlFor="faq-2" className="block text-sm font-medium mb-1">Savol <span className="text-red-500">*</span></label>
+                <input id="faq-2"
                   type="text"
                   required
                   value={formData.question}
@@ -295,8 +311,8 @@ const FAQ = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Javob <span className="text-red-500">*</span></label>
-                <textarea
+                <label htmlFor="faq-3" className="block text-sm font-medium mb-1">Javob <span className="text-red-500">*</span></label>
+                <textarea id="faq-3"
                   required
                   rows={6}
                   value={formData.answer}
@@ -306,12 +322,12 @@ const FAQ = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Media fayli (Rasm yoki Video)</label>
+                <label htmlFor="faq-4" className="block text-sm font-medium mb-1">Media fayli (Rasm yoki Video)</label>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <label className={`cursor-pointer px-4 py-2 border border-gray-300 rounded-lg flex items-center justify-center gap-2 transition ${uploadingMedia ? 'bg-gray-100 dark:bg-gray-800 text-gray-400' : 'hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600 dark:bg-gray-900'}`}>
                     {uploadingMedia ? <Icon icon="solar:refresh-bold-duotone" className="w-5 h-5 animate-spin" /> : <Icon icon="solar:cloud-upload-bold-duotone" className="w-5 h-5" />}
                     <span className="whitespace-nowrap">{uploadingMedia ? 'Yuklanmoqda...' : 'Fayl tanlash'}</span>
-                    <input type="file" accept="image/*,video/mp4,video/webm,video/ogg" className="hidden" onChange={handleFileUpload} disabled={uploadingMedia} />
+                    <input id="faq-4" type="file" accept="image/*,video/mp4,video/webm,video/ogg" className="hidden" onChange={handleFileUpload} disabled={uploadingMedia} />
                   </label>
                   <input
                     type="text"
@@ -323,8 +339,8 @@ const FAQ = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Rasm tavsifi (ixtiyoriy)</label>
-                <input
+                <label htmlFor="faq-5" className="block text-sm font-medium mb-1">Rasm tavsifi (ixtiyoriy)</label>
+                <input id="faq-5"
                   type="text"
                   value={formData.imageDescription}
                   onChange={(e) => setFormData({...formData, imageDescription: e.target.value})}
@@ -338,14 +354,15 @@ const FAQ = () => {
               </div>
             </form>
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {/* Lightbox */}
       {lightboxImage && (
-        <div 
-          className="overlay-dialog fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 cursor-zoom-out backdrop-blur-sm"
-          onClick={() => setLightboxImage(null)}
+        <ModalOverlay
+          onClose={() => setLightboxImage(null)}
+          label="Kattalashtirilgan rasm"
+          className="overlay-dialog z-[60] bg-black/90 p-4 cursor-zoom-out"
         >
           <SecureImage 
             src={lightboxImage} 
@@ -360,7 +377,7 @@ const FAQ = () => {
           >
             <Icon icon="solar:close-circle-bold-duotone" className="w-8 h-8" />
           </button>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

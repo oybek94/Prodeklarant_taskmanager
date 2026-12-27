@@ -40,7 +40,7 @@ const StageProgress: React.FC<{ stages: UnfinishedStage[] }> = ({ stages }) => {
             title={`${stage.name} — ${done ? 'tayyor' : 'kutilmoqda'}`}
             className={`h-1.5 flex-1 rounded-full transition-colors ${
               done
-                ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
+                ? 'bg-emerald-400'
                 : isNext
                   ? 'bg-amber-400/80 animate-pulse'
                   : 'bg-gray-200 dark:bg-gray-700'
@@ -76,7 +76,7 @@ const TaskRow: React.FC<{ task: UnfinishedTask; now: number; onOpen: (id: number
               strokeDasharray={`${(percent / 100) * 97.4} 97.4`}
             />
           </svg>
-          <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-gray-700 dark:text-gray-200">
+          <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-gray-700 dark:text-gray-200">
             {done}/{totalStages}
           </span>
         </div>
@@ -86,7 +86,7 @@ const TaskRow: React.FC<{ task: UnfinishedTask; now: number; onOpen: (id: number
             <p className="font-bold text-sm text-gray-900 dark:text-white truncate group-hover/row:text-indigo-600 dark:group-hover/row:text-indigo-300 transition-colors">
               {task.title}
             </p>
-            <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${ageTone(days)}`}>
+            <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${ageTone(days)}`}>
               <Icon icon="solar:clock-circle-bold-duotone" className="w-3 h-3" />
               {formatAge(task.createdAt, now)}
             </span>
@@ -145,13 +145,12 @@ export const DashboardUnfinishedTasks: React.FC<DashboardUnfinishedTasksProps> =
   const tasks = data?.tasks ?? [];
 
   return (
-    <div className="relative bg-white/60 dark:bg-gray-900/60 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border-[1.5px] border-white/80 dark:border-white/10 p-5 sm:p-6 lg:p-8 overflow-hidden group">
-      <div className="absolute -right-24 -top-24 w-[30rem] h-[30rem] bg-gradient-to-bl from-indigo-400/10 via-violet-400/5 to-transparent rounded-full blur-3xl opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
+    <div className="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-white/10 p-5 sm:p-6 lg:p-8 overflow-hidden group">
 
       {/* Sarlavha */}
       <div className="relative z-10 mb-5">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shadow-inner border border-white dark:border-gray-700/50 bg-gradient-to-br from-indigo-50 to-violet-100 dark:from-indigo-900/30 dark:to-violet-900/30 shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center bg-indigo-50 dark:bg-indigo-900/30 shrink-0">
             <Icon icon="solar:checklist-minimalistic-bold-duotone" className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
           </div>
           <div>
@@ -161,7 +160,7 @@ export const DashboardUnfinishedTasks: React.FC<DashboardUnfinishedTasksProps> =
                 <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-xs font-black">{data.total}</span>
               )}
             </h2>
-            <p className="text-[10px] uppercase tracking-widest text-gray-500 dark:text-gray-400 font-bold mt-1">
+            <p className="text-[11px] uppercase tracking-widest text-gray-500 dark:text-gray-400 font-bold mt-1">
               Bosqichni belgilash uchun ish ustiga bosing
             </p>
           </div>

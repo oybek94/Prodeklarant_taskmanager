@@ -1,11 +1,14 @@
 import { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import apiClient from '../lib/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsMobile } from '../utils/useIsMobile';
 import LeadMobileList, { type LeadRow } from '../components/leads/LeadMobileList';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { confirmAction } from '../lib/confirmAction';
+import { ModalOverlay } from '../components/common/ModalOverlay';
 
 const formatPhoneForCall = (phone: string | null) => {
     if (!phone) return '';
@@ -97,7 +100,7 @@ const toRow = (lead: Lead): LeadRow => ({
 function StageBadge({ stage }: { stage: LeadStage }) {
     const s = STAGES.find((x) => x.key === stage) ?? STAGES[0];
     return (
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-semibold uppercase tracking-wider ${s.color}`}>
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase tracking-wider ${s.color}`}>
             {s.label}
         </span>
     );
@@ -126,28 +129,33 @@ function AddLeadModal({
             onCreated(data);
             onClose();
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Xatolik');
+            toast.error(apiErrorMessage(err, "Lid qo'shilmadi"));
         } finally {
             setSaving(false);
         }
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto">
+        <ModalOverlay
+          onClose={onClose}
+          label="Yangi lid qo'shish"
+          guardInput dismissible={!saving}
+          className="overflow-y-auto p-4"
+        >
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-lg p-6 my-8">
                 <div className="flex items-center justify-between mb-5">
                     <h2 className="text-lg font-bold text-gray-900 dark:text-white">Yangi lid qo'shish</h2>
-                    <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                    <button aria-label="Yopish" onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                         <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5 text-gray-500" />
                     </button>
                 </div>
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <label htmlFor="leads-1" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                             Firma nomi <span className="text-red-500">*</span>
                         </label>
-                        <input
-                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        <input id="leads-1"
+                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             placeholder="OOO Iqbol Trade"
                             value={form.companyName}
                             onChange={(e) => setForm({ ...form, companyName: e.target.value })}
@@ -156,18 +164,18 @@ function AddLeadModal({
 
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Viloyat</label>
-                            <input
-                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            <label htmlFor="leads-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Viloyat</label>
+                            <input id="leads-2"
+                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 placeholder="Namangan"
                                 value={form.region}
                                 onChange={(e) => setForm({ ...form, region: e.target.value })}
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tuman</label>
-                            <input
-                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            <label htmlFor="leads-3" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tuman</label>
+                            <input id="leads-3"
+                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 placeholder="Uychi tumani"
                                 value={form.district}
                                 onChange={(e) => setForm({ ...form, district: e.target.value })}
@@ -177,9 +185,9 @@ function AddLeadModal({
 
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tahminiy hajmi</label>
-                            <input
-                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            <label htmlFor="leads-4" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tahminiy hajmi</label>
+                            <input id="leads-4"
+                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 placeholder="100 tonna"
                                 value={form.estimatedExportVolume}
                                 onChange={(e) => setForm({ ...form, estimatedExportVolume: e.target.value })}
@@ -191,9 +199,9 @@ function AddLeadModal({
 
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Export qilgan davlatlari</label>
-                        <input
-                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        <label htmlFor="leads-5" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Export qilgan davlatlari</label>
+                        <input id="leads-5"
+                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             placeholder="Rossiya, Xitoy, Turkiya..."
                             value={form.exportedCountries}
                             onChange={(e) => setForm({ ...form, exportedCountries: e.target.value })}
@@ -201,9 +209,9 @@ function AddLeadModal({
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Xamkorlari</label>
-                        <input
-                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        <label htmlFor="leads-6" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Xamkorlari</label>
+                        <input id="leads-6"
+                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             placeholder="Logistika kompaniyalari, agentlar..."
                             value={form.partners}
                             onChange={(e) => setForm({ ...form, partners: e.target.value })}
@@ -221,7 +229,7 @@ function AddLeadModal({
                         <button
                             type="submit"
                             disabled={saving}
-                            className="flex-1 px-4 py-2.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                            className="flex-1 px-4 py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
                         >
                             {saving ? <Icon icon="solar:refresh-bold-duotone" className="w-4 h-4 animate-spin" /> : <Icon icon="solar:add-circle-bold-duotone" className="w-4 h-4" />}
                             Qo'shish
@@ -229,7 +237,7 @@ function AddLeadModal({
                     </div>
                 </form>
             </div>
-        </div>
+        </ModalOverlay>
     );
 }
 
@@ -367,7 +375,7 @@ export default function Leads() {
     };
 
     const handleBulkDelete = async () => {
-        if (!confirm(`Haqiqatan ham ${selectedLeads.length} ta lidni o'chirmoqchimisiz?`)) return;
+        if (!(await confirmAction({ title: `${selectedLeads.length} ta lid o'chirilsinmi?`, message: "Ularni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
         try {
             await apiClient.post('/leads/bulk-delete', { ids: selectedLeads });
             toast.success("Tanlangan lidlar o'chirildi");
@@ -375,7 +383,7 @@ export default function Leads() {
             setSelecting(false);
             fetchLeads();
         } catch (err: any) {
-            toast.error(err.response?.data?.error || "Xatolik yuz berdi");
+            toast.error(apiErrorMessage(err, "Lidlar o'chirilmadi"));
         }
     };
 
@@ -387,6 +395,8 @@ export default function Leads() {
             setSortOrder('asc');
         }
     };
+
+    const ariaSort = (field: string) => (sortField !== field ? undefined : sortOrder === 'asc' ? 'ascending' as const : 'descending' as const);
 
     const renderSortIcon = (field: string) => {
         if (sortField !== field) return <Icon icon="solar:sort-vertical-bold-duotone" className="inline w-3 h-3 ml-1 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />;
@@ -448,7 +458,7 @@ export default function Leads() {
             toast.success("Lidlar import qilindi");
             fetchLeads();
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Import xatosi');
+            toast.error(apiErrorMessage(err, 'Import xatosi'));
         } finally {
             setImporting(false);
             if (importRef.current) importRef.current.value = '';
@@ -611,31 +621,45 @@ export default function Leads() {
                                     <th className="px-4 py-4 w-10 text-center">
                                         <input
                                             type="checkbox"
-                                            className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 bg-gray-50 dark:bg-gray-800 cursor-pointer"
+                                            className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-indigo-500 bg-gray-50 dark:bg-gray-800 cursor-pointer"
                                             checked={leads.length > 0 && selectedLeads.length === leads.length}
                                             onChange={handleSelectAll}
                                         />
                                     </th>
-                                    <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group select-none" onClick={() => handleSort('companyName')}>
-                                        Firma {renderSortIcon('companyName')}
+                                    <th className="text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider" aria-sort={ariaSort('companyName')}>
+                                        <button type="button" onClick={() => handleSort('companyName')} className="group w-full px-4 py-4 text-left font-bold uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                            Firma {renderSortIcon('companyName')}
+                                        </button>
                                     </th>
-                                    <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group select-none" onClick={() => handleSort('region')}>
-                                        Manzil {renderSortIcon('region')}
+                                    <th className="text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider" aria-sort={ariaSort('region')}>
+                                        <button type="button" onClick={() => handleSort('region')} className="group w-full px-4 py-4 text-left font-bold uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                            Manzil {renderSortIcon('region')}
+                                        </button>
                                     </th>
-                                    <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group select-none" onClick={() => handleSort('estimatedExportVolume')}>
-                                        Eksport hajmi {renderSortIcon('estimatedExportVolume')}
+                                    <th className="text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider" aria-sort={ariaSort('estimatedExportVolume')}>
+                                        <button type="button" onClick={() => handleSort('estimatedExportVolume')} className="group w-full px-4 py-4 text-left font-bold uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                            Eksport hajmi {renderSortIcon('estimatedExportVolume')}
+                                        </button>
                                     </th>
-                                    <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group select-none" onClick={() => handleSort('exportedCountries')}>
-                                        Export davlatlari {renderSortIcon('exportedCountries')}
+                                    <th className="text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider" aria-sort={ariaSort('exportedCountries')}>
+                                        <button type="button" onClick={() => handleSort('exportedCountries')} className="group w-full px-4 py-4 text-left font-bold uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                            Eksport davlatlari {renderSortIcon('exportedCountries')}
+                                        </button>
                                     </th>
-                                    <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group select-none" onClick={() => handleSort('partners')}>
-                                        Hamkorlar {renderSortIcon('partners')}
+                                    <th className="text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider" aria-sort={ariaSort('partners')}>
+                                        <button type="button" onClick={() => handleSort('partners')} className="group w-full px-4 py-4 text-left font-bold uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                            Hamkorlar {renderSortIcon('partners')}
+                                        </button>
                                     </th>
-                                    <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group select-none" onClick={() => handleSort('stage')}>
-                                        Holat {renderSortIcon('stage')}
+                                    <th className="text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider" aria-sort={ariaSort('stage')}>
+                                        <button type="button" onClick={() => handleSort('stage')} className="group w-full px-4 py-4 text-left font-bold uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                            Holat {renderSortIcon('stage')}
+                                        </button>
                                     </th>
-                                    <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group select-none" onClick={() => handleSort('nextCallAt')}>
-                                        Keyingi qo'ng'iroq {renderSortIcon('nextCallAt')}
+                                    <th className="text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider" aria-sort={ariaSort('nextCallAt')}>
+                                        <button type="button" onClick={() => handleSort('nextCallAt')} className="group w-full px-4 py-4 text-left font-bold uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                            Keyingi qo'ng'iroq {renderSortIcon('nextCallAt')}
+                                        </button>
                                     </th>
                                     <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Izoh</th>
                                     {activeStage === 'CLOSED_WON' && (
@@ -652,7 +676,7 @@ export default function Leads() {
                                         <tr
                                             key={lead.id}
                                             onClick={(e) => {
-                                                if ((e.target as HTMLElement).closest('input[type="checkbox"]')) return;
+                                                if ((e.target as HTMLElement).closest('input[type="checkbox"], a')) return;
                                                 navigate(`/leads/${lead.id}`);
                                             }}
                                             className="hover:bg-blue-50/30 dark:hover:bg-blue-900/5 cursor-pointer transition-colors group"
@@ -660,15 +684,15 @@ export default function Leads() {
                                             <td className="px-4 py-3.5 text-center" onClick={(e) => e.stopPropagation()}>
                                                 <input
                                                     type="checkbox"
-                                                    className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 bg-gray-50 dark:bg-gray-800 cursor-pointer"
+                                                    className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-indigo-500 bg-gray-50 dark:bg-gray-800 cursor-pointer"
                                                     checked={selectedLeads.includes(lead.id)}
                                                     onChange={(e) => handleSelectLead(lead.id, e.target.checked)}
                                                 />
                                             </td>
                                             <td className="px-4 py-3.5">
-                                                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                                <Link to={`/leads/${lead.id}`} className="text-sm font-medium text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                                                     {lead.companyName}
-                                                </p>
+                                                </Link>
                                             </td>
                                             <td className="px-4 py-3.5 text-sm text-gray-500 dark:text-gray-400">
                                                 {lead.region ? (
@@ -733,7 +757,7 @@ export default function Leads() {
                                                         <p className="text-[11px] text-gray-700 dark:text-gray-300 font-medium line-clamp-2 leading-relaxed" title={lead.activities[0].note || ''}>
                                                             {lead.activities[0].note || lead.activities[0].type}
                                                         </p>
-                                                        <p className="text-[9px] text-gray-400 mt-1 flex items-center gap-1">
+                                                        <p className="text-[11px] text-gray-400 mt-1 flex items-center gap-1">
                                                             <Icon icon="solar:clock-circle-bold-duotone" className="w-2.5 h-2.5" />
                                                             {formatDateTime(lead.activities[0].createdAt)}
                                                         </p>
@@ -748,7 +772,7 @@ export default function Leads() {
                                                         <span className="text-gray-900 dark:text-gray-100 font-black text-sm">
                                                             {lead.invoicesCount !== undefined ? lead.invoicesCount : 0}
                                                         </span>
-                                                        <span className="text-[9px] text-gray-500 uppercase font-bold tracking-widest mt-0.5">ta yuk</span>
+                                                        <span className="text-[11px] text-gray-500 uppercase font-bold tracking-widest mt-0.5">ta yuk</span>
                                                     </div>
                                                 </td>
                                             )}
@@ -776,7 +800,7 @@ export default function Leads() {
                                     <select
                                         value={limit}
                                         onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}
-                                        className="text-[10px] bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-gray-700 dark:text-gray-200 outline-none"
+                                        className="text-[11px] bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-gray-700 dark:text-gray-200 outline-none"
                                     >
                                         <option value={25}>25 ta</option>
                                         <option value={50}>50 ta</option>

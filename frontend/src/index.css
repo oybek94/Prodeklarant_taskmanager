@@ -357,6 +357,26 @@ body {
   /* text-emerald-400 */
 }
 
+/* Klaviatura fokusi hamma joyda ko'rinadi (outline-none yozilgan bo'lsa ham). Kiritish maydonida faqat
+   o'zining focus: ko'rinishi yo'q bo'lsa — aks holda ikki halqa chiqardi. */
+:where(a, button, summary, [role="button"], [role="tab"], [role="switch"]):focus-visible:not([class*="focus-visible:"]):not([class*="focus:ring"]),
+:is(input, select, textarea)[class~="outline-none"]:not([class*="focus:"]):not([class*="focus-visible:"]):focus-visible {
+  outline: 2px solid #3A6EA5;
+  outline-offset: 2px;
+}
+.on-dark :focus-visible,
+.dark :where(a, button, summary, [role="button"], [role="tab"], [role="switch"]):focus-visible {
+  outline-color: #8FBFEA;
+}
+
+/* Asosiy tugma: #004E98 qora fonda 2:1 bilan yo'qolib ketardi; oq matn #1D6DBB da 5.3:1, bosish oldidan 4.9:1 */
+.dark [class~="bg-indigo-600"]:not([class*="dark:bg-"]) {
+  background-color: #1D6DBB;
+}
+.dark [class~="hover:bg-indigo-700"]:not([class*="dark:hover:bg-"]):not(:disabled):hover {
+  background-color: #2472C2;
+}
+
 /* Faqat kunduzgi rang berilgan matnlar: o'zining "dark:text-*" varianti bo'lmasa, qora fonda och tusga o'tadi
    (masalan text-indigo-600 #1e1e1e da 2:1 edi) */
 .dark [class~="text-indigo-600"]:not([class*="dark:text-"]),

@@ -9,6 +9,9 @@ import {
   type TnvedProduct,
 } from '../../utils/tnvedProducts';
 import type { PackagingTypeItem } from '../../types/settings';
+import toast from 'react-hot-toast';
+import { confirmAction } from '../../lib/confirmAction';
+import { apiErrorMessage } from '../../utils/apiErrorMessage';
 
 export const SpecsTab = () => {
   const [tnvedProducts, setTnvedProductsLocal] = useState<TnvedProduct[]>([]);
@@ -61,7 +64,7 @@ export const SpecsTab = () => {
 
   const handleAddTnvedProduct = async () => {
     if (!tnvedName.trim() || !tnvedCode.trim()) {
-      alert('Mahsulot nomi va TNVED kodi majburiy');
+      toast.error('Mahsulot nomi va TNVED kodi majburiy');
       return;
     }
     await addTnvedProduct(tnvedName.trim(), tnvedCode.trim(), tnvedBotanical.trim());
@@ -88,7 +91,7 @@ export const SpecsTab = () => {
   const handleSaveTnved = async () => {
     if (!editingTnvedId) return;
     if (!editingTnvedName.trim() || !editingTnvedCode.trim()) {
-      alert('Mahsulot nomi va TNVED kodi majburiy');
+      toast.error('Mahsulot nomi va TNVED kodi majburiy');
       return;
     }
     await updateTnvedProduct(
@@ -102,13 +105,13 @@ export const SpecsTab = () => {
   };
 
   const handleDeleteTnved = async (id: string, name: string) => {
-    if (!confirm(`"${name}" mahsulotini o'chirishni xohlaysizmi?`)) return;
+    if (!(await confirmAction({ title: `"${name}" mahsuloti o'chirilsinmi?`, message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     await deleteTnvedProduct(id);
     await refreshTnvedProducts();
   };
 
   const handleResetTnved = async () => {
-    if (!confirm('Standart spetsifikatsiya ro\'yxatini tiklaysizmi?')) return;
+    if (!(await confirmAction({ title: "Standart ro'yxat tiklansinmi?", message: "Hozirgi mahsulotlar ro'yxati standart ro'yxat bilan almashtiriladi.", confirmLabel: 'Tiklash' }))) return;
     await refreshTnvedProducts();
   };
 
@@ -126,11 +129,11 @@ export const SpecsTab = () => {
     const tareMin = parseTareInput(minRaw);
     const tareMax = parseTareInput(maxRaw);
     if (tareMin === 'invalid' || tareMax === 'invalid') {
-      alert('Tara qiymati manfiy bo‘lmagan raqam bo‘lishi kerak');
+      toast.error('Tara qiymati manfiy bo‘lmagan raqam bo‘lishi kerak');
       return null;
     }
     if (tareMin !== null && tareMax !== null && tareMin > tareMax) {
-      alert('Tara min qiymati max qiymatidan katta bo‘lishi mumkin emas');
+      toast.error('Tara min qiymati max qiymatidan katta bo‘lishi mumkin emas');
       return null;
     }
     return { tareMin, tareMax };
@@ -138,7 +141,7 @@ export const SpecsTab = () => {
 
   const handleAddPackagingType = async () => {
     if (!packagingName.trim() || !packagingCode.trim()) {
-      alert('Qadoq nomi va qadoq kodi majburiy');
+      toast.error('Qadoq nomi va qadoq kodi majburiy');
       return;
     }
     const range = readTareRange(packagingTareMin, packagingTareMax);
@@ -155,7 +158,7 @@ export const SpecsTab = () => {
       setPackagingTareMax('');
       await loadPackagingTypes();
     } catch (e: any) {
-      alert(e.response?.data?.error || 'Qo‘shishda xatolik');
+      toast.error(apiErrorMessage(e, "Qadoq turi qo'shilmadi"));
     }
   };
 
@@ -178,7 +181,7 @@ export const SpecsTab = () => {
   const handleSavePackaging = async () => {
     if (!editingPackagingId) return;
     if (!editingPackagingName.trim() || !editingPackagingCode.trim()) {
-      alert('Qadoq nomi va qadoq kodi majburiy');
+      toast.error('Qadoq nomi va qadoq kodi majburiy');
       return;
     }
     const range = readTareRange(editingPackagingTareMin, editingPackagingTareMax);
@@ -192,17 +195,17 @@ export const SpecsTab = () => {
       cancelEditPackaging();
       await loadPackagingTypes();
     } catch (e: any) {
-      alert(e.response?.data?.error || 'Saqlashda xatolik');
+      toast.error(apiErrorMessage(e, 'Qadoq turi saqlanmadi'));
     }
   };
 
   const handleDeletePackaging = async (id: string, name: string) => {
-    if (!confirm(`"${name}" qadoq turini o'chirishni xohlaysizmi?`)) return;
+    if (!(await confirmAction({ title: `"${name}" qadoq turi o'chirilsinmi?`, message: "Uni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     try {
       await apiClient.delete(`/packaging-types/${id}`);
       await loadPackagingTypes();
     } catch (e: any) {
-      alert(e.response?.data?.error || 'O‘chirishda xatolik');
+      toast.error(apiErrorMessage(e, "Qadoq turi o'chirilmadi"));
     }
   };
 
@@ -242,26 +245,26 @@ export const SpecsTab = () => {
                 value={tnvedName}
                 onChange={(e) => setTnvedName(e.target.value)}
                 placeholder="Mahsulot nomi"
-                className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
               />
               <input
                 type="text"
                 value={tnvedCode}
                 onChange={(e) => setTnvedCode(e.target.value)}
                 placeholder="TNVED kodi"
-                className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
               />
               <input
                 type="text"
                 value={tnvedBotanical}
                 onChange={(e) => setTnvedBotanical(e.target.value)}
                 placeholder="Botanika nomi (ixtiyoriy)"
-                className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
               />
             </div>
             <button
               onClick={handleAddTnvedProduct}
-              className="mt-3 w-full md:w-auto px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              className="mt-3 w-full md:w-auto px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium"
             >
               Qo'shish
             </button>
@@ -388,7 +391,7 @@ export const SpecsTab = () => {
             </p>
             <button
               onClick={handleAddPackagingType}
-              className="mt-3 w-full md:w-auto px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
+              className="mt-3 w-full md:w-auto px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium"
             >
               Qo'shish
             </button>
@@ -438,7 +441,7 @@ export const SpecsTab = () => {
                         />
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={handleSavePackaging} className="flex-1 bg-green-600 text-white py-1 rounded text-xs">Saqlash</button>
+                        <button onClick={handleSavePackaging} className="flex-1 bg-indigo-600 text-white py-1 rounded text-xs">Saqlash</button>
                         <button onClick={cancelEditPackaging} className="flex-1 bg-gray-200 text-gray-600 dark:text-slate-300 py-1 rounded text-xs">Bekor</button>
                       </div>
                     </div>
@@ -454,8 +457,8 @@ export const SpecsTab = () => {
                         </div>
                       </div>
                       <div className="flex gap-1">
-                        <button onClick={() => startEditPackaging(type)} className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:bg-blue-500/10 rounded"><Icon icon="solar:pen-2-bold-duotone" className="w-3.5 h-3.5" /></button>
-                        <button onClick={() => handleDeletePackaging(type.id, type.name)} className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:bg-red-500/10 rounded"><Icon icon="solar:trash-bin-trash-bold-duotone" className="w-3.5 h-3.5" /></button>
+                        <button aria-label="Qadoq turini tahrirlash" onClick={() => startEditPackaging(type)} className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:bg-blue-500/10 rounded"><Icon icon="solar:pen-2-bold-duotone" className="w-3.5 h-3.5" /></button>
+                        <button aria-label="Qadoq turini o'chirish" onClick={() => handleDeletePackaging(type.id, type.name)} className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:bg-red-500/10 rounded"><Icon icon="solar:trash-bin-trash-bold-duotone" className="w-3.5 h-3.5" /></button>
                       </div>
                     </>
                   )}

@@ -695,7 +695,7 @@ const Invoice = () => {
       toast.success("Shartnoma eslatmasi saqlandi");
     } catch (error) {
       console.error(error);
-      toast.error("Xatolik yuz berdi");
+      toast.error("Shartnoma eslatmasi saqlanmadi. Qayta urinib ko'ring.");
       throw error;
     }
   };
@@ -756,7 +756,7 @@ const Invoice = () => {
 
       <div className="p-6">
 
-        <div className="text-red-600">Task topilmadi</div>
+        <div className="text-red-600">Vazifa topilmadi</div>
 
         <button
 

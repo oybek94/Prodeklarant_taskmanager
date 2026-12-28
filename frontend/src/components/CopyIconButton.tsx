@@ -30,7 +30,7 @@ export const CopyIconButton: React.FC<CopyIconButtonProps> = ({
       className={`relative inline-flex items-center justify-center p-1.5 rounded-md transition-all duration-300 overflow-hidden ${
         copied 
           ? 'text-emerald-600 dark:text-emerald-400 scale-110' 
-          : 'text-emerald-500 hover:text-emerald-600 hover:scale-105'
+          : 'text-emerald-600 hover:text-emerald-700 hover:scale-105'
       } ${className}`}
       title="Nusxa olish"
     >

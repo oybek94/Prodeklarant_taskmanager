@@ -54,11 +54,11 @@ export default function StageStatisticsList({ stageStats, loading, onOpenPartici
                 >
                   <div className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">{stat.stageName}</div>
                   <div className="text-right text-sm font-medium tabular-nums text-gray-600 dark:text-gray-300">
-                    {stagePayment > 0 ? <CurrencyDisplay amount={stagePayment} originalCurrency="UZS" forceOriginal={true} /> : '-'}
+                    {stagePayment > 0 ? <CurrencyDisplay amount={stagePayment} originalCurrency="UZS" /> : '-'}
                   </div>
                   <div className="text-right text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">{stat.participationCount}</div>
                   <div className="text-right text-sm font-bold tabular-nums text-gray-900 dark:text-gray-100">
-                    <CurrencyDisplay amount={Number(stat.earnedAmount)} originalCurrency="UZS" forceOriginal={true} />
+                    <CurrencyDisplay amount={Number(stat.earnedAmount)} originalCurrency="UZS" />
                   </div>
                   <div className="flex items-center gap-2.5">
                     <span className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-slate-700 overflow-hidden">

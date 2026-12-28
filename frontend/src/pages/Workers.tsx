@@ -232,10 +232,10 @@ const Workers = () => {
       label: 'Jami qarz',
       node: (
         <>
-          <CurrencyDisplay amount={debtUzs} originalCurrency="UZS" forceOriginal={true} />
+          <CurrencyDisplay amount={debtUzs} originalCurrency="UZS" />
           {debtUsd > 0 && (
             <div className="text-base font-bold mt-0.5">
-              <CurrencyDisplay amount={debtUsd} originalCurrency="USD" forceOriginal={true} />
+              <CurrencyDisplay amount={debtUsd} originalCurrency="USD" />
             </div>
           )}
         </>

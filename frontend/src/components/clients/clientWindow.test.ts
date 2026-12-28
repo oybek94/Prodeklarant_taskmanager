@@ -177,6 +177,57 @@ describe('tahrirlash', () => {
   });
 });
 
+describe('ulanishlar', () => {
+  const connections = (portal: () => object) => {
+    const base = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url === '/clients/5/portal-access') return { data: portal() };
+      if (url === '/clients/5/bot-link') return { data: { linked: true, code: null, codeExpiresAt: null } };
+      if (url === '/clients/5/econtract') return { data: { clientIp: null, accounts: [{ id: 3, companyName: 'Iqbol MChJ', companyInn: null, username: 'iqbol', lastError: 'AUTH', snapshotAt: null }] } };
+      return base(url);
+    });
+  };
+  it("yuklanmagan karta yo'qolmaydi, qayta urinish bor", async () => {
+    let down = true;
+    connections(() => { if (down) throw new Error('500'); return { login: '901234567', loginValid: true, hasPassword: false }; });
+    await render();
+    await click(button('Ulanishlar'));
+    expect(text()).toContain("Holatini bilib bo'lmadi");
+    down = false;
+    await click(button('Qayta urinish'));
+    expect(text()).toContain('Kirish berilmagan');
+    expect(text()).toContain('Login yoki parol rad etildi');
+    expect(unnamedControls(document.body)).toEqual([]);
+  });
+  it("yangi parol so'ralib yaratiladi; keyingi yangilash uzilsa ham ekranda qoladi", async () => {
+    let down = false;
+    connections(() => { if (down) throw new Error('500'); return { login: '901234567', loginValid: true, hasPassword: true }; });
+    vi.mocked(apiClient.post).mockImplementation(async () => { down = true; return { data: { login: '901234567', password: 'abc-123' } }; });
+    await render();
+    await click(button('Ulanishlar'));
+    await click(button('Yangi parol yaratish'));
+    expect(asked).toEqual(['Yangi parol yaratilsinmi?']);
+    expect(text()).toContain('abc-123');
+  });
+});
+
+describe('ishlar', () => {
+  it("oy ustuni bosilsa ro'yxat o'sha oyniki bo'ladi, qayta bosilsa hammasi", async () => {
+    client = makeClient({ tasks: [...makeClient().tasks, { id: 2, title: 'Eski ish', status: 'YAKUNLANDI', createdAt: '2026-10-05T05:00:00Z', branch: { name: 'Oltiariq' } }] });
+    const base = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => (url.endsWith('/monthly-tasks') ? { data: [{ month: 'okt 2026', count: 1, year: 2026, monthIndex: 9 }, { month: 'dek 2026', count: 1, year: 2026, monthIndex: 11 }] } : base(url)));
+    await render();
+    await click(button(/^Ishlar/));
+    const titles = () => [...document.querySelectorAll('li')].map((li) => li.querySelector('button span')!.textContent);
+    expect(titles()).toEqual(['Ish', 'Eski ish']);
+    await click(button('okt 2026: 1 ta ish'));
+    expect(titles()).toEqual(['Eski ish']);
+    expect(button('okt 2026: 1 ta ish').getAttribute('aria-pressed')).toBe('true');
+    await click(button('okt 2026: 1 ta ish'));
+    expect(titles()).toHaveLength(2);
+  });
+});
+
 describe('xatolar va o‘chirish', () => {
   it("mijoz yuklanmasa qayta urinish chiqadi", async () => {
     client = new Error('tarmoq');

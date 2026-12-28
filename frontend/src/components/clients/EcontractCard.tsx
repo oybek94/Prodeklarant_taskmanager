@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Icon } from '@iconify/react';
-import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
+import { confirmAction } from '../../lib/confirmAction';
+import { DANGER, DANGER_BUTTON, FIELD, MUTED, PRIMARY, SECONDARY } from '../common/ui';
 import { CopyIconButton } from '../CopyIconButton';
+import ConnectionCard from './ConnectionCard';
+import { useConnection } from './useConnection';
 
 interface EcontractAccount {
   id: number;
@@ -17,47 +20,25 @@ interface EcontractState { clientIp: string | null; accounts: EcontractAccount[]
 /** null — forma yopiq, 'new' — yangi korxona */
 type Editing = number | 'new' | null;
 
-const errorText = (e: unknown, fallback: string): string => {
-  const msg = (e as { response?: { data?: { error?: unknown } } })?.response?.data?.error;
-  return typeof msg === 'string' ? msg : fallback;
+const ACCOUNT_STATUS = {
+  AUTH: { label: 'Login yoki parol rad etildi', tone: DANGER },
+  UNAVAILABLE: { label: "Oxirgi yangilash bo'lmadi", tone: 'text-orange-800 dark:text-orange-300' },
+  OK: { label: 'Ulangan', tone: 'text-emerald-700 dark:text-emerald-400' },
 };
-
-const INPUT = 'w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm text-gray-800 dark:text-gray-100';
-
-function StatusBadge({ error }: { error: EcontractAccount['lastError'] }) {
-  if (error === 'AUTH') return <span className="text-xs font-medium text-red-600">Login yoki parol rad etildi</span>;
-  if (error === 'UNAVAILABLE') return <span className="text-xs font-medium text-amber-600">Oxirgi yangilash bo'lmadi</span>;
-  return <span className="text-xs font-medium text-emerald-600">Ulangan</span>;
-}
+const LABEL = 'flex flex-col gap-1 text-sm font-medium text-[#151A22] dark:text-gray-300';
 
 /** Mijoz korxonalarining E-Contract API kirishlari (faqat ADMIN). Kamida bittasi bo'lsa guruhda /debitor chiqadi. */
-export default function EcontractCard({ clientId, className = 'mb-4' }: { clientId: number; className?: string }) {
-  const [state, setState] = useState<EcontractState | null>(null);
+export default function EcontractCard({ clientId }: { clientId: number }) {
+  const url = `/clients/${clientId}/econtract`;
+  const { data, state, busy, run, retry } = useConnection<EcontractState>(url);
   const [editing, setEditing] = useState<Editing>(null);
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [companyName, setCompanyName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      setState((await apiClient.get<EcontractState>(`/clients/${clientId}/econtract`)).data);
-    } catch {
-      setState(null);
-    }
-  }, [clientId]);
-
-  useEffect(() => {
-    setEditing(null);
-    setConfirmDelete(null);
-    setState(null);
-    void load();
-  }, [load]);
+  const accounts = data?.accounts ?? [];
 
   const open = (account: EcontractAccount | null) => {
     setEditing(account ? account.id : 'new');
-    setConfirmDelete(null);
     setCompanyName(account?.companyName ?? '');
     setUsername(account?.username ?? '');
     setPassword('');
@@ -65,118 +46,83 @@ export default function EcontractCard({ clientId, className = 'mb-4' }: { client
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     const body = { companyName: companyName.trim() || undefined, username: username.trim(), password: password || undefined };
-    try {
-      if (editing === 'new') await apiClient.post(`/clients/${clientId}/econtract`, body);
-      else await apiClient.put(`/clients/${clientId}/econtract/${editing}`, body);
-      toast.success('E-Contract ulandi');
+    const request = () => (editing === 'new' ? apiClient.post(url, body) : apiClient.put(`${url}/${editing}`, body));
+    if (await run(request, 'E-Contract saqlanmadi', 'E-Contract ulandi')) {
       setEditing(null);
       setPassword('');
-      await load();
-    } catch (err) {
-      toast.error(errorText(err, "Saqlab bo'lmadi"));
-    } finally {
-      setBusy(false);
     }
   };
 
-  const remove = async (id: number) => {
-    setBusy(true);
-    try {
-      await apiClient.delete(`/clients/${clientId}/econtract/${id}`);
-      setConfirmDelete(null);
-      if (editing === id) setEditing(null);
-      toast.success("Korxona o'chirildi");
-      await load();
-    } catch (err) {
-      toast.error(errorText(err, "O'chirib bo'lmadi"));
-    } finally {
-      setBusy(false);
-    }
+  const remove = async (account: EcontractAccount) => {
+    if (!(await confirmAction({ title: `«${account.companyName}» o'chirilsinmi?`, message: "Uning qarzdorligi mijoz guruhidagi /debitor javobidan chiqadi.", confirmLabel: "O'chirish" }))) return;
+    if (await run(() => apiClient.delete(`${url}/${account.id}`), "Korxona o'chirilmadi", "Korxona o'chirildi") && editing === account.id) setEditing(null);
   };
-
-  if (!state) return null;
 
   return (
-    <div className={`rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <Icon icon="solar:document-text-bold-duotone" className="w-5 h-5 text-indigo-600" />
-            E-Contract API (debitor qarzdorlik)
-          </h2>
-          <div className="text-sm text-gray-500 mt-1">
-            {state.accounts.length > 0 ? 'Mijoz guruhida /debitor buyrug\'i yoqilgan' : "Korxona qo'shilsa mijoz guruhida /debitor buyrug'i chiqadi"}
-          </div>
-        </div>
-        {editing === null && (
-          <button type="button" onClick={() => open(null)} className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
-            Korxona qo'shish
-          </button>
-        )}
-      </div>
-
-      {state.accounts.length > 0 && (
-        <ul className="mt-4 divide-y divide-gray-200 dark:divide-slate-700">
-          {state.accounts.map((a) => (
-            <li key={a.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-gray-800 dark:text-gray-100 break-words">{a.companyName}</div>
-                <div className="text-xs text-gray-500">{[a.companyInn && `STIR ${a.companyInn}`, `login: ${a.username}`].filter(Boolean).join(' · ')}</div>
-                <StatusBadge error={a.lastError} />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {confirmDelete === a.id ? (
-                  <>
-                    <button type="button" disabled={busy} onClick={() => remove(a.id)} className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-60">Ha, o'chirish</button>
-                    <button type="button" onClick={() => setConfirmDelete(null)} className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm">Bekor qilish</button>
-                  </>
-                ) : (
-                  <>
-                    <button type="button" disabled={busy} onClick={() => open(a)} className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm disabled:opacity-60">Tahrirlash</button>
-                    <button type="button" disabled={busy} onClick={() => setConfirmDelete(a.id)} className="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-sm hover:bg-red-50 disabled:opacity-60">O'chirish</button>
-                  </>
-                )}
-              </div>
-            </li>
-          ))}
+    <ConnectionCard
+      title="E-Contract API (debitor qarzdorlik)"
+      icon="solar:document-text-bold-duotone"
+      state={state}
+      onRetry={retry}
+      status={accounts.length > 0 ? "Mijoz guruhida /debitor buyrug'i yoqilgan" : "Korxona qo'shilsa, mijoz guruhida /debitor buyrug'i chiqadi"}
+      actions={editing === null && <button type="button" onClick={() => open(null)} className={SECONDARY}>Korxona qo'shish</button>}
+    >
+      {accounts.length > 0 && (
+        <ul className="m-0 mt-4 list-none divide-y divide-[#E3E6EB] border-t border-[#E3E6EB] p-0 dark:divide-gray-700 dark:border-gray-700">
+          {accounts.map((account) => {
+            const { label, tone } = ACCOUNT_STATUS[account.lastError ?? 'OK'];
+            return (
+              <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0 text-sm">
+                  <div className="font-semibold [overflow-wrap:anywhere]">{account.companyName}</div>
+                  <div className={`text-[13px] ${MUTED}`}>{[account.companyInn && `STIR ${account.companyInn}`, `login ${account.username}`].filter(Boolean).join(', ')}</div>
+                  <div className={`text-[13px] font-semibold ${tone}`}>{label}</div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy} onClick={() => open(account)} aria-label={`Tahrirlash: ${account.companyName}`} className={SECONDARY}>Tahrirlash</button>
+                  <button type="button" disabled={busy} onClick={() => remove(account)} aria-label={`O'chirish: ${account.companyName}`} className={DANGER_BUTTON}>O'chirish</button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
 
       {editing !== null && (
-        <form onSubmit={save} autoComplete="off" className="mt-4 rounded-lg border border-gray-200 dark:border-slate-700 p-4 space-y-3">
-          <p className="text-sm text-gray-600 dark:text-gray-300">
+        <form onSubmit={save} autoComplete="off" className="mt-4 flex flex-col gap-3 rounded-xl border border-[#E3E6EB] p-4 dark:border-gray-700">
+          <div className="text-sm">
             Mijoz contract.customs.uz da Profil → API integratsiya bo'limida saqlagan username va parolni kiriting.
-            {state.clientIp && (
-              <span className="flex items-center gap-2 mt-1">
-                U yerdagi IP: <code className="font-mono font-semibold">{state.clientIp}</code>
-                <CopyIconButton textToCopy={state.clientIp} toastMessage="IP nusxalandi" />
-              </span>
+            {data?.clientIp && (
+              <div className="mt-1 flex items-center gap-2">
+                U yerdagi IP: <code className="font-mono font-semibold">{data.clientIp}</code>
+                <CopyIconButton textToCopy={data.clientIp} toastMessage="IP nusxalandi" />
+              </div>
             )}
-          </p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="text-sm text-gray-600 dark:text-gray-300">
+            <label className={LABEL}>
               Username
-              <input className={INPUT} value={username} onChange={(e) => setUsername(e.target.value)} required maxLength={200} autoComplete="off" name="econtract-username" />
+              <input className={FIELD} value={username} onChange={(e) => setUsername(e.target.value)} required maxLength={200} autoComplete="off" name="econtract-username" />
             </label>
-            <label className="text-sm text-gray-600 dark:text-gray-300">
+            <label className={LABEL}>
               Parol
-              <input className={INPUT} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required={editing === 'new'} maxLength={200} autoComplete="new-password" name="econtract-password" placeholder={editing === 'new' ? '' : "O'zgarmasa bo'sh qoldiring"} />
+              <input className={FIELD} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required={editing === 'new'} maxLength={200} autoComplete="new-password" name="econtract-password" placeholder={editing === 'new' ? '' : "O'zgarmasa bo'sh"} />
             </label>
-            <label className="text-sm text-gray-600 dark:text-gray-300">
+            <label className={LABEL}>
               Korxona nomi
-              <input className={INPUT} value={companyName} onChange={(e) => setCompanyName(e.target.value)} maxLength={200} placeholder="Bo'sh bo'lsa E-Contract'dan olinadi" />
+              <input className={FIELD} value={companyName} onChange={(e) => setCompanyName(e.target.value)} maxLength={200} placeholder="Bo'sh bo'lsa o'zi olinadi" />
             </label>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={busy} className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-60">
+          <div className="flex flex-wrap justify-end gap-2.5">
+            <button type="button" disabled={busy} onClick={() => setEditing(null)} className={SECONDARY}>Bekor qilish</button>
+            <button type="submit" disabled={busy} className={PRIMARY}>
+              {busy && <Icon icon="solar:refresh-bold-duotone" className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {busy ? 'Tekshirilmoqda…' : 'Tekshirib saqlash'}
             </button>
-            <button type="button" disabled={busy} onClick={() => setEditing(null)} className="px-4 py-2 rounded-lg border border-gray-300 text-sm">Bekor qilish</button>
           </div>
         </form>
       )}
-    </div>
+    </ConnectionCard>
   );
 }

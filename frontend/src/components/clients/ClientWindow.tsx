@@ -169,9 +169,9 @@ export default function ClientWindow({ clientId, contractId, startEditing = fals
       case 'links':
         return (
           <div className="flex flex-col gap-4">
-            <PortalAccessCard clientId={client.id} className="" />
-            <BotLinkCard clientId={client.id} className="" />
-            <EcontractCard clientId={client.id} className="" />
+            <PortalAccessCard clientId={client.id} />
+            <BotLinkCard clientId={client.id} />
+            <EcontractCard clientId={client.id} />
           </div>
         );
     }

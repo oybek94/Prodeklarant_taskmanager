@@ -88,7 +88,7 @@ const WorkerRow = React.memo(({ worker, isOnline, isMobile, handleEdit, handleDe
           : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200'}`}>
           <span className={`w-[7px] h-[7px] rounded-full ${hasDebt ? 'bg-orange-600' : 'bg-emerald-600'}`} />
           {hasDebt ? (
-            <CurrencyDisplay amount={worker.currentDebt as number} originalCurrency={worker.salaryCurrency || 'UZS'} forceOriginal={true} />
+            <CurrencyDisplay amount={worker.currentDebt as number} originalCurrency={worker.salaryCurrency || 'UZS'} />
           ) : (
             "Qarz yo'q"
           )}

@@ -45,7 +45,7 @@ export default function PaymentProgressRing({ stats, loading, onOpenPayments }: 
             To'langan
           </dt>
           <dd className="font-bold tabular-nums text-gray-900 dark:text-gray-100">
-            {loading ? skeleton : <CurrencyDisplay amount={stats?.totalPaid || 0} originalCurrency="UZS" forceOriginal={true} />}
+            {loading ? skeleton : <CurrencyDisplay amount={stats?.totalPaid || 0} originalCurrency="UZS" />}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-3 py-3 text-sm">
@@ -54,7 +54,7 @@ export default function PaymentProgressRing({ stats, loading, onOpenPayments }: 
             Qolgan
           </dt>
           <dd className="font-bold tabular-nums text-orange-800 dark:text-orange-300">
-            {loading ? skeleton : <CurrencyDisplay amount={stats?.pending || 0} originalCurrency="UZS" forceOriginal={true} />}
+            {loading ? skeleton : <CurrencyDisplay amount={stats?.pending || 0} originalCurrency="UZS" />}
           </dd>
         </div>
       </dl>

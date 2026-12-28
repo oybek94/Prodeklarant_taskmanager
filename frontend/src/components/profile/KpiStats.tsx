@@ -23,7 +23,7 @@ export default function KpiStats({
   errorStats, errorStatsLoading,
   onOpenParticipations, onOpenEarnings, onOpenPayments, onOpenErrors
 }: KpiStatsProps) {
-  const money = (amount: number) => <CurrencyDisplay amount={amount} originalCurrency="UZS" forceOriginal={true} />;
+  const money = (amount: number) => <CurrencyDisplay amount={amount} originalCurrency="UZS" />;
 
   const items: {
     label: string;

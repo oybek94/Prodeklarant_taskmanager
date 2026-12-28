@@ -48,7 +48,7 @@ export default function ErrorsModal({ errorStats, loading, onClose }: ErrorsModa
                 {error.comment && <p className="text-xs text-gray-400 mt-0.5 italic">"{error.comment}"</p>}
               </td>
               <td className="px-4 py-3 text-right font-bold text-red-600 dark:text-red-400">
-                <CurrencyDisplay amount={Number(error.amount)} originalCurrency="UZS" forceOriginal={true} />
+                <CurrencyDisplay amount={Number(error.amount)} originalCurrency="UZS" />
               </td>
             </tr>
           ))}
@@ -57,7 +57,7 @@ export default function ErrorsModal({ errorStats, loading, onClose }: ErrorsModa
           <tr>
             <td colSpan={3} className="px-4 py-3 text-right text-gray-600 dark:text-gray-300 border-t border-gray-200 dark:border-gray-600">Jami:</td>
             <td className="px-4 py-3 text-right text-red-700 dark:text-red-400 border-t border-gray-200 dark:border-gray-600">
-              <CurrencyDisplay amount={totalSum} originalCurrency="UZS" forceOriginal={true} />
+              <CurrencyDisplay amount={totalSum} originalCurrency="UZS" />
             </td>
           </tr>
         </tfoot>

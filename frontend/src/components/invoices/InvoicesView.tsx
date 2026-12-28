@@ -183,7 +183,6 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                     <CurrencyDisplay
                       amount={invoice.totalAmount || 0}
                       originalCurrency={invoice.contract?.contractCurrency || invoice.currency}
-                      forceOriginal
                     />
                   </div>
                 </div>
@@ -284,7 +283,6 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       <CurrencyDisplay
                         amount={invoice.totalAmount || 0}
                         originalCurrency={invoice.contract?.contractCurrency || invoice.currency}
-                        forceOriginal
                       />
                     </td>
                     <td className="py-2 px-3 whitespace-nowrap">

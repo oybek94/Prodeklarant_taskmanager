@@ -42,6 +42,8 @@ export interface ClientPayment {
   currency: string;
   date: string;
   comment?: string | null;
+  /** Eski to'lovlarda yozilmagan */
+  paymentMethod?: 'CASH' | 'CARD' | null;
 }
 
 export interface ClientStats {

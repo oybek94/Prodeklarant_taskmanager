@@ -16,7 +16,7 @@ import ClientFormModal from './ClientFormModal';
 import ClientOverview from './ClientOverview';
 import ClientTasksTab from './ClientTasksTab';
 import ClientTransactionsTab from './ClientTransactionsTab';
-import type { ClientDetail } from './clientTypes';
+import type { ClientDetail, ClientPayment } from './clientTypes';
 import ContractEditor from './ContractEditor';
 import EcontractCard from './EcontractCard';
 import PaymentModal from './PaymentModal';
@@ -47,7 +47,8 @@ export default function ClientWindow({ clientId, clientName, startEditing = fals
   /** Ochib ko'rilgan bo'limlar yopilmaydi, yashirinadi: qidiruv, filtr va bir marta ko'rinadigan parol joyida qoladi */
   const [visited, setVisited] = useState<readonly Tab[]>([tab]);
   const [editing, setEditing] = useState(false);
-  const [paying, setPaying] = useState(false);
+  /** Ochiq to'lov oynasi: yangi to'lov yoki ro'yxatdagisini tuzatish */
+  const [paying, setPaying] = useState<'new' | ClientPayment | null>(null);
   /** Ochiq shartnoma oynasi: `id: null` — yangi shartnoma, `copyOf` berilsa o'shaning nusxasi */
   const [contract, setContract] = useState<{ id: number | null; copyOf?: number } | null>(null);
   const [taskId, setTaskId] = useState<number | null>(null);
@@ -129,7 +130,7 @@ export default function ClientWindow({ clientId, clientName, startEditing = fals
   const panel = (key: Tab, loaded: ClientDetail) => {
     switch (key) {
       case 'overview':
-        return <ClientOverview client={loaded} onPay={isAdmin ? () => setPaying(true) : undefined} />;
+        return <ClientOverview client={loaded} onPay={isAdmin ? () => setPaying('new') : undefined} />;
       case 'contracts':
         return (
           <ClientContractsTab
@@ -147,7 +148,7 @@ export default function ClientWindow({ clientId, clientName, startEditing = fals
       case 'tasks':
         return <ClientTasksTab tasks={loaded.tasks} onOpenTask={setTaskId} />;
       case 'payments':
-        return <ClientTransactionsTab transactions={loaded.transactions} onAdd={() => setPaying(true)} />;
+        return <ClientTransactionsTab transactions={loaded.transactions} onAdd={() => setPaying('new')} onEdit={setPaying} />;
       case 'links':
         return (
           <div className="flex flex-col gap-4">
@@ -237,7 +238,7 @@ export default function ClientWindow({ clientId, clientName, startEditing = fals
       {client && editing && (
         <ClientFormModal client={client} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />
       )}
-      {client && paying && <PaymentModal client={client} onClose={() => setPaying(false)} onSaved={refresh} />}
+      {client && paying && <PaymentModal client={client} payment={paying === 'new' ? undefined : paying} onClose={() => setPaying(null)} onSaved={refresh} />}
       {taskId !== null && <TaskProcessModal taskId={taskId} onClose={() => { setTaskId(null); void loadClient(); }} />}
     </>
   );

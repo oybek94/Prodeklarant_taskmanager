@@ -10,23 +10,38 @@ import { DANGER, FIELD, MUTED, PRIMARY, choice } from '../common/ui';
 import { formatAmountInput, localIsoDate } from '../transactions/formHelpers';
 import { PAYMENT_LABEL } from '../transactions/format';
 import { debtState } from './clientMoney';
-import type { ClientDetail } from './clientTypes';
+import type { ClientDetail, ClientPayment } from './clientTypes';
 
 const LABEL = 'mb-1 block text-sm font-medium text-[#151A22] dark:text-gray-300';
 
-interface Props { client: ClientDetail; onClose: () => void; onSaved: () => void }
+interface Props {
+  client: ClientDetail;
+  /** Berilsa shu to'lov tuzatiladi, berilmasa yangisi qabul qilinadi */
+  payment?: ClientPayment;
+  onClose: () => void;
+  onSaved: () => void;
+}
 
 /** Mijozdan kelgan to'lov. Server faqat so'm qabul qiladi, shuning uchun valyuta tanlanmaydi */
-export default function PaymentModal({ client, onClose, onSaved }: Props) {
+export default function PaymentModal({ client, payment, onClose, onSaved }: Props) {
   const id = useId();
   const amountRef = useRef<HTMLInputElement>(null);
-  const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState<'CASH' | 'CARD'>('CASH');
-  const [date, setDate] = useState(() => localIsoDate());
-  const [comment, setComment] = useState('');
+  const [initial] = useState(() => ({
+    amount: payment ? formatAmountInput(String(payment.amount)) : '',
+    method: payment ? payment.paymentMethod ?? null : 'CASH' as const,
+    date: localIsoDate(payment && new Date(payment.date)),
+    comment: payment?.comment ?? '',
+  }));
+  const [amount, setAmount] = useState(initial.amount);
+  const [method, setMethod] = useState<'CASH' | 'CARD' | null>(initial.method);
+  const [date, setDate] = useState(initial.date);
+  const [comment, setComment] = useState(initial.comment);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
-  const value = Number(amount.replace(/\s/g, ''));
+  const dirty = amount !== initial.amount || method !== initial.method || date !== initial.date || comment !== initial.comment;
+  // Tegilmagan summa va vaqt aynan o'zi qaytadi: tiyinlar kesilmaydi, to'lov soati 00:00 ga surilmaydi
+  const value = payment && amount === initial.amount ? Number(payment.amount) : Number(amount.replace(/\s/g, ''));
+  const paidAt = payment && date === initial.date ? payment.date : new Date(date);
   const amountError = attempted && !(value > 0);
   const dateError = attempted && !date;
   const debt = debtState(client.stats.balance);
@@ -41,8 +56,10 @@ export default function PaymentModal({ client, onClose, onSaved }: Props) {
     }
     setSaving(true);
     try {
-      await apiClient.post('/transactions', { type: 'INCOME', clientId: client.id, amount: value, currency: 'UZS', date: new Date(date), comment: comment.trim(), paymentMethod: method });
-      toast.success("To'lov qabul qilindi");
+      const body = { type: 'INCOME', clientId: client.id, amount: value, currency: 'UZS', date: paidAt, comment: comment.trim(), paymentMethod: method ?? undefined };
+      if (payment) await apiClient.put(`/transactions/${payment.id}`, body);
+      else await apiClient.post('/transactions', body);
+      toast.success(payment ? "To'lov tuzatildi" : "To'lov qabul qilindi");
       onSaved();
       onClose();
     } catch (err) {
@@ -54,18 +71,18 @@ export default function PaymentModal({ client, onClose, onSaved }: Props) {
 
   return (
     <Modal
-      title="To'lov qabul qilish"
+      title={payment ? "To'lovni tuzatish" : "To'lov qabul qilish"}
       subtitle={`${client.name}. ${debt.kind === 'none' ? debt.label : `${debt.label}: ${formatAmount(debt.amount, client.balanceCurrency)}`}`}
       icon="solar:wallet-money-bold-duotone"
       onClose={onClose}
       dismissible={!saving}
-      guardInput
+      dirty={dirty}
       footer={(
         <>
           <ModalCancelButton disabled={saving} />
           <button type="submit" form={`${id}-form`} disabled={saving} className={PRIMARY}>
             {saving && <Icon icon="solar:refresh-bold-duotone" className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Qabul qilish
+            {payment ? 'Saqlash' : 'Qabul qilish'}
           </button>
         </>
       )}

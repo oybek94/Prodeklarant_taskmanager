@@ -126,6 +126,23 @@ describe("to'lov", () => {
     expect(text()).toContain('Summani yozing');
     expect(apiClient.post).not.toHaveBeenCalled();
   });
+  it("ro'yxatda usuli ko'rinadi va tuzatiladi; tegilmagan summa va vaqt o'zgarmaydi", async () => {
+    client = makeClient({ transactions: [
+      { id: 7, amount: '1500000.50', currency: 'UZS', date: '2026-12-01T09:30:00.000Z', comment: 'Avans', paymentMethod: 'CASH' },
+      { id: 8, amount: '500', currency: 'USD', date: '2025-12-01T09:30:00.000Z', paymentMethod: null },
+    ] });
+    await render();
+    await click(button(/^To'lovlar/));
+    expect(text()).toContain('Naqd, 01.12.2026');
+    // Dollardagi eski to'lov so'mga aylanib ketmasin
+    expect(buttons().filter((b) => nameOf(b).startsWith('Tuzatish'))).toHaveLength(1);
+    await click(button(/^Tuzatish/));
+    await click(button('Karta'));
+    await click(button('Saqlash'));
+    expect(vi.mocked(apiClient.put).mock.calls).toEqual([['/transactions/7', { type: 'INCOME', clientId: 5, amount: 1_500_000.5, currency: 'UZS', date: '2026-12-01T09:30:00.000Z', comment: 'Avans', paymentMethod: 'CARD' }]]);
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(calls('/clients/5')).toBe(2);
+  });
 });
 
 describe('shartnoma', () => {
@@ -146,6 +163,14 @@ describe('shartnoma', () => {
     expect(apiClient.post).not.toHaveBeenCalled();
     expect(text()).toContain('Shartnoma nusxasi');
     expect(field('Shartnoma raqami').value).toBe('12');
+  });
+  it("invoysi bor shartnomada o'chirish tugmasi yo'q, invoyslar soni yozilgan", async () => {
+    contracts = [{ ...contract, invoicesCount: 3 }, { ...contract, id: 10, contractNumber: '14', invoicesCount: 0 }];
+    await render();
+    await click(button(/^Shartnomalar/));
+    expect(text()).toContain('3 ta invoys');
+    expect(text()).not.toContain('0 ta invoys');
+    expect(buttons().map(nameOf).filter((name) => name.endsWith("o'chirish"))).toEqual(["№ 14: o'chirish"]);
   });
   it("ro'yxat kelmasa \"shartnoma yo'q\" demaydi", async () => {
     contracts = new Error('500');

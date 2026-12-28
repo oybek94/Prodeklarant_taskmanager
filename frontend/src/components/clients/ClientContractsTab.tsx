@@ -15,6 +15,8 @@ export interface ClientContractRow {
   consigneeName?: string | null;
   destinationCountry?: string | null;
   contractCurrency?: string | null;
+  /** Invoysi bor shartnomani server o'chirmaydi */
+  invoicesCount?: number;
 }
 
 interface ClientContractsTabProps {
@@ -91,13 +93,15 @@ export default function ClientContractsTab({ clientId, contracts, failed, onRetr
                 <button type="button" onClick={() => onEdit(contract)} className="min-w-0 flex-1 basis-60 px-4 py-3 text-left transition-colors hover:bg-[#F4F6F9] dark:hover:bg-gray-700">
                   <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
                     <span className="font-semibold">№ {contract.contractNumber}</span>
-                    <span className={`text-[13px] tabular-nums ${MUTED}`}>{[formatDateOnly(contract.contractDate), contract.contractCurrency, contract.destinationCountry].filter(Boolean).join(' · ')}</span>
+                    <span className={`text-[13px] tabular-nums ${MUTED}`}>{[formatDateOnly(contract.contractDate), contract.contractCurrency, contract.destinationCountry, contract.invoicesCount ? `${contract.invoicesCount} ta invoys` : null].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className={`mt-0.5 block text-[13px] [overflow-wrap:anywhere] ${MUTED}`}>{contract.sellerName} → {contract.buyerName}</span>
                 </button>
                 <div className="flex shrink-0 max-sm:pb-2 max-sm:pl-2.5">
                   <IconButton icon="solar:copy-bold-duotone" label={`№ ${contract.contractNumber}: nusxa olish`} onClick={() => onDuplicate(contract)} />
-                  <IconButton icon="solar:trash-bin-trash-bold-duotone" label={`№ ${contract.contractNumber}: o'chirish`} danger onClick={() => onDelete(contract)} />
+                  {contract.invoicesCount
+                    ? <span className="w-11 max-sm:hidden" />
+                    : <IconButton icon="solar:trash-bin-trash-bold-duotone" label={`№ ${contract.contractNumber}: o'chirish`} danger onClick={() => onDelete(contract)} />}
                 </div>
               </li>
             ))}

@@ -124,7 +124,7 @@ export class ClientService {
       ...(isAdmin ? clientFields : hideClientMoney(clientFields)),
       tasks: isAdmin ? slimTasks : slimTasks.map(({ title: _title, ...t }) => t),
       transactions: isAdmin
-        ? transactions.map((t) => ({ id: t.id, amount: t.amount, currency: t.currency, date: t.date, comment: t.comment }))
+        ? transactions.map((t) => ({ id: t.id, amount: t.amount, currency: t.currency, date: t.date, comment: t.comment, paymentMethod: t.paymentMethod }))
         : [],
       balanceCurrency: debt.currency,
       stats: {

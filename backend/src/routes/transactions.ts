@@ -705,8 +705,9 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
         clientId: data.clientId ?? null,
         workerId: data.workerId ?? null,
         expenseCategory: data.expenseCategory ?? null,
-        taskId: data.taskId ?? null,
-        branchId: data.branchId ?? null,
+        // Forma ish va filialni yubormaydi: yuborilmagani o'z holicha qoladi, bog'lanish uzilmaydi
+        taskId: data.taskId,
+        branchId: data.branchId,
         virtualCardId: data.virtualCardId ?? null,
         salarySource: data.type === 'SALARY' ? data.salarySource ?? 'SALARY' : null,
       },

@@ -100,7 +100,7 @@ export class ClientRepository {
         },
         transactions: {
           where: { type: 'INCOME' as const },
-          select: { id: true, comment: true, ...debtPaymentSelect },
+          select: { id: true, comment: true, paymentMethod: true, ...debtPaymentSelect },
           orderBy: { date: 'desc' },
         },
       },

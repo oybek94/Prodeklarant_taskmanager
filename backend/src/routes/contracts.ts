@@ -119,10 +119,12 @@ router.get('/client/:clientId', requireAuth(), async (req: AuthRequest, res: Res
           consigneeName: true,
           destinationCountry: true,
           contractCurrency: true,
+          _count: { select: { invoices: true } },
         },
         orderBy: { contractDate: 'desc' }
       });
-      return res.json(contractsList);
+      // Invoysi bor shartnoma o'chirilmaydi: ro'yxatda o'chirish tugmasi ham chiqmasin
+      return res.json(contractsList.map(({ _count, ...contract }) => ({ ...contract, invoicesCount: _count.invoices })));
     }
 
     const contracts = await prisma.contract.findMany({

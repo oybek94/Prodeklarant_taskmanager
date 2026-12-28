@@ -6,7 +6,7 @@ import apiClient from '../lib/api';
 import { confirmAction } from '../lib/confirmAction';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { useIsMobile } from '../utils/useIsMobile';
-import AddLeadModal from '../components/leads/AddLeadModal';
+import LeadFormModal from '../components/leads/LeadFormModal';
 import ImportLeadsModal from '../components/leads/ImportLeadsModal';
 import LeadMobileList from '../components/leads/LeadMobileList';
 import LeadPager from '../components/leads/LeadPager';
@@ -313,7 +313,7 @@ export default function Leads() {
         {content()}
       </div>
 
-      {modal === 'add' && <AddLeadModal onClose={() => setModal(null)} onCreated={reload} />}
+      {modal === 'add' && <LeadFormModal onClose={() => setModal(null)} onSaved={reload} />}
       {modal === 'import' && <ImportLeadsModal onClose={() => setModal(null)} onImported={reload} />}
     </div>
   );

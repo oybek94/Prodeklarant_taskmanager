@@ -1,10 +1,11 @@
-import { useId, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { Modal } from '../common/Modal';
 import { REGIONS } from './leadOptions';
+import type { LeadFull } from './leadStages';
 import { DANGER, FIELD, MUTED, PRIMARY, SECONDARY } from './leadUi';
 
 const EMPTY = {
@@ -12,6 +13,8 @@ const EMPTY = {
   inn: '', productType: '', estimatedExportVolume: '', exportedCountries: '', partners: '',
 };
 type FormKey = keyof typeof EMPTY;
+
+const KEYS = Object.keys(EMPTY) as FormKey[];
 
 const INPUT = `${FIELD} aria-invalid:border-[#B42318]`;
 
@@ -25,9 +28,20 @@ function Field({ label, children }: { label: ReactNode; children: (id: string) =
   );
 }
 
-export default function AddLeadModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+interface Props {
+  /** Berilsa — tahrirlash; oyna har safar lidning hozirgi qiymatlari bilan ochiladi */
+  lead?: LeadFull;
+  onClose: () => void;
+  onSaved: (lead: LeadFull) => void;
+}
+
+export default function LeadFormModal({ lead, onClose, onSaved }: Props) {
   const formId = useId();
-  const [form, setForm] = useState(EMPTY);
+  const [initial] = useState(() => (lead ? Object.fromEntries(KEYS.map((key) => [key, lead[key] ?? ''])) as typeof EMPTY : EMPTY));
+  const [form, setForm] = useState(initial);
+  const [seller, setSeller] = useState(String(lead?.assignedTo?.id ?? ''));
+  const [discount, setDiscount] = useState(lead?.hasDiscount ?? false);
+  const [sellers, setSellers] = useState<{ id: number; name: string }[]>([]);
   const [nameMissing, setNameMissing] = useState(false);
   const [saving, setSaving] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -38,6 +52,24 @@ export default function AddLeadModal({ onClose, onCreated }: { onClose: () => vo
     </Field>
   );
 
+  const editing = lead !== undefined;
+  useEffect(() => {
+    if (!editing) return;
+    apiClient.get('/workers', { params: { forDropdown: true } })
+      .then(({ data }) => setSellers(data.filter((worker: { role: string; active?: boolean }) => worker.active !== false && ['MANAGER', 'ADMIN', 'SELLER'].includes(worker.role))))
+      .catch(() => { /* ro'yxat kelmasa, hozirgi sotuvchi o'zgarmay turadi */ });
+  }, [editing]);
+  // Ishdan ketgan sotuvchi ro'yxatda bo'lmasa ham "Biriktirilmagan" bo'lib ko'rinmasin
+  const current = lead?.assignedTo;
+  const sellerOptions = current && !sellers.some(({ id }) => id === current.id) ? [current, ...sellers] : sellers;
+
+  /** Faqat o'zgargan maydonlar: shu payt boshqa xodim yozgani ustidan yozilmaydi */
+  const changes = () => ({
+    ...Object.fromEntries(KEYS.filter((key) => form[key] !== initial[key]).map((key) => [key, form[key].trim() || null])),
+    ...(seller !== String(current?.id ?? '') ? { assignedToId: seller ? Number(seller) : null } : {}),
+    ...(discount !== lead?.hasDiscount ? { hasDiscount: discount } : {}),
+  });
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.companyName.trim()) {
@@ -47,12 +79,12 @@ export default function AddLeadModal({ onClose, onCreated }: { onClose: () => vo
     }
     setSaving(true);
     try {
-      await apiClient.post('/leads', form);
-      toast.success("Lid qo'shildi");
-      onCreated();
+      const { data } = lead ? await apiClient.put(`/leads/${lead.id}`, changes()) : await apiClient.post('/leads', form);
+      toast.success(lead ? "Ma'lumotlar saqlandi" : "Lid qo'shildi");
+      onSaved(data);
       onClose();
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Lid qo'shilmadi"));
+      toast.error(apiErrorMessage(err, lead ? "Ma'lumotlar saqlanmadi" : "Lid qo'shilmadi"));
     } finally {
       setSaving(false);
     }
@@ -60,7 +92,7 @@ export default function AddLeadModal({ onClose, onCreated }: { onClose: () => vo
 
   return (
     <Modal
-      title="Yangi lid"
+      title={lead ? 'Lidni tahrirlash' : 'Yangi lid'}
       icon="solar:target-bold-duotone"
       onClose={onClose}
       dismissible={!saving}
@@ -72,7 +104,7 @@ export default function AddLeadModal({ onClose, onCreated }: { onClose: () => vo
           </button>
           <button type="submit" form={formId} disabled={saving} className={PRIMARY}>
             {saving && <Icon icon="solar:refresh-bold-duotone" className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Lid qo'shish
+            {lead ? 'Saqlash' : "Lid qo'shish"}
           </button>
         </>
       )}
@@ -104,20 +136,38 @@ export default function AddLeadModal({ onClose, onCreated }: { onClose: () => vo
             {(id) => (
               <select id={id} className={INPUT} value={form.region} onChange={(e) => set('region', e.target.value)}>
                 <option value="">Tanlanmagan</option>
-                {REGIONS.map((region) => <option key={region} value={region}>{region}</option>)}
+                {/* Import qilingan boshqacha yozuv ("Namangan viloyati") yo'qolib qolmaydi */}
+                {[...new Set([...REGIONS, ...(initial.region ? [initial.region] : [])])].map((region) => <option key={region} value={region}>{region}</option>)}
               </select>
             )}
           </Field>
           {text('district', 'Tuman', { placeholder: 'Uychi tumani' })}
         </div>
-        <details className="group rounded-xl border border-[#E3E6EB] dark:border-gray-700">
+        {lead && (
+          <div className="grid items-end gap-4 sm:grid-cols-2">
+            <Field label="Sotuvchi">
+              {(id) => (
+                <select id={id} className={INPUT} value={seller} onChange={(e) => setSeller(e.target.value)}>
+                  <option value="">Biriktirilmagan</option>
+                  {sellerOptions.map(({ id: sellerId, name }) => <option key={sellerId} value={sellerId}>{name}</option>)}
+                </select>
+              )}
+            </Field>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-[#151A22] dark:text-gray-300">
+              <input type="checkbox" className="h-5 w-5 accent-[#004E98]" checked={discount} onChange={(e) => setDiscount(e.target.checked)} />
+              Chegirma berilgan
+            </label>
+          </div>
+        )}
+        <details open={editing} className="group rounded-xl border border-[#E3E6EB] dark:border-gray-700">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-semibold text-[#151A22] dark:text-gray-100 [&::-webkit-details-marker]:hidden">
             Qo'shimcha ma'lumotlar
             <Icon icon="solar:alt-arrow-down-bold-duotone" className={`h-5 w-5 transition-transform group-open:rotate-180 ${MUTED}`} aria-hidden="true" />
           </summary>
           <div className="grid gap-4 px-3.5 pb-4 pt-1 sm:grid-cols-2">
             {text('inn', 'STIR', { inputMode: 'numeric', placeholder: '123456789' })}
-            {text('estimatedExportVolume', 'Taxminiy hajmi, tonna', { type: 'number', min: 0, step: 'any', inputMode: 'decimal', placeholder: '100' })}
+            {/* Importda "100 tonna" deb yozilgan bo'lishi mumkin: son maydoni uni bo'sh ko'rsatib, o'chirib yuborardi */}
+            {text('estimatedExportVolume', 'Taxminiy hajmi, tonna', { ...(lead ? {} : { type: 'number', min: 0, step: 'any' }), inputMode: 'decimal', placeholder: '100' })}
             {text('productType', 'Mahsulot turi', { placeholder: 'Meva-sabzavot' })}
             {text('exportedCountries', 'Eksport davlatlari', { placeholder: 'Rossiya, Xitoy' })}
             {text('partners', 'Hamkorlari', { placeholder: 'Logistika kompaniyasi, agent' })}

@@ -298,6 +298,11 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
   const editMatch = location.pathname.match(/^\/clients\/(\d+)\/edit$/);
   const editClientId = editMatch ? Number(editMatch[1]) : null;
   const showClientForm = showForm || (isMobile && isNewClientRoute);
+  /** Manzildan ham chiqiladi: undagi lid ma'lumoti qolsa, keyingi yangi mijoz ham o'sha lidga bog'lanib qolardi */
+  const closeClientForm = () => {
+    setShowForm(false);
+    if (isNewClientRoute) navigate('/clients');
+  };
   const showEditClientForm = showEditModal || (isMobile && !!editClientId);
 
   useEffect(() => {
@@ -983,14 +988,11 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
               });
           } catch(err) {
               console.error('Lid statusini yangilashda xatolik', err);
+              toast.error("Mijoz qo'shildi, lekin lid bosqichi o'zgarmadi");
           }
       }
 
-      if (isMobile && isNewClientRoute) {
-        navigate('/clients');
-      } else {
-        setShowForm(false);
-      }
+      closeClientForm();
       setForm({
         name: '',
         assignedUserId: '',
@@ -1480,7 +1482,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
           {/* Stats Cards removed as per user request */}          {/* Add Client Modal */}
           {showClientForm && (
             <ModalOverlay
-              onClose={() => { if (isMobile && isNewClientRoute) navigate('/clients'); else setShowForm(false); }}
+              onClose={closeClientForm}
               label="Yangi mijoz"
               guardInput
               className={isMobile && isNewClientRoute ? 'items-start bg-white backdrop-blur-none' : undefined}
@@ -1502,13 +1504,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   <button
                     type="button"
                     aria-label="Yopish"
-                    onClick={() => {
-                      if (isMobile && isNewClientRoute) {
-                        navigate('/clients');
-                      } else {
-                        setShowForm(false);
-                      }
-                    }}
+                    onClick={closeClientForm}
                     className="shrink-0 w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center"
                   >
                     <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5" />
@@ -1657,13 +1653,7 @@ const Clients: React.FC<ClientsProps> = ({ isModalMode = false, modalClientId, m
                   <div className="mt-auto flex justify-end gap-2.5 px-6 sm:px-8 py-5 bg-gray-50 border-t border-gray-100">
                     <button
                       type="button"
-                      onClick={() => {
-                        if (isMobile && isNewClientRoute) {
-                          navigate('/clients');
-                        } else {
-                          setShowForm(false);
-                        }
-                      }}
+                      onClick={closeClientForm}
                       className="h-[46px] px-6 border border-gray-300 rounded-xl bg-white text-gray-900 text-sm font-bold hover:bg-gray-50"
                     >
                       Bekor

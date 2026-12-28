@@ -21,6 +21,10 @@ export const callLabel = (iso: string, now: Date): { text: string; late: boolean
 export const nextCall = (lead: Pick<Lead, 'nextCallAt' | 'stage'>, now: Date) =>
   lead.nextCallAt && !FINISHED_STAGES.includes(lead.stage) ? callLabel(lead.nextCallAt, now) : null;
 
+/** Bugungi navbatdagi lid: vaqti bugun yoki o'tib ketgan (backend utils/lead-due.ts bilan bir xil) */
+export const isCallDue = (lead: Pick<Lead, 'nextCallAt' | 'stage'>, now: Date): boolean =>
+  lead.nextCallAt !== null && !FINISHED_STAGES.includes(lead.stage) && dayStart(new Date(lead.nextCallAt)) <= dayStart(now);
+
 /** "24.12.2026 15:00" */
 export const formatDateTime = (iso: string): string => {
   const date = new Date(iso);

@@ -6,6 +6,7 @@ import { AuthRequest } from '../middleware/auth';
 import multer from 'multer';
 import { compareDueCalls, isLeadDue } from '../utils/lead-due';
 import { compareLeads, isMemorySort, leadListWhere, matchesVolume } from '../utils/lead-list';
+import { leadProgressSchema, loadLead, stageChangeNote } from '../utils/lead-detail';
 import { listPagination } from '../utils/list-pagination';
 import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import { canDeleteAnyLead, canDeleteLead, LEAD_DELETE_FORBIDDEN } from './leads.guards';
@@ -292,16 +293,7 @@ router.get('/stats', async (req: AuthRequest, res: Response) => {
 // GET /api/leads/:id — Bitta lid
 router.get('/:id', async (req: AuthRequest, res: Response) => {
     try {
-        const lead = await prisma.lead.findUnique({
-            where: { id: Number(req.params.id) },
-            include: {
-                assignedTo: { select: { id: true, name: true } },
-                activities: {
-                    include: { user: { select: { id: true, name: true } } },
-                    orderBy: { createdAt: 'desc' },
-                },
-            },
-        });
+        const lead = await loadLead(Number(req.params.id));
         if (!lead) return res.status(404).json({ error: 'Lid topilmadi' });
         res.json(lead);
     } catch (err: any) {
@@ -357,10 +349,13 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
     try {
         const id = Number(req.params.id);
         const {
-            companyName, inn, productType, phone, contactPerson, stage,
-            assignedToId, lostReason, nextCallAt, estimatedExportVolume,
+            companyName, inn, productType, phone, contactPerson,
+            assignedToId, estimatedExportVolume,
             region, district, exportedCountries, partners, clientId, hasDiscount
         } = req.body;
+        const progress = leadProgressSchema.safeParse(req.body);
+        if (!progress.success) return res.status(400).json({ error: "Yozuv, bosqich yoki qo'ng'iroq vaqti noto'g'ri to'ldirilgan" });
+        const { activity, stage, lostReason, nextCallAt } = progress.data;
 
         const existing = await prisma.lead.findUnique({ where: { id } });
         if (!existing) return res.status(404).json({ error: 'Lid topilmadi' });
@@ -376,7 +371,7 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
         if (assignedToId !== undefined) data.assignedToId = assignedToId ? Number(assignedToId) : null;
         if (lostReason !== undefined) data.lostReason = lostReason;
         if (nextCallAt !== undefined) {
-            data.nextCallAt = nextCallAt ? new Date(nextCallAt) : null;
+            data.nextCallAt = nextCallAt;
             data.reminderSent = false;
         }
         if (hasDiscount !== undefined) data.hasDiscount = hasDiscount;
@@ -394,33 +389,28 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
         if (exportedCountries !== undefined) data.exportedCountries = exportedCountries;
         if (partners !== undefined) data.partners = partners;
 
-        const lead = await prisma.lead.update({
-            where: { id },
-            data,
-            include: { assignedTo: { select: { id: true, name: true } } },
+        // Bosqich, yozuv va keyingi vaqt birga saqlanadi: yarmi yozilib qolmaydi
+        const userId = req.user?.id;
+        const savedAt = Date.now();
+        const { lead, currentActivity } = await prisma.$transaction(async (tx) => {
+            const lead = await tx.lead.update({
+                where: { id },
+                data,
+                include: { assignedTo: { select: { id: true, name: true } } },
+            });
+            const currentActivity = userId && stage && stage !== existing.stage
+                ? await tx.leadActivity.create({
+                    data: { leadId: id, userId, type: 'stage_change', note: stageChangeNote(existing.stage, stage, lostReason), createdAt: new Date(savedAt) },
+                })
+                : null;
+            // Ro'yxatda oxirgi yozuv ko'rinadi: xodim yozgani bosqich yozuvidan keyin turadi
+            if (userId && activity) {
+                await tx.leadActivity.create({ data: { leadId: id, userId, ...activity, createdAt: new Date(savedAt + 1) } });
+            }
+            return { lead, currentActivity };
         });
 
-        // Bosqich o'zgargan bo'lsa faoliyat yozish
-        if (stage && stage !== existing.stage && req.user) {
-            const stageLabels: Record<string, string> = {
-                COLD: 'Yangi',
-                IN_PROGRESS: 'Aloqaga chiqildi',
-                MEETING: 'Uchrashuv belgilandi',
-                FOLLOW_UP: "O'ylanyapti",
-                CLOSED_WON: 'Mijoz',
-                CLOSED_LOST: 'Rad etdi',
-                WRONG_NUMBER: "Raqam xato",
-                UNREACHABLE: "O'chiq / Ko'tarmadi",
-            };
-            const currentActivity = await prisma.leadActivity.create({
-                data: {
-                    leadId: id,
-                    userId: req.user.id,
-                    type: 'stage_change',
-                    note: `Bosqich: ${stageLabels[existing.stage] || existing.stage} → ${stageLabels[stage] || stage}${lostReason ? ` (Sabab: ${lostReason})` : ''}`,
-                },
-            });
-
+        if (currentActivity && req.user) {
             if (stage === 'CLOSED_WON') {
                 // Sotuvchini aniqlash (aloqa o'rnatgan yoki uchrashuv belgilagan xodim)
                 let actualSellerName = lead.assignedTo?.name || req.user.name;
@@ -468,6 +458,18 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
                 });
                 
                 await Promise.all(notifyPromises);
+
+                // Tabrik yopilgach "o'qilgan" bo'ladi, admin qiladigan ish esa alohida xabarda qoladi
+                if (!lead.clientId) {
+                    await notify({
+                        userIds: adminIds,
+                        type: 'SYSTEM',
+                        title: 'Mijoz kartasini oching',
+                        message: `${lead.companyName} mijoz bo'ldi (sotuvchi: ${actualSellerName}). Kartasi hali ochilmagan.`,
+                        actionUrl: `/leads/${lead.id}`,
+                        excludeUserId: req.user.id,
+                    });
+                }
             }
         }
 
@@ -498,7 +500,7 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
             }
         }
 
-        res.json(lead);
+        res.json(await loadLead(id));
     } catch (err: any) {
         res.status(500).json({ error: err.message });
     }

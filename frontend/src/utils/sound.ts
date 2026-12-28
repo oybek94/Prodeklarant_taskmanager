@@ -34,3 +34,24 @@ export const playNotificationSound = (): void => {
     console.error('Audio play blocked:', e);
   }
 };
+
+/** Eslatma saqlangani yoki yuborilganini bildiruvchi qisqa ikki nota (E5, A5) */
+export const playSuccessSound = (): void => {
+  try {
+    const ctx = new AudioContext();
+    const note = (frequency: number, start: number, duration: number) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const at = ctx.currentTime + start;
+      oscillator.frequency.setValueAtTime(frequency, at);
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(0.3, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.01, at + duration);
+      oscillator.connect(gain).connect(ctx.destination);
+      oscillator.start(at);
+      oscillator.stop(at + duration);
+    };
+    note(659.25, 0, 0.15);
+    note(880, 0.1, 0.4);
+  } catch { /* ovoz chiqmasa ham amal bajarilgan */ }
+};

@@ -48,3 +48,28 @@ export interface Lead {
   activities: { note: string | null; createdAt: string; type: string }[];
   invoicesCount?: number;
 }
+
+export interface LeadActivity {
+  id: number;
+  type: string;
+  note: string | null;
+  createdAt: string;
+  user: { id: number; name: string };
+}
+
+/** Lid sahifasidagi to'liq ma'lumot (GET va PUT /leads/:id bir xil qaytaradi) */
+export interface LeadFull extends Omit<Lead, 'activities' | 'invoicesCount'> {
+  inn: string | null;
+  productType: string | null;
+  lostReason: string | null;
+  hasDiscount: boolean;
+  createdAt: string;
+  clientId: number | null;
+  /** Faqat "Mijoz" bosqichida: biriktirilgan yoki nomi/telefoni bo'yicha topilgan karta */
+  client: { id: number; name: string } | null;
+  activities: LeadActivity[];
+}
+
+/** O'chirish huquqi backend (leads.guards.ts) bilan bir xil: tugma faqat ishlaydigan joyda ko'rinadi */
+export const canDeleteLead = (user: { id: number; role: string } | null, lead: Pick<Lead, 'assignedTo'>): boolean =>
+  user !== null && (user.role === 'ADMIN' || user.role === 'MANAGER' || lead.assignedTo?.id === user.id);

@@ -1,6 +1,6 @@
 import { formatDateTime } from './leadCall';
 import type { LeadFull } from './leadStages';
-import { CARD, MUTED, SECONDARY } from './leadUi';
+import { CARD, MUTED, SECONDARY } from '../common/ui';
 
 const volumeText = (volume: string | null): string | null =>
   volume && (Number.isNaN(Number(volume)) ? volume : Math.round(Number(volume)).toLocaleString('ru-RU'));

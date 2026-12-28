@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Icon } from '@iconify/react';
 import { formatDateTime } from './leadCall';
 import type { LeadActivity } from './leadStages';
-import { CARD, LINK, MUTED, SECONDARY } from './leadUi';
+import { CARD, LINK, MUTED, SECONDARY } from '../common/ui';
 
 /** Turi so'z bilan ham yoziladi: belgining o'zidan qo'ng'iroqmi yoki izohmi bilinmaydi */
 const KINDS: Record<string, { label: string; icon: string }> = {

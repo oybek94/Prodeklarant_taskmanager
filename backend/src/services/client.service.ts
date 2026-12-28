@@ -165,6 +165,7 @@ export class ClientService {
         dealAmount: isAdmin ? dealAmount : 0,
         totalDealAmount: isAdmin ? totalDealAmount : 0,
         totalIncome: isAdmin ? totalIncome : 0,
+        initialDebt: isAdmin ? debt.initialDebt : 0,
         balance: isAdmin ? balance : 0,
         tasksByBranch,
         totalTasks,

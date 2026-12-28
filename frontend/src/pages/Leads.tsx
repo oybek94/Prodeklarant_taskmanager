@@ -13,7 +13,7 @@ import LeadPager from '../components/leads/LeadPager';
 import LeadTable from '../components/leads/LeadTable';
 import { REGIONS } from '../components/leads/leadOptions';
 import type { Lead, LeadStage } from '../components/leads/leadStages';
-import { DANGER, DANGER_BUTTON, FIELD, LINK, MUTED, PRIMARY, SECONDARY } from '../components/leads/leadUi';
+import { DANGER, DANGER_BUTTON, FIELD, LINK, MUTED, PRIMARY, SECONDARY } from '../components/common/ui';
 import { NO_FILTERS, TABS, TEXT_FILTERS, filterParams, loadView, saveView, type LeadTab, type LeadView, type TextFilters } from '../components/leads/leadView';
 
 /** Jadvalga joy yetadigan eng tor ekran; undan torida qo'ng'iroq tugmali ro'yxat */

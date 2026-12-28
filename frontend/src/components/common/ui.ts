@@ -1,4 +1,4 @@
-/** Lidlar sahifasidagi umumiy ko'rinishlar: hamma qismi bitta rang to'plamida */
+/** Lidlar va Mijozlar sahifalaridagi umumiy ko'rinishlar: hamma qismi bitta rang to'plamida */
 export const MUTED = 'text-[#5B6472] dark:text-gray-400';
 export const LINK = 'text-[#004E98] dark:text-[#A9CEF5]';
 export const DANGER = 'text-[#B42318] dark:text-red-400';

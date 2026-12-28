@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { StatusBadge } from '../invoices/helpers';
-import type { ClientDetail } from './ClientOverview';
+import type { ClientTask } from './clientTypes';
 
 export interface MonthlyTaskCount {
   month: string;
@@ -11,7 +11,7 @@ export interface MonthlyTaskCount {
 }
 
 interface ClientTasksTabProps {
-  tasks: ClientDetail['tasks'];
+  tasks: ClientTask[];
   monthly: MonthlyTaskCount[];
   onOpenTask: (taskId: number) => void;
 }

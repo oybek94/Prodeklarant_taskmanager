@@ -14,7 +14,7 @@ import LeadHistory from '../components/leads/LeadHistory';
 import LeadInfo from '../components/leads/LeadInfo';
 import { dialNumber, nextCall } from '../components/leads/leadCall';
 import { canDeleteLead, stageOf, type Lead, type LeadActivity, type LeadFull } from '../components/leads/leadStages';
-import { CARD, DANGER, LINK, MUTED, PRIMARY, SECONDARY } from '../components/leads/leadUi';
+import { CARD, DANGER, LINK, MUTED, PRIMARY, SECONDARY } from '../components/common/ui';
 import { filterParams, loadView } from '../components/leads/leadView';
 
 const QUEUE_LIMIT = 100;

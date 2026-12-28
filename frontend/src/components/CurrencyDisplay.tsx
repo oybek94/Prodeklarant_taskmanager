@@ -22,20 +22,16 @@ const CurrencyDisplay = ({
   const originalCurrency = originalCurrencyProp || 'UZS';
   const isNonStandard = originalCurrency !== 'USD' && originalCurrency !== 'UZS';
 
-  if (forceOriginal || isNonStandard) {
+  // Kursi ham, so'mdagi qiymati ham berilmagan dollar o'z valyutasida chiqadi: oldin "UZS 220" bo'lib qolardi
+  const uzsAmount = originalCurrency === 'UZS' ? amount : amountUzs ?? (exchangeRate ? amount * exchangeRate : null);
+
+  if (forceOriginal || isNonStandard || uzsAmount === null) {
     return (
       <span className={className}>
         {formatAmount(amount, originalCurrency)}
       </span>
     );
   }
-
-  const uzsAmount =
-    amountUzs !== undefined
-      ? amountUzs
-      : originalCurrency === 'UZS'
-      ? amount
-      : amount * (exchangeRate || 1);
 
   return (
     <span className={className}>

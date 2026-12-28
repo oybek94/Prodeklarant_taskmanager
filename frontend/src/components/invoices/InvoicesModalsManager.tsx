@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import TaskProcessModal from '../tasks/TaskProcessModal';
-import Clients from '../../pages/Clients';
+import ClientWindow from '../clients/ClientWindow';
 import { CreateInvoiceModal } from './CreateInvoiceModal';
 import type { Invoice, Client, Contract, Branch, CreateTaskForm } from './types';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -118,7 +118,7 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
       )}
 
       {showClientModalId && (
-        <Clients isModalMode={true} modalClientId={showClientModalId} modalContractId={showContractModalId || undefined} onCloseModal={() => {
+        <ClientWindow key={showClientModalId} clientId={showClientModalId} contractId={showContractModalId || undefined} onClose={() => {
           setShowClientModalId(null);
           setShowContractModalId(null);
         }} />

@@ -7,7 +7,7 @@ import { playSuccessSound } from '../../utils/sound';
 import { isCallDue, nextCall } from './leadCall';
 import { EMPTY_DRAFT, PLAN_PRESETS, isDirty, isPast, leadUpdate, localInput, presetValue, weekday, type LeadDraft } from './leadDraft';
 import { FINISHED_STAGES, STAGES, type LeadFull, type LeadStage } from './leadStages';
-import { CARD, DANGER, FIELD, MUTED, PRIMARY, choice } from './leadUi';
+import { CARD, DANGER, FIELD, MUTED, PRIMARY, choice } from '../common/ui';
 
 interface Props {
   lead: LeadFull;

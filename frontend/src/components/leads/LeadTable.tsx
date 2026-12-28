@@ -3,7 +3,7 @@ import { Icon } from '@iconify/react';
 import { Link, useNavigate } from 'react-router-dom';
 import { dialNumber, formatDateTime, nextCall } from './leadCall';
 import { stageOf, type Lead, type LeadStage } from './leadStages';
-import { DANGER, LINK, MUTED } from './leadUi';
+import { DANGER, LINK, MUTED } from '../common/ui';
 
 export type SortField = '' | 'companyName' | 'region' | 'estimatedExportVolume' | 'stage' | 'nextCallAt';
 export interface LeadSort { sortField: SortField; sortOrder: 'asc' | 'desc' }

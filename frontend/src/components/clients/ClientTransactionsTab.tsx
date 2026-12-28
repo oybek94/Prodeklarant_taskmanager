@@ -1,91 +1,57 @@
-import { useMemo } from 'react';
 import { Icon } from '@iconify/react';
 import { formatAmount } from '../../utils/currencyFormatting';
-import type { ClientDetail } from './ClientOverview';
+import { formatDateOnly } from '../../utils/dateFormatting';
+import { MUTED, PRIMARY } from '../common/ui';
+import type { ClientPayment } from './clientTypes';
 
 interface ClientTransactionsTabProps {
-  transactions: ClientDetail['transactions'];
-  canAdd: boolean;
+  transactions: ClientPayment[];
   onAdd: () => void;
 }
 
-const ClientTransactionsTab = ({ transactions, canAdd, onAdd }: ClientTransactionsTabProps) => {
-  // Valyutalar aralash bo'lishi mumkin — har biri alohida jamlanadi, bir-biriga qo'shilmaydi
-  const totals = useMemo(() => {
-    const byCurrency = new Map<string, number>();
-    for (const t of transactions) {
-      const currency = t.currency || 'UZS';
-      byCurrency.set(currency, (byCurrency.get(currency) || 0) + Number(t.amount || 0));
-    }
-    return [...byCurrency.entries()];
-  }, [transactions]);
+export default function ClientTransactionsTab({ transactions, onAdd }: ClientTransactionsTabProps) {
+  // Eski to'lovlar dollarda bo'lishi mumkin: har valyuta alohida jamlanadi, bir-biriga qo'shilmaydi
+  const totals = new Map<string, number>();
+  for (const { amount, currency } of transactions) totals.set(currency, (totals.get(currency) ?? 0) + Number(amount));
 
-  const addButton = canAdd && (
-    <button
-      type="button"
-      onClick={onAdd}
-      className="h-9 px-3 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5 shrink-0"
-    >
-      <Icon icon="solar:add-circle-bold-duotone" className="w-4 h-4" />
+  const addButton = (
+    <button type="button" onClick={onAdd} className={PRIMARY}>
+      <Icon icon="solar:wallet-money-bold-duotone" className="h-5 w-5" aria-hidden="true" />
       To'lov qabul qilish
     </button>
   );
 
   if (transactions.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-14 rounded-2xl border border-dashed border-gray-200 dark:border-slate-700">
-        <Icon icon="solar:wallet-money-bold-duotone" className="w-10 h-10 text-gray-300 dark:text-gray-600 mb-3" />
-        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">To'lovlar yo'q</p>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-4">
-          {canAdd ? 'Mijozdan kelgan to\'lovlar shu yerda ko\'rinadi' : 'To\'lovlar faqat administratorga ko\'rinadi'}
-        </p>
+      <div className="flex flex-col items-center gap-1.5 px-4 py-14 text-center">
+        <Icon icon="solar:wallet-money-bold-duotone" className={`h-10 w-10 ${MUTED}`} aria-hidden="true" />
+        <p className="m-0 text-[15px] font-semibold">Hali to'lov yo'q</p>
+        <p className={`m-0 mb-3 text-sm ${MUTED}`}>Mijozdan kelgan to'lovlar shu yerda ko'rinadi.</p>
         {addButton}
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-baseline gap-x-4 gap-y-1 flex-wrap">
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            Jami <span className="tabular-nums">{transactions.length}</span> ta to'lov:
-          </span>
-          {totals.map(([currency, sum]) => (
-            <span key={currency} className="text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {formatAmount(sum, currency)}
-            </span>
-          ))}
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="m-0 text-sm">
+          <span className={MUTED}>{transactions.length} ta to'lov, jami </span>
+          <span className="font-bold tabular-nums">{[...totals].map(([currency, sum]) => formatAmount(sum, currency)).join(' va ')}</span>
+        </p>
         {addButton}
       </div>
-
-      <ul className="rounded-2xl border border-gray-200 dark:border-slate-700 divide-y divide-gray-100 dark:divide-slate-700/60 overflow-hidden">
-        {transactions.map((t) => (
-          <li key={t.id} className="flex items-start gap-3 px-4 py-3 bg-white dark:bg-slate-800/60">
-            <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
-              <Icon icon="solar:arrow-left-down-bold-duotone" className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
-                  +{formatAmount(Number(t.amount), t.currency || 'UZS')}
-                </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums shrink-0">
-                  {new Date(t.date).toLocaleDateString('uz-UZ')}
-                </span>
-              </div>
-              {t.comment ? (
-                <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400 break-words">{t.comment}</p>
-              ) : (
-                <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">Izohsiz</p>
-              )}
+      <ul className="m-0 list-none divide-y divide-[#E3E6EB] overflow-hidden rounded-2xl border border-[#E3E6EB] bg-white p-0 dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
+        {transactions.map((payment) => (
+          <li key={payment.id} className="px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-semibold tabular-nums">{formatAmount(Number(payment.amount), payment.currency)}</span>
+              <span className={`shrink-0 text-[13px] tabular-nums ${MUTED}`}>{formatDateOnly(payment.date)}</span>
             </div>
+            {payment.comment && <p className={`m-0 mt-0.5 text-[13px] [overflow-wrap:anywhere] ${MUTED}`}>{payment.comment}</p>}
           </li>
         ))}
       </ul>
     </div>
   );
-};
-
-export default ClientTransactionsTab;
+}

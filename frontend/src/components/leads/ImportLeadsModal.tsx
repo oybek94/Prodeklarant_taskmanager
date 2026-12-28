@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { Modal } from '../common/Modal';
-import { MUTED, PRIMARY, SECONDARY } from './leadUi';
+import { MUTED, PRIMARY, SECONDARY } from '../common/ui';
 
 /** Server ustunlarni nomi bo'yicha emas, tartibi bo'yicha o'qiydi (backend routes/leads.ts, POST /import) */
 const COLUMNS = ['Firma nomi', 'Viloyat', 'Tuman', 'STIR', 'Telefon', "Mas'ul shaxs", 'Taxminiy hajmi', 'Mahsulot turi', 'Eksport davlatlari', 'Hamkorlari'];

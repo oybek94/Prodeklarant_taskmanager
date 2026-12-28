@@ -1,7 +1,7 @@
 import { Icon } from '@iconify/react';
 import { dialNumber, nextCall } from './leadCall';
 import { stageOf, type Lead } from './leadStages';
-import { DANGER, LINK, MUTED } from './leadUi';
+import { DANGER, LINK, MUTED } from '../common/ui';
 
 interface Props {
   leads: Lead[];

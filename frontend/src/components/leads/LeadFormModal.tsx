@@ -6,7 +6,7 @@ import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { Modal } from '../common/Modal';
 import { REGIONS } from './leadOptions';
 import type { LeadFull } from './leadStages';
-import { DANGER, FIELD, MUTED, PRIMARY, SECONDARY } from './leadUi';
+import { DANGER, FIELD, MUTED, PRIMARY, SECONDARY } from '../common/ui';
 
 const EMPTY = {
   companyName: '', phone: '', contactPerson: '', region: '', district: '',

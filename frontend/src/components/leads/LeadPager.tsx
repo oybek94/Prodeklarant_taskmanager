@@ -1,5 +1,5 @@
 import { Icon } from '@iconify/react';
-import { MUTED, SECONDARY } from './leadUi';
+import { MUTED, SECONDARY } from '../common/ui';
 
 interface Props {
   page: number;

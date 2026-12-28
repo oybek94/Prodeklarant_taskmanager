@@ -103,8 +103,21 @@ function requireModelFields<T extends z.ZodTypeAny>(schema: T) {
 }
 
 export const agreementCreateSchema = requireModelFields(z.object(baseShape));
+/**
+ * Zod 4 da `.partial()` standart qiymatlarni olib tashlamaydi: yuborilmagan
+ * `status` DRAFT bo'lib, faol shartnomani qoralamaga tushirib yuborardi.
+ * Shuning uchun `.default()` li maydonlar bu yerda alohida ixtiyoriy qilinadi.
+ */
 export const agreementUpdateSchema = requireModelFields(z.object(baseShape).partial().extend({
-  paymentModel: z.enum(['PREPAID', 'MONTHLY', 'PER_COUNT', 'PER_AMOUNT']),
+  paymentModel: baseShape.paymentModel,
+  templateVersion: baseShape.templateVersion.removeDefault().optional(),
+  status: baseShape.status.removeDefault().optional(),
+  prepaidRevertDays: baseShape.prepaidRevertDays.removeDefault().optional(),
+  pricingMode: baseShape.pricingMode.removeDefault().optional(),
+  tariffs: baseShape.tariffs.removeDefault().optional(),
+  vatPayer: baseShape.vatPayer.removeDefault().optional(),
+  signingPlace: baseShape.signingPlace.removeDefault().optional(),
+  includeSeal: baseShape.includeSeal.removeDefault().optional(),
 }));
 export const terminateSchema = z.object({
   terminationReason: z.string().min(1),

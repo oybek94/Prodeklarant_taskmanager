@@ -188,6 +188,9 @@ describe('shartnoma oynasi', () => {
     expect(asked).toEqual([]);
     expect(vi.mocked(apiClient.get).mock.calls.map(([url]) => url)).not.toContain('/service-agreements/77');
     expect(button('Saqlangan').disabled).toBe(true);
+    // Faol shartnoma qoralamaga qaytmaydi
+    expect(document.querySelector('input[type="radio"]')).not.toBeNull();
+    expect(text()).not.toContain('Qoralama');
   });
 
   it("saqlanmagan o'zgarish bilan menyu yoki orqaga orqali chiqishdan oldin so'raydi", async () => {

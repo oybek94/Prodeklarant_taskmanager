@@ -189,8 +189,13 @@ router.patch('/:id', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req: AuthRe
     const before = await prisma.serviceAgreement.findUnique({ where: { id } });
     if (!before) return res.status(404).json({ error: 'Shartnoma topilmadi' });
     if (before.status === 'TERMINATED') return res.status(400).json({ error: "Tugatilgan shartnoma o'zgartirilmaydi" });
+    // Aks holda faol shartnomani qoralamaga qaytarib, keyin o'chirib yuborish mumkin bo'lardi
+    if (before.status === 'ACTIVE' && parsed.data.status === 'DRAFT') {
+      return res.status(400).json({ error: "Faol shartnoma qoralamaga qaytarilmaydi, uni tugatish mumkin" });
+    }
     const updated = await prisma.serviceAgreement.update({
-      where: { id },
+      // Tekshiruv bilan yozuv orasida holat o'zgargan bo'lsa, hech narsa yozilmaydi (P2025)
+      where: { id, status: before.status },
       data: {
         ...toPrismaUpdateData(parsed.data),
         updatedById: req.user?.id ?? null,
@@ -203,7 +208,9 @@ router.patch('/:id', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req: AuthRe
     });
     res.json(updated);
   } catch (error: unknown) {
-    if (isPrismaError(error, 'P2025')) return res.status(404).json({ error: 'Shartnoma topilmadi' });
+    if (isPrismaError(error, 'P2025')) {
+      return res.status(400).json({ error: "Shartnoma boshqa joyda o'zgartirilgan. Sahifani yangilab, qayta kiriting." });
+    }
     if (isPrismaError(error, 'P2002')) {
       return res.status(409).json({ error: 'Bu shartnoma raqami allaqachon band' });
     }
@@ -219,7 +226,8 @@ router.post('/:id/terminate', requireAuth(...AGREEMENT_MANAGER_ROLES), async (re
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
   try {
     const updated = await prisma.serviceAgreement.update({
-      where: { id },
+      // Tugatilganini qayta tugatib, sanasi va sababini almashtirib bo'lmaydi
+      where: { id, status: { not: 'TERMINATED' } },
       data: {
         status: 'TERMINATED',
         terminatedAt: new Date(),

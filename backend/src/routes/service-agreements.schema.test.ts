@@ -120,3 +120,7 @@ describe('agreementUpdateSchema', () => {
     expect(r.success).toBe(true);
   });
 });
+
+it("qisman tahrirda yuborilmagan maydonga standart qiymat qo'shilmaydi", () => {
+  expect(agreementUpdateSchema.parse({ paymentModel: 'PREPAID', creditLimit: null })).toEqual({ paymentModel: 'PREPAID', creditLimit: null });
+});

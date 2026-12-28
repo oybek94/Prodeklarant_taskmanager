@@ -183,7 +183,17 @@ describe('xizmat shartnomalari', () => {
       expect((await call('/service-agreements/3', admin, 'DELETE')).status).toBe(400);
     }
     expect((await call('/service-agreements/3', admin, 'PATCH', { paymentModel: 'PREPAID', status: 'DRAFT' })).status).toBe(400);
+    // Avval qoralamaga qaytarib, keyin o'chirish yo'li ham yopiq
+    mocks.agrFindUnique.mockResolvedValue(agreement);
+    expect((await call('/service-agreements/3', admin, 'PATCH', { paymentModel: 'PREPAID', status: 'DRAFT' })).status).toBe(400);
     expect(mocks.agrDelete).not.toHaveBeenCalled();
     expect(mocks.agrUpdate).not.toHaveBeenCalled();
+  });
+
+  it("tekshiruv bilan yozuv orasida holat o'zgarsa saqlanmaydi", async () => {
+    mocks.agrFindUnique.mockResolvedValue(agreement);
+    mocks.agrUpdate.mockRejectedValue({ code: 'P2025' });
+    expect((await call('/service-agreements/3', manager, 'PATCH', { paymentModel: 'PREPAID', status: 'ACTIVE' })).status).toBe(400);
+    expect(mocks.agrUpdate.mock.lastCall![0].where).toEqual({ id: 3, status: 'ACTIVE' });
   });
 });

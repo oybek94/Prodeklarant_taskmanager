@@ -10,8 +10,8 @@ import { withMainTariff } from './tariffs';
 import { PAYMENT_MODEL_LABEL, PRICING_MODE_LABEL, STATUS_LABEL, type PaymentModel, type PricingMode, type ServiceAgreement } from './types';
 
 const STATUS_OPTIONS = [
-  { value: 'DRAFT' as const, label: STATUS_LABEL.DRAFT, hint: "Hali imzolanmagan, BYuD'ga tushmaydi" },
-  { value: 'ACTIVE' as const, label: STATUS_LABEL.ACTIVE, hint: "BYuD'ga faqat faol shartnoma raqami tushadi" },
+  { value: 'DRAFT' as const, label: STATUS_LABEL.DRAFT, hint: "Hali imzolanmagan. BYuD'ga faqat faol shartnoma raqami tushadi" },
+  { value: 'ACTIVE' as const, label: STATUS_LABEL.ACTIVE, hint: "Imzolangan. Keyin qoralamaga qaytarib yoki o'chirib bo'lmaydi" },
 ];
 const PAYMENT_HINTS: Record<PaymentModel, string> = {
   PREPAID: "Mijoz xizmatdan oldin to'laydi",
@@ -46,12 +46,14 @@ interface Props {
   /** Navbatdagi raqamni server bermadi */
   numberFailed: boolean;
   bhmUzs: number;
+  /** Saqlangan holati qoralama: faol shartnoma qoralamaga qaytmaydi */
+  isDraft: boolean;
   clientLoading: boolean;
   onChange: (patch: Partial<ServiceAgreement>) => void;
   onPickClient: (client: ClientOption) => void;
 }
 
-export default function AgreementFields({ form, errors, numberFailed, bhmUzs, clientLoading, onChange, onPickClient }: Props) {
+export default function AgreementFields({ form, errors, numberFailed, bhmUzs, isDraft, clientLoading, onChange, onPickClient }: Props) {
   const text = (key: 'agreementNumber' | 'customerName' | 'customerInn' | 'customerDirector', props?: { placeholder?: string; inputMode?: 'numeric' }) =>
     (ids: object) => <input {...ids} {...props} autoComplete="off" className={INPUT} value={form[key] ?? ''} onChange={(e) => onChange({ [key]: e.target.value })} />;
   const count = (key: 'monthlyDueDay' | 'perCountThreshold' | 'perCountDueDays' | 'perAmountDueDays', placeholder?: string) =>
@@ -79,7 +81,7 @@ export default function AgreementFields({ form, errors, numberFailed, bhmUzs, cl
             {(ids) => <DateInput id={ids.id} errorId={ids['aria-describedby']} className={INPUT} value={form.agreementDate.slice(0, 10)} onChange={(value) => onChange({ agreementDate: toIsoDate(value) })} />}
           </Field>
         </div>
-        {form.status !== 'TERMINATED' && <Choices label="Holati" options={STATUS_OPTIONS} value={form.status} onChange={(status) => onChange({ status })} />}
+        {isDraft && <Choices label="Holati" options={STATUS_OPTIONS} value={form.status} onChange={(status) => onChange({ status })} />}
       </Section>
 
       <Section title="Mijoz" note="Ma'lumotlar shartnomaga ko'chiriladi: mijoz kartasi keyin o'zgarsa ham bu yerda o'zgarmaydi">

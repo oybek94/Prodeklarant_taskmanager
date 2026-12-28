@@ -223,6 +223,7 @@ export default function ServiceAgreementEditor() {
             errors={errors}
             numberFailed={numberFailed}
             bhmUzs={bhmUzs}
+            isDraft={baseline.status === 'DRAFT'}
             clientLoading={clientLoading}
             onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
             onPickClient={pickClient}

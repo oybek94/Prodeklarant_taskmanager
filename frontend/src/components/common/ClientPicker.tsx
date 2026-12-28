@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '@iconify/react';
-import type { FieldIds } from '../../components/common/formFields';
-import { INPUT, LINK, MUTED } from '../../components/common/ui';
 import apiClient from '../../lib/api';
+import type { FieldIds } from './formFields';
+import { INPUT, LINK, MUTED } from './ui';
 
 export interface ClientOption {
   id: number;
@@ -12,7 +12,9 @@ export interface ClientOption {
 interface Props extends FieldIds {
   value: number;
   /** Ro'yxat hali kelmagan yoki mijoz unda yo'q bo'lsa ko'rsatiladigan nom */
-  fallbackName: string;
+  fallbackName?: string;
+  /** Filtrda: birinchi qator va bo'sh qiymat nomi ("Barcha mijozlar"), id = 0 */
+  allLabel?: string;
   disabled?: boolean;
   onPick: (client: ClientOption) => void;
 }
@@ -20,7 +22,7 @@ interface Props extends FieldIds {
 const MAX_VISIBLE = 50;
 
 /** Yozib qidiriladigan mijoz tanlash (klaviatura: ↑ ↓ Enter, Esc yopadi) */
-export default function ClientPicker({ value, fallbackName, disabled, onPick, ...field }: Props) {
+export default function ClientPicker({ value, fallbackName = '', allLabel, disabled, onPick, ...field }: Props) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [clients, setClients] = useState<ClientOption[] | null>(null);
@@ -37,9 +39,9 @@ export default function ClientPicker({ value, fallbackName, disabled, onPick, ..
   }, []);
   useEffect(() => load(), [load]);
 
-  const selected = clients?.find(({ id }) => id === value)?.name ?? (value ? fallbackName : '');
+  const selected = clients?.find(({ id }) => id === value)?.name ?? (value ? fallbackName : allLabel ?? '');
   const wanted = query.trim().toLowerCase();
-  const found = (clients ?? []).filter(({ name }) => name.toLowerCase().includes(wanted));
+  const found = [...(allLabel ? [{ id: 0, name: allLabel }] : []), ...(clients ?? [])].filter(({ name }) => name.toLowerCase().includes(wanted));
   const matches = found.slice(0, MAX_VISIBLE);
   const optionId = (index: number) => `${listId}-${index}`;
 

@@ -20,7 +20,8 @@ import {
   deleteTaskError, approveDeleteRequest, rejectDeleteRequest, rateTaskError,
 } from '../services/task-error.service';
 
-import { TaskRepository, tashkentDayRange } from '../repositories/task.repository';
+import { TaskRepository } from '../repositories/task.repository';
+import { tashkentDayRange } from '../utils/tashkent-time';
 import { taskStatsPeriods } from '../services/task-stats-periods';
 import { TaskService } from '../services/task.service';
 import { deleteTask, TaskDeleteError } from '../services/task-delete.service';

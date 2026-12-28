@@ -13,7 +13,7 @@ import AgreementStatusBadge from '../features/serviceAgreement/AgreementStatusBa
 import {
   createAgreement, getAgreement, getClientRequisites, getCurrentBhm, getExecutorRequisites, getNextNumber, updateAgreement,
 } from '../features/serviceAgreement/api';
-import type { ClientOption } from '../features/serviceAgreement/ClientPicker';
+import type { ClientOption } from '../components/common/ClientPicker';
 import { downloadAgreementPdf } from '../features/serviceAgreement/downloadAgreementPdf';
 import TerminateModal from '../features/serviceAgreement/TerminateModal';
 import type { ServiceAgreement } from '../features/serviceAgreement/types';

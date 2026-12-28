@@ -29,6 +29,7 @@ export function getPageLabel(path?: string): string {
   if (PAGE_LABELS[path]) return PAGE_LABELS[path];
   // Invoice tahrirlash
   if (path.startsWith('/invoices/')) return 'Invoys tahrirlash';
+  if (path.startsWith('/transactions/')) return PAGE_LABELS['/transactions'];
   // Client ko'rish
   if (path.match(/^\/clients\/\d+/)) return 'Mijoz ko\'rish';
   return path;

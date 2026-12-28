@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../prisma', () => ({ prisma: {} }));
 
-import { tashkentDayRange } from '../repositories/task.repository';
+import { tashkentDayRange } from '../utils/tashkent-time';
 
 describe('tashkentDayRange — arxiv sana filtri', () => {
   it("filtr yo'q bo'lsa undefined", () => {

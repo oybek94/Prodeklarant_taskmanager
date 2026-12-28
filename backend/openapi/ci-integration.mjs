@@ -47,6 +47,33 @@ const loggedIn = await login({ phone, password });
 expectStatus('kirish', loggedIn, 200);
 const { accessToken } = await loggedIn.json();
 
+// Tranzaksiyalar: jamilar haqiqiy bazada hisoblanadi (kun, filtr, oy)
+const api = async (name, url, body) => {
+  const response = await fetch(`${baseUrl}${url}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  });
+  expectStatus(name, response, body ? 201 : 200);
+  return response.json();
+};
+const expectJson = (name, actual, expected) => {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`${name}: ${JSON.stringify(expected)} kutilgan edi, ${JSON.stringify(actual)} keldi`);
+  console.log(`✓ ${name}`);
+};
+const date = new Date().toISOString().slice(0, 10);
+const payment = { currency: 'UZS', paymentMethod: 'CASH', date };
+await api('kirim yozish', '/transactions', { ...payment, type: 'INCOME', amount: 1500.5, clientId });
+await api('chiqim yozish', '/transactions', { ...payment, type: 'EXPENSE', amount: 200, expenseCategory: 'Ofis' });
+const all = await api("tranzaksiyalar ro'yxati", '/transactions');
+const sums = { income: 1500.5, expense: 200, salary: 0, skipped: 0 };
+expectJson("oxirgi qo'shilgani tepada", all.data.map(({ type }) => type), ['EXPENSE', 'INCOME']);
+expectJson('jami va kun jami', [all.totals, all.days], [sums, { [date]: sums }]);
+const found = await api("mijoz nomi bo'yicha qidiruv", `/transactions?search=ci%20mijoz&startDate=${date}&endDate=${date}`);
+expectJson('qidiruv jami', [found.total, found.totals.income, found.totals.expense], [1, 1500.5, 0]);
+expectJson('kategoriyalar', await api('chiqim kategoriyalari', '/transactions/expense-categories'), ['Ofis']);
+expectJson('sof foyda', (await api('oylik hisob', '/transactions/stats/monthly')).accounting.net, { current: 1300.5, previous: 0, change: null });
+
 const result = spawnSync(
   process.execPath,
   [path.join(path.dirname(fileURLToPath(import.meta.url)), 'run-agreements-tests.mjs')],

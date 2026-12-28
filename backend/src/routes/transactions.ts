@@ -4,13 +4,15 @@ import { z } from 'zod';
 import { AuthRequest, requireAuth } from '../middleware/auth';
 import { Prisma, Currency, ExchangeSource } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
-import { getLatestExchangeRate, getExchangeRate } from '../services/exchange-rate';
+import { getExchangeRate } from '../services/exchange-rate';
 import { validateMonetaryFields, calculateAmountUzs } from '../services/monetary-validation';
 import { applySelfSalaryRestrictions, canViewTransaction, canWorkerDeleteTransaction, uzsOnlyError } from './transactions.guards';
-import { buildTransactionListArgs } from './transactions.query';
+import { buildTransactionListArgs, TRANSACTION_ORDER } from './transactions.query';
+import { monthPeriods, monthlyStats, TOTALS_SELECT, totalsByDay, totalsOf } from './transactions.totals';
 import { getClientBonusBalance } from '../services/client-assignment-bonus';
 import { getMedalBonusBalance } from '../services/medal-bonus';
-import { amountInUzs, toMoneyNumber, warnSkippedUzs, ZERO } from '../utils/money';
+import { warnSkippedUzs } from '../utils/money';
+import { endOfTashkentDay, startOfTashkentDay, tashkentDateKey } from '../utils/tashkent-time';
 
 const router = Router();
 
@@ -119,214 +121,65 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
   const args = buildTransactionListArgs(req.query, req.user);
   if (!args.ok) return res.status(400).json({ error: args.error });
 
-  const [items, total] = await Promise.all([
+  const [items, total, sums, unconverted] = await Promise.all([
     prisma.transaction.findMany({
       where: args.where,
       include: {
         client: { select: { id: true, name: true } },
         worker: { select: { id: true, name: true } },
       },
-      orderBy: { date: 'desc' },
+      orderBy: TRANSACTION_ORDER,
       skip: args.skip,
       take: args.take,
     }),
     prisma.transaction.count({ where: args.where }),
+    prisma.transaction.groupBy({ by: ['type'], where: args.where, _sum: { amount_uzs: true } }),
+    prisma.transaction.findMany({ where: { AND: [args.where, { amount_uzs: null }] }, select: TOTALS_SELECT }),
   ]);
 
-  res.json({ data: items, total, page: args.page, totalPages: Math.max(1, Math.ceil(total / args.take)) });
+  // Kun jami sahifadagi qatorlardan emas, butun kundan: kun ikki sahifaga bo'linishi mumkin
+  const dayRows = items.length === 0 ? [] : await prisma.transaction.findMany({
+    where: { AND: [args.where, { date: { gte: startOfTashkentDay(items[items.length - 1].date), lte: endOfTashkentDay(items[0].date) } }] },
+    select: TOTALS_SELECT,
+  });
+
+  res.json({
+    data: items,
+    total,
+    page: args.page,
+    totalPages: Math.max(1, Math.ceil(total / args.take)),
+    totals: totalsOf([...sums.map((s) => ({ type: s.type, amount_uzs: s._sum.amount_uzs ?? 0 })), ...unconverted]),
+    days: totalsByDay(dayRows),
+  });
 });
 
 // Kompaniyaning oylik kirimi, xarajati va foydasi — faqat admin
-router.get('/stats/monthly', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
-  try {
-    const { view, currency } = req.query; // 'accounting' or 'operational' (default: accounting)
-    const useAccountingView = view !== 'operational';
-
-  const now = new Date();
-  // Current month: from first day of current month to end of current month
-  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  currentMonthStart.setHours(0, 0, 0, 0);
-  const currentMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  currentMonthEnd.setHours(23, 59, 59, 999);
-
-  // Last month: from first day of last month to end of last month
-  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  lastMonthStart.setHours(0, 0, 0, 0);
-  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
-  lastMonthEnd.setHours(23, 59, 59, 999);
-
-  // Build where clause with currency filter
-  const currentMonthWhere: any = {
-    date: { gte: currentMonthStart, lte: currentMonthEnd },
-  };
-  const lastMonthWhere: any = {
-    date: { gte: lastMonthStart, lte: lastMonthEnd },
-  };
-
-  if (currency) {
-    currentMonthWhere.currency_universal = currency;
-    lastMonthWhere.currency_universal = currency;
-  }
-
-  // Get transactions for current month
-  const currentMonthTransactions = await prisma.transaction.findMany({
-    where: currentMonthWhere,
-    select: {
-      id: true,
-      type: true,
-      amount_original: true,
-      currency_universal: true,
-      exchange_rate: true,
-      exchange_source: true,
-      amount_uzs: true,
-      convertedUzsAmount: true,
-      amount: true,
-      currency: true,
-      exchangeRate: true,
-      date: true,
-    },
-  });
-
-  // Get transactions for last month
-  const lastMonthTransactions = await prisma.transaction.findMany({
-    where: lastMonthWhere,
-    select: {
-      id: true,
-      type: true,
-      amount_original: true,
-      currency_universal: true,
-      exchange_rate: true,
-      exchange_source: true,
-      amount_uzs: true,
-      convertedUzsAmount: true,
-      amount: true,
-      currency: true,
-      exchangeRate: true,
-      date: true,
-    },
-  });
-
-  // Calculate stats using amount_uzs (accounting base currency)
-  // So'mdagi yig'indi Decimal'da; javob chegarasida number. So'mga o'girib bo'lmaydigan
-  // qator (USD, kurs yo'q) so'm deb qo'shilmaydi.
-  const calculateStats = (transactions: typeof currentMonthTransactions, label: string) => {
-    let income = ZERO;
-    let expense = ZERO;
-    let salary = ZERO;
-    let skipped = 0;
-    const exchangeRates = new Set<string>();
-
-    for (const tx of transactions) {
-      const amount = amountInUzs(tx);
-
-      // Track exchange rates used
-      if (tx.exchange_rate) {
-        exchangeRates.add(`${tx.exchange_rate}-${tx.exchange_source || 'CBU'}`);
-      }
-
-      if (!amount) {
-        skipped++;
-        continue;
-      }
-      if (tx.type === 'INCOME') {
-        income = income.plus(amount);
-      } else if (tx.type === 'EXPENSE') {
-        expense = expense.plus(amount);
-      } else if (tx.type === 'SALARY') {
-        salary = salary.plus(amount);
-      }
-    }
-    warnSkippedUzs(`transactions stats (${label})`, skipped);
-
-    return {
-      income: toMoneyNumber(income),
-      expense: toMoneyNumber(expense),
-      salary: toMoneyNumber(salary),
-      exchangeRates: Array.from(exchangeRates),
-    };
-  };
-
-  const current = calculateStats(currentMonthTransactions, 'current month');
-  const last = calculateStats(lastMonthTransactions, 'last month');
-
-  const totalExpense = current.expense + current.salary;
-  const net = current.income - totalExpense;
-
-  const lastTotalExpense = last.expense + last.salary;
-  const lastNet = last.income - lastTotalExpense;
-
-  // Calculate percentage changes
-  const incomeChange = last.income > 0 ? ((current.income - last.income) / last.income) * 100 : (current.income > 0 ? 100 : 0);
-  const expenseChange = lastTotalExpense > 0 ? ((totalExpense - lastTotalExpense) / lastTotalExpense) * 100 : (totalExpense > 0 ? 100 : 0);
-  const netChange = lastNet !== 0 ? ((net - lastNet) / Math.abs(lastNet)) * 100 : (net !== 0 ? (net > 0 ? 100 : -100) : 0);
-
-  // Calculate operational view (USD) if requested
-  let operational: any = null;
-  if (!useAccountingView) {
-    // For operational view, convert UZS amounts to USD using current rate
-    try {
-      const currentUsdToUzsRate = await getLatestExchangeRate('USD', 'UZS');
-      const usdRate = Number(currentUsdToUzsRate);
-      
-      operational = {
-        income: {
-          current: current.income / usdRate,
-          change: incomeChange, // Percentage change is same
-        },
-        expense: {
-          current: totalExpense / usdRate,
-          change: expenseChange,
-        },
-        net: {
-          current: net / usdRate,
-          change: netChange,
-        },
-        currency: 'USD',
-      };
-    } catch (error) {
-      console.error('Error calculating operational view:', error);
-    }
-  }
+router.get('/stats/monthly', requireAuth('ADMIN'), async (_req: AuthRequest, res) => {
+  const periods = monthPeriods(new Date());
+  const [current, previous] = await Promise.all([periods.current, periods.previous].map(async (date) =>
+    totalsOf(await prisma.transaction.findMany({ where: { date }, select: TOTALS_SELECT }))));
+  warnSkippedUzs('transactions stats', current.skipped + previous.skipped);
 
   res.json({
-    view: useAccountingView ? 'accounting' : 'operational',
     accounting: {
       currency: 'UZS',
-      income: {
-        current: current.income,
-        change: incomeChange,
-      },
-      expense: {
-        current: totalExpense,
-        change: expenseChange,
-      },
-      net: {
-        current: net,
-        change: netChange,
-      },
-    },
-    ...(operational && { operational }),
-    metadata: {
-      exchangeRatesUsed: current.exchangeRates.map(rate => {
-        const [value, source] = rate.split('-');
-        return { rate: parseFloat(value), source };
-      }),
-      transactionCount: {
-        current: currentMonthTransactions.length,
-        last: lastMonthTransactions.length,
-      },
-      filters: {
-        currency: currency || null,
-      },
+      /** O'tgan oydan shu kungacha (shu kun ham) olingan */
+      comparedTo: tashkentDateKey(new Date(periods.previous.lt.getTime() - 1)),
+      ...monthlyStats(current, previous),
     },
   });
-  } catch (error: any) {
-    console.error('Error fetching monthly stats:', error);
-    res.status(500).json({ 
-      error: 'Oylik statistikani yuklashda xatolik yuz berdi',
-      details: error.message 
-    });
-  }
+});
+
+// Chiqim kategoriyalari, ko'p ishlatilgani oldinda — forma uchun
+router.get('/expense-categories', requireAuth('ADMIN'), async (_req: AuthRequest, res) => {
+  const groups = await prisma.transaction.groupBy({
+    by: ['expenseCategory'],
+    where: { type: 'EXPENSE', expenseCategory: { not: null } },
+    _count: { id: true },
+    orderBy: { _count: { id: 'desc' } },
+    take: 30,
+  });
+  res.json([...new Set(groups.map((g) => g.expenseCategory?.trim()).filter(Boolean))]);
 });
 
 // Get worker salary statistics (for ADMIN only)
@@ -409,13 +262,13 @@ router.post('/', requireAuth(), async (req: AuthRequest, res) => {
   // Validation by type
   // INCOME uchun clientId majburiy, lekin konvertatsiya uchun istisno (comment'da "Konvertatsiya" bo'lsa)
   if (data.type === 'INCOME' && !data.clientId && !data.comment?.includes('Konvertatsiya')) {
-    return res.status(400).json({ error: 'clientId required for INCOME' });
+    return res.status(400).json({ error: 'Mijozni tanlang' });
   }
   if (data.type === 'EXPENSE' && !data.expenseCategory) {
-    return res.status(400).json({ error: 'expenseCategory required for EXPENSE' });
+    return res.status(400).json({ error: 'Xarajat kategoriyasini tanlang' });
   }
   if (data.type === 'SALARY' && !data.workerId) {
-    return res.status(400).json({ error: 'workerId required for SALARY' });
+    return res.status(400).json({ error: 'Xodimni tanlang' });
   }
 
   const originalCurrency: Currency = (data.currency as Currency) || 'UZS';
@@ -604,13 +457,13 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
 
   const data = parsed.data;
   if (data.type === 'INCOME' && !data.clientId) {
-    return res.status(400).json({ error: 'clientId required for INCOME' });
+    return res.status(400).json({ error: 'Mijozni tanlang' });
   }
   if (data.type === 'EXPENSE' && !data.expenseCategory) {
-    return res.status(400).json({ error: 'expenseCategory required for EXPENSE' });
+    return res.status(400).json({ error: 'Xarajat kategoriyasini tanlang' });
   }
   if (data.type === 'SALARY' && !data.workerId) {
-    return res.status(400).json({ error: 'workerId required for SALARY' });
+    return res.status(400).json({ error: 'Xodimni tanlang' });
   }
 
   const originalCurrency: Currency = (data.currency as Currency) || 'UZS';

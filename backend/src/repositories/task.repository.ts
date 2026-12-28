@@ -1,6 +1,6 @@
 import { Prisma, TaskStatus } from '@prisma/client';
 import { prisma } from '../prisma';
-import { tashkentDate } from '../utils/tashkent-time';
+import { tashkentDayRange } from '../utils/tashkent-time';
 
 export interface TaskFilters {
   branchId?: number;
@@ -15,25 +15,6 @@ export interface TaskFilters {
   endDate?: string;
   /** Sana oralig'i qaysi sanaga qo'llanadi: vazifa yaratilgan (default) yoki invoys sanasi */
   dateBy?: 'created' | 'invoice';
-}
-
-/**
- * "YYYY-MM-DD" (Toshkent kuni) → createdAt oralig'i. Server TZ'ga bog'liq emas:
- * Toshkentda 00:00–05:00 da yaratilgan vazifalar oldingi kunga tushib qolmaydi.
- */
-export function tashkentDayRange(startDate?: string, endDate?: string): { gte?: Date; lte?: Date } | undefined {
-  if (!startDate && !endDate) return undefined;
-  const parse = (s: string) => s.split('-').map(Number);
-  const range: { gte?: Date; lte?: Date } = {};
-  if (startDate) {
-    const [y, m, d] = parse(startDate);
-    range.gte = tashkentDate(y, m - 1, d);
-  }
-  if (endDate) {
-    const [y, m, d] = parse(endDate);
-    range.lte = tashkentDate(y, m - 1, d, 23, 59, 59, 999);
-  }
-  return range;
 }
 
 export class TaskRepository {

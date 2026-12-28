@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
+import { tashkentDayRange } from '../utils/tashkent-time';
 
 /**
  * GET /transactions query'si: tekshiruv + Prisma where/sahifalash.
@@ -22,6 +23,9 @@ const listQuerySchema = z.object({
   search: optional(z.string().trim().max(200)),
 });
 
+/** Bir kundagi yozuvlarning sanasi bir xil: tartibni id belgilaydi, aks holda yozuv sahifalar orasida takrorlanadi yoki tushib qoladi */
+export const TRANSACTION_ORDER: Prisma.TransactionOrderByWithRelationInput[] = [{ date: 'desc' }, { id: 'desc' }];
+
 export type TransactionListArgs =
   | { ok: true; page: number; take: number; skip: number; where: Prisma.TransactionWhereInput }
   | { ok: false; error: string };
@@ -41,17 +45,12 @@ export function buildTransactionListArgs(query: unknown, user: { id: number; rol
   if (isAdmin && q.workerId) where.workerId = q.workerId;
   if (!isAdmin) where.workerId = user.id; // xodim faqat o'zini ko'radi
 
-  if (q.startDate || q.endDate) {
-    const date: Prisma.DateTimeFilter = {};
-    if (q.startDate) date.gte = new Date(q.startDate);
-    if (q.endDate) {
-      const end = new Date(q.endDate);
-      end.setHours(23, 59, 59, 999);
-      date.lte = end;
-    }
-    where.date = date;
+  const range = tashkentDayRange(q.startDate, q.endDate);
+  if (range) where.date = range;
+  if (q.search) {
+    const contains = { contains: q.search, mode: 'insensitive' as const };
+    where.OR = [{ comment: contains }, { expenseCategory: contains }, { client: { name: contains } }, { worker: { name: contains } }];
   }
-  if (q.search) where.comment = { contains: q.search, mode: 'insensitive' };
 
   const page = q.page ?? 1;
   const take = q.limit ?? 15;

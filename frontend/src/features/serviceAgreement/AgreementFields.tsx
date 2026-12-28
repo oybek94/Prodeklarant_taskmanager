@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { groupMoney } from '../../components/clients/clientMoney';
+import ClientPicker, { type ClientOption } from '../../components/common/ClientPicker';
 import { Choices, Field } from '../../components/common/formFields';
 import { CARD, INPUT, MUTED } from '../../components/common/ui';
 import DateInput from '../../components/DateInput';
 import { formatAmount } from '../../utils/currencyFormatting';
 import { plainCount, plainNumber, toIsoDate, type AgreementErrors } from './agreementForm';
-import ClientPicker, { type ClientOption } from './ClientPicker';
 import { withMainTariff } from './tariffs';
 import { PAYMENT_MODEL_LABEL, PRICING_MODE_LABEL, STATUS_LABEL, type PaymentModel, type PricingMode, type ServiceAgreement } from './types';
 

@@ -179,16 +179,15 @@ const AppRoutes = () => {
         {/* Vazifalar sahifasi olib tashlangan: eski havolalar (bildirishnomalar) Invoyslarda Jarayonlar oynasini ochadi */}
         <Route path="/tasks/:id" element={<TaskLinkRedirect />} />
         <Route path="/tasks/*" element={<Navigate to="/invoices" replace />} />
+        {/* Yozuv oynasi (/transactions/new, /transactions/:id/edit) ro'yxat ustida ochiladi */}
         <Route
-          path="/transactions"
+          path="/transactions/*"
           element={
             <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER', 'WORKER', 'OPERATOR', 'ACCOUNTANT', 'OWNER']}>
               <Transactions />
             </ProtectedRoute>
           }
         />
-        <Route path="/transactions/new" element={<ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER', 'WORKER', 'OPERATOR', 'ACCOUNTANT', 'OWNER']}><Transactions /></ProtectedRoute>} />
-        <Route path="/transactions/:id/edit" element={<ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER', 'WORKER', 'OPERATOR', 'ACCOUNTANT', 'OWNER']}><Transactions /></ProtectedRoute>} />
         <Route
           path="/invoices"
           element={

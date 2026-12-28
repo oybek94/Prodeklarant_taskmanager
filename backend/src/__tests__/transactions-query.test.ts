@@ -19,11 +19,12 @@ describe('buildTransactionListArgs', () => {
     expect(r.skip).toBe(20);
     expect(r.where).toMatchObject({
       type: 'EXPENSE', paymentMethod: 'CARD', clientId: 3, workerId: 4,
-      comment: { contains: 'benzin', mode: 'insensitive' },
+      // Toshkent kunlari: server vaqt zonasiga bog'liq emas
+      date: { gte: new Date('2026-08-31T19:00:00.000Z'), lte: new Date('2026-09-30T18:59:59.999Z') },
     });
-    const date = r.where.date as { gte: Date; lte: Date };
-    expect(date.gte.toISOString().slice(0, 10)).toBe('2026-09-01');
-    expect(date.lte.getHours()).toBe(23);
+    // Izohdan tashqari mijoz, xodim va kategoriya nomidan ham izlanadi
+    const contains = { contains: 'benzin', mode: 'insensitive' };
+    expect(r.where.OR).toEqual([{ comment: contains }, { expenseCategory: contains }, { client: { name: contains } }, { worker: { name: contains } }]);
   });
 
   it('noto\'g\'ri qiymatlar rad etiladi', () => {
@@ -40,7 +41,7 @@ describe('buildTransactionListArgs', () => {
   });
 
   it('xodim faqat o\'z yozuvlarini ko\'radi (workerId filtri e\'tiborsiz)', () => {
-    const r = buildTransactionListArgs({ workerId: '4', clientId: '3' }, worker);
+    const r = buildTransactionListArgs({ workerId: '4', clientId: '3', search: 'Ali' }, worker);
     if (!r.ok) throw new Error(r.error);
     expect(r.where.workerId).toBe(7);
     expect(r.where.clientId).toBeUndefined();

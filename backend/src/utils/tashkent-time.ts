@@ -62,3 +62,22 @@ export function startOfTashkentYear(date: Date): Date {
 export function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
 }
+
+/**
+ * "YYYY-MM-DD" (Toshkent kuni) → vaqt oralig'i. Server TZ'ga bog'liq emas:
+ * Toshkentda 00:00–05:00 da yaratilgan yozuvlar oldingi kunga tushib qolmaydi.
+ */
+export function tashkentDayRange(startDate?: string, endDate?: string): { gte?: Date; lte?: Date } | undefined {
+  if (!startDate && !endDate) return undefined;
+  const parse = (s: string) => s.split('-').map(Number);
+  const range: { gte?: Date; lte?: Date } = {};
+  if (startDate) {
+    const [y, m, d] = parse(startDate);
+    range.gte = tashkentDate(y, m - 1, d);
+  }
+  if (endDate) {
+    const [y, m, d] = parse(endDate);
+    range.lte = tashkentDate(y, m - 1, d, 23, 59, 59, 999);
+  }
+  return range;
+}

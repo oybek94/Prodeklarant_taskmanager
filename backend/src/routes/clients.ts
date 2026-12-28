@@ -237,53 +237,6 @@ router.get('/:id/requisites', requireAuth(), async (req: AuthRequest, res) => {
   res.json(client);
 });
 
-router.get('/:id/monthly-tasks', requireAuth(), async (req: AuthRequest, res) => {
-  const id = Number(req.params.id);
-
-  const client = await prisma.client.findUnique({ where: { id } });
-  if (!client) return res.status(404).json({ error: 'Not found' });
-
-  // Get tasks for the last 12 months — bitta SQL so'rov bilan 12 ta COUNT o'rniga
-  const now = new Date();
-  const twelveMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 11, 1);
-
-  const monthlyData = await prisma.$queryRaw<
-    { month_start: Date; count: bigint }[]
-  >`
-    SELECT
-      date_trunc('month', "createdAt") AS month_start,
-      COUNT(*)::bigint AS count
-    FROM "Task"
-    WHERE "clientId" = ${id}
-      AND "createdAt" >= ${twelveMonthsAgo}
-    GROUP BY date_trunc('month', "createdAt")
-    ORDER BY month_start ASC
-  `;
-
-  // So'rov natijasini map qilib, barcha 12 oyni to'ldirish
-  const countMap = new Map<string, number>();
-  for (const row of monthlyData) {
-    const d = new Date(row.month_start);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    countMap.set(key, Number(row.count));
-  }
-
-  const months: { month: string; count: number; year: number; monthIndex: number }[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const monthStart = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${monthStart.getFullYear()}-${monthStart.getMonth()}`;
-    const monthName = monthStart.toLocaleDateString('uz-UZ', { month: 'short', year: 'numeric' });
-    months.push({
-      month: monthName,
-      count: countMap.get(key) || 0,
-      year: monthStart.getFullYear(),
-      monthIndex: monthStart.getMonth(),
-    });
-  }
-
-  res.json(months);
-});
-
 router.patch('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   const id = idParam.safeParse(req.params.id);
   if (!id.success) return res.status(404).json({ error: 'Mijoz topilmadi' });

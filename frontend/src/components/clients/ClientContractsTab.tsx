@@ -36,16 +36,17 @@ const SEARCH_FROM = 5;
 
 export default function ClientContractsTab({ clientId, contracts, failed, onRetry, showAgreements, onAdd, onEdit, onDuplicate, onDelete }: ClientContractsTabProps) {
   const [query, setQuery] = useState('');
-  const [agreements, setAgreements] = useState<ServiceAgreement[]>([]);
+  const [agreements, setAgreements] = useState<ServiceAgreement[] | 'failed'>([]);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!showAgreements) return;
     let stale = false;
     listAgreements({ clientId, limit: 100 })
       .then(({ items }) => { if (!stale) setAgreements(items); })
-      .catch(() => { /* bo'lim chiqmaydi: asosiy shartnomalar ishlayveradi */ });
+      .catch(() => { if (!stale) setAgreements('failed'); });
     return () => { stale = true; };
-  }, [clientId, showAgreements]);
+  }, [clientId, showAgreements, attempt]);
 
   const addButton = (
     <button type="button" onClick={onAdd} className={PRIMARY}>
@@ -109,7 +110,12 @@ export default function ClientContractsTab({ clientId, contracts, failed, onRetr
   return (
     <div className="flex flex-col gap-3">
       {contractList()}
-      {agreements.length > 0 && (
+      {agreements === 'failed' ? (
+        <div role="alert" className={`mt-3 flex flex-wrap items-center gap-x-3 text-sm ${MUTED}`}>
+          Xizmat shartnomalarini yuklab bo'lmadi.
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className={`h-11 font-semibold ${LINK}`}>Qayta urinish</button>
+        </div>
+      ) : agreements.length > 0 && (
         <section className="mt-3">
           <h3 className="m-0 mb-2 text-[15px] font-bold">Xizmat shartnomalari</h3>
           <ul className={LIST}>

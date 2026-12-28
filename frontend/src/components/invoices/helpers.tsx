@@ -1,46 +1,7 @@
 import React from 'react';
 import type { Branch } from './types';
 
-export const StatusBadge = ({ status, onClick, isMobile, progress }: { status: string | undefined, onClick: (e: React.MouseEvent) => void, isMobile?: boolean, progress?: number }) => {
-  const config = (() => {
-    if (!status) return { text: '—', bg: 'bg-gray-100/80 dark:bg-slate-800/50', textClass: 'text-gray-500 dark:text-slate-400', border: 'border-gray-200 dark:border-slate-700', dot: 'bg-gray-400' };
-    const s = status.toUpperCase();
-    switch (s) {
-      case 'BOSHLANMAGAN': return { text: 'Boshlanmagan', bg: 'bg-slate-50/80 dark:bg-slate-500/10', textClass: 'text-slate-600 dark:text-slate-300', border: 'border-slate-200 dark:border-slate-500/30', dot: 'bg-slate-400' };
-      case 'JARAYONDA': return { text: 'Jarayonda', bg: 'bg-amber-50/80 dark:bg-amber-500/10', textClass: 'text-amber-700 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-500/30', dot: 'bg-amber-500 animate-pulse' };
-      case 'TAYYOR': return { text: 'Tayyor', bg: 'bg-sky-50/80 dark:bg-sky-500/10', textClass: 'text-sky-700 dark:text-sky-300', border: 'border-sky-200 dark:border-sky-500/30', dot: 'bg-sky-500' };
-      case 'TEKSHIRILGAN': return { text: 'Tekshirilgan', bg: 'bg-blue-50/80 dark:bg-blue-500/10', textClass: 'text-blue-700 dark:text-blue-300', border: 'border-blue-200 dark:border-blue-500/30', dot: 'bg-blue-500' };
-      case 'TOPSHIRILDI': return { text: 'Topshirildi', bg: 'bg-indigo-50/80 dark:bg-indigo-500/10', textClass: 'text-indigo-700 dark:text-indigo-300', border: 'border-indigo-200 dark:border-indigo-500/30', dot: 'bg-indigo-500' };
-      case 'YAKUNLANDI': return { text: 'Yakunlandi', bg: 'bg-emerald-50/80 dark:bg-emerald-500/10', textClass: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-200 dark:border-emerald-500/30', dot: 'bg-emerald-500' };
-      default: return { text: status, bg: 'bg-gray-50/80 dark:bg-slate-800/50', textClass: 'text-gray-600 dark:text-slate-400', border: 'border-gray-200 dark:border-slate-700', dot: 'bg-gray-400' };
-    }
-  })();
-
-  const baseClasses = "inline-flex items-center gap-1.5 rounded-full border transition-all duration-200 hover:shadow-sm backdrop-blur-sm cursor-pointer hover:-translate-y-[1px]";
-  const sizeClasses = isMobile ? "px-2.5 py-0.5 text-[11px] font-bold tracking-wide" : "px-3 py-1 text-xs font-semibold shadow-sm";
-  const hasProgress = typeof progress === 'number';
-  const buttonBg = hasProgress ? 'bg-white dark:bg-gray-800' : config.bg;
-  
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={hasProgress ? `Jarayonlar: ${progress}%` : "Jarayonlar (task tafsilotlari)"}
-      className={`${baseClasses} ${sizeClasses} ${buttonBg} ${config.border} ${config.textClass} relative overflow-hidden`}
-    >
-      {hasProgress && (
-        <div 
-          className={`absolute left-0 top-0 bottom-0 ${config.bg} transition-all duration-300 pointer-events-none`}
-          style={{ width: `${progress}%` }}
-        />
-      )}
-      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 relative z-10 ${config.dot}`}></span>
-      <span className="relative z-10">{config.text}</span>
-    </button>
-  );
-};
-
-// Invoyslar ro'yxati uchun holat kapsulasi: nuqta + yorliq (ko'k, sariq, yashil-teal)
+// Ish holati kapsulasi (Invoyslar ro'yxati va mijoz oynasi): nuqta + yorliq (ko'k, sariq, yashil-teal)
 const STATUS_PILL = {
   new: { bg: 'bg-[#E8EDFB] dark:bg-[#2B4BB0]/20', text: 'text-[#2B4BB0] dark:text-[#9DB4FF]', dot: 'bg-[#2B4BB0] dark:bg-[#9DB4FF]' },
   run: { bg: 'bg-[#FDF1DC] dark:bg-[#C27A0E]/20', text: 'text-[#8A5300] dark:text-[#F5C26B]', dot: 'bg-[#8A5300] dark:bg-[#F5C26B]' },
@@ -48,7 +9,8 @@ const STATUS_PILL = {
   none: { bg: 'bg-gray-100 dark:bg-slate-800/50', text: 'text-gray-500 dark:text-slate-400', dot: 'bg-gray-400' },
 } as const;
 
-export const StatusPill = ({ status, onClick }: { status: string | undefined, onClick: (e: React.MouseEvent) => void }) => {
+/** `onClick` berilmasa oddiy belgi: butun qatori bosiladigan ro'yxatda ikkinchi tugma bo'lmasin */
+export const StatusPill = ({ status, onClick }: { status: string | undefined, onClick?: (e: React.MouseEvent) => void }) => {
   const { text, tone } = (() => {
     if (!status) return { text: '—', tone: 'none' as const };
     switch (status.toUpperCase()) {
@@ -62,15 +24,12 @@ export const StatusPill = ({ status, onClick }: { status: string | undefined, on
     }
   })();
   const c = STATUS_PILL[tone];
+  const look = `inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-semibold whitespace-nowrap ${c.bg} ${c.text}`;
+  const content = <><span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${c.dot}`}></span>{text}</>;
+  if (!onClick) return <span className={`${look} shrink-0`}>{content}</span>;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title="Jarayonlar (task tafsilotlari)"
-      className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-semibold whitespace-nowrap transition-opacity hover:opacity-80 ${c.bg} ${c.text}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${c.dot}`}></span>
-      {text}
+    <button type="button" onClick={onClick} title="Jarayonlar (task tafsilotlari)" className={`${look} transition-opacity hover:opacity-80`}>
+      {content}
     </button>
   );
 };

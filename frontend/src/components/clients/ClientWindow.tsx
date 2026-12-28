@@ -8,12 +8,13 @@ import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { formatDateOnly } from '../../utils/dateFormatting';
 import { Modal } from '../common/Modal';
 import { DANGER, LINK, MUTED, SECONDARY } from '../common/ui';
+import { dialNumber } from '../leads/leadCall';
 import TaskProcessModal from '../tasks/TaskProcessModal';
 import BotLinkCard from './BotLinkCard';
 import ClientContractsTab, { type ClientContractRow } from './ClientContractsTab';
 import ClientFormModal from './ClientFormModal';
 import ClientOverview from './ClientOverview';
-import ClientTasksTab, { type MonthlyTaskCount } from './ClientTasksTab';
+import ClientTasksTab from './ClientTasksTab';
 import ClientTransactionsTab from './ClientTransactionsTab';
 import type { ClientDetail } from './clientTypes';
 import ContractEditor from './ContractEditor';
@@ -25,7 +26,9 @@ type Tab = 'overview' | 'contracts' | 'tasks' | 'payments' | 'links';
 
 interface Props {
   clientId: number;
-  /** Ma'lumotlar kelishi bilan tahrirlash oynasi ochiladi */
+  /** Ro'yxatdan ma'lum bo'lsa: ma'lumot kelguncha ham sarlavhada mijozning nomi turadi */
+  clientName?: string;
+  /** Faqat tahrirlash formasi ochiladi; yopilganda ham, saqlanganda ham chaqirgan joyga qaytiladi */
   startEditing?: boolean;
   onClose: () => void;
   /** Mijoz, to'lovi yoki shartnomasi o'zgardi: orqadagi ro'yxat yangilanadi */
@@ -33,16 +36,17 @@ interface Props {
 }
 
 /** Mijoz kartasi: Mijozlar sahifasida ham, Invoyslar ustida ham shu bitta oyna */
-export default function ClientWindow({ clientId, startEditing = false, onClose, onChanged }: Props) {
+export default function ClientWindow({ clientId, clientName, startEditing = false, onClose, onChanged }: Props) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const [client, setClient] = useState<ClientDetail | null>(null);
   const [failure, setFailure] = useState<'missing' | 'offline' | null>(null);
-  const [monthly, setMonthly] = useState<MonthlyTaskCount[]>([]);
   const [contracts, setContracts] = useState<ClientContractRow[] | null>(null);
   const [contractsFailed, setContractsFailed] = useState(false);
   const [tab, setTab] = useState<Tab>(isAdmin ? 'overview' : 'contracts');
-  const [editing, setEditing] = useState(startEditing && isAdmin);
+  /** Ochib ko'rilgan bo'limlar yopilmaydi, yashirinadi: qidiruv, filtr va bir marta ko'rinadigan parol joyida qoladi */
+  const [visited, setVisited] = useState<readonly Tab[]>([tab]);
+  const [editing, setEditing] = useState(false);
   const [paying, setPaying] = useState(false);
   /** Ochiq shartnoma oynasi: `id: null` — yangi shartnoma, `copyOf` berilsa o'shaning nusxasi */
   const [contract, setContract] = useState<{ id: number | null; copyOf?: number } | null>(null);
@@ -70,17 +74,21 @@ export default function ClientWindow({ clientId, startEditing = false, onClose, 
 
   useEffect(() => {
     void loadClient();
-    void loadContracts();
-    apiClient.get<MonthlyTaskCount[]>(`/clients/${clientId}/monthly-tasks`)
-      .then(({ data }) => { if (alive.current) setMonthly(data); })
-      .catch(() => { /* ustunli grafik chiqmaydi, ishlar ro'yxati baribir bor */ });
-  }, [clientId, loadClient, loadContracts]);
+    if (!startEditing) void loadContracts();
+  }, [startEditing, loadClient, loadContracts]);
 
-  /** Bo'lim va o'rin saqlanadi: faqat raqamlar yangilanadi */
-  const refresh = () => {
+  const reload = () => {
     void loadClient();
     void loadContracts();
+  };
+  /** Bo'lim va o'rin saqlanadi: faqat raqamlar yangilanadi */
+  const refresh = () => {
+    reload();
     onChanged?.();
+  };
+  const openTab = (next: Tab) => {
+    setTab(next);
+    setVisited((prev) => (prev.includes(next) ? prev : [...prev, next]));
   };
 
   const deleteContract = async (row: ClientContractRow) => {
@@ -115,27 +123,19 @@ export default function ClientWindow({ clientId, startEditing = false, onClose, 
   // Ishi, to'lovi yoki shartnomasi bor mijozni server baribir o'chirmaydi
   const deletable = client !== null && contracts?.length === 0 && client.tasks.length === 0 && client.transactions.length === 0;
 
-  const body = () => {
-    if (!client) {
-      if (!failure) return <div role="status" aria-label="Yuklanmoqda" className="flex justify-center py-20"><Icon icon="solar:refresh-bold-duotone" className={`h-7 w-7 animate-spin ${MUTED}`} /></div>;
-      return (
-        <div role="alert" className="flex flex-col items-center gap-1.5 py-16 text-center">
-          <Icon icon="solar:danger-circle-bold-duotone" className={`h-10 w-10 ${DANGER}`} aria-hidden="true" />
-          <p className="m-0 text-[15px] font-semibold">{failure === 'missing' ? 'Bunday mijoz topilmadi' : "Mijozni yuklab bo'lmadi"}</p>
-          <p className={`m-0 text-sm ${MUTED}`}>{failure === 'missing' ? "U o'chirilgan bo'lishi mumkin." : 'Internet aloqasini tekshiring.'}</p>
-          {failure === 'offline' && <button type="button" onClick={() => { setFailure(null); void loadClient(); void loadContracts(); }} className={`${SECONDARY} mt-3`}>Qayta urinish</button>}
-        </div>
-      );
-    }
-    switch (tab) {
+  /** Yangilash uzilgan, ekranda oldingi raqamlar turibdi */
+  const stale = client !== null && (failure !== null || (contractsFailed && contracts !== null));
+
+  const panel = (key: Tab, loaded: ClientDetail) => {
+    switch (key) {
       case 'overview':
-        return <ClientOverview client={client} onPay={isAdmin ? () => setPaying(true) : undefined} />;
+        return <ClientOverview client={loaded} onPay={isAdmin ? () => setPaying(true) : undefined} />;
       case 'contracts':
         return (
           <ClientContractsTab
-            clientId={client.id}
+            clientId={loaded.id}
             contracts={contracts}
-            failed={contractsFailed}
+            failed={contractsFailed && contracts === null}
             onRetry={() => { setContractsFailed(false); void loadContracts(); }}
             showAgreements={isAdmin || user?.role === 'MANAGER'}
             onAdd={() => setContract({ id: null })}
@@ -145,58 +145,90 @@ export default function ClientWindow({ clientId, startEditing = false, onClose, 
           />
         );
       case 'tasks':
-        return <ClientTasksTab tasks={client.tasks} monthly={monthly} onOpenTask={setTaskId} />;
+        return <ClientTasksTab tasks={loaded.tasks} onOpenTask={setTaskId} />;
       case 'payments':
-        return <ClientTransactionsTab transactions={client.transactions} onAdd={() => setPaying(true)} />;
+        return <ClientTransactionsTab transactions={loaded.transactions} onAdd={() => setPaying(true)} />;
       case 'links':
         return (
           <div className="flex flex-col gap-4">
-            <PortalAccessCard clientId={client.id} />
-            <BotLinkCard clientId={client.id} />
-            <EcontractCard clientId={client.id} />
+            <PortalAccessCard clientId={loaded.id} />
+            <BotLinkCard clientId={loaded.id} />
+            <EcontractCard clientId={loaded.id} />
           </div>
         );
     }
   };
 
+  if (startEditing && client) {
+    return <ClientFormModal client={client} onClose={onClose} onSaved={() => { onChanged?.(); onClose(); }} />;
+  }
+
   return (
     <>
       <Modal
-        title={client?.name ?? 'Mijoz'}
+        title={client?.name ?? clientName ?? 'Mijoz'}
         subtitle={client ? `Mijoz №${client.id}, ${formatDateOnly(client.createdAt)} dan beri` : undefined}
         icon="solar:user-id-bold-duotone"
-        size="xl"
+        size={startEditing ? 'lg' : 'xl'}
+        scrollKey={tab}
         onClose={onClose}
-        cardClassName="text-[#151A22] dark:text-gray-100 sm:h-[90vh]"
-        footer={client && isAdmin ? (
+        cardClassName={`text-[#151A22] dark:text-gray-100 ${startEditing ? '' : 'sm:h-[90vh]'}`}
+        footer={client && (isAdmin || client.phone) ? (
           <>
-            {deletable && (
-              <button type="button" onClick={deleteClient} className={`mr-auto h-11 px-3 text-sm font-semibold ${DANGER}`}>Mijozni o'chirish</button>
+            {deletable && isAdmin && (
+              <button type="button" onClick={deleteClient} className={`h-11 px-3 text-sm font-semibold sm:mr-auto ${DANGER}`}>Mijozni o'chirish</button>
             )}
-            <button type="button" onClick={() => setEditing(true)} className={SECONDARY}>
-              <Icon icon="solar:pen-bold-duotone" className="h-5 w-5" aria-hidden="true" />
-              Tahrirlash
-            </button>
+            {client.phone && (
+              <a href={`tel:${dialNumber(client.phone)}`} target="_top" rel="noopener noreferrer" aria-label={`Qo'ng'iroq qilish: ${client.phone}`} className={`${SECONDARY} lg:hidden`}>
+                <Icon icon="solar:phone-bold-duotone" className="h-5 w-5" aria-hidden="true" />
+                Qo'ng'iroq
+              </a>
+            )}
+            {isAdmin && (
+              <button type="button" onClick={() => setEditing(true)} className={SECONDARY}>
+                <Icon icon="solar:pen-bold-duotone" className="h-5 w-5" aria-hidden="true" />
+                <span className="sm:hidden">Tahrirlash</span>
+                <span className="max-sm:hidden">Mijozni tahrirlash</span>
+              </button>
+            )}
           </>
         ) : undefined}
       >
-        {tabs.length > 0 && (
-          <div role="group" aria-label="Mijoz bo'limlari" className="hide-scrollbar sticky -top-4 z-10 -mx-4 -mt-4 mb-4 flex gap-1 overflow-x-auto border-b border-gray-200 bg-white px-3 sm:-mx-6 sm:px-5">
-            {tabs.map(({ key, label, count }) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={tab === key}
-                onClick={() => setTab(key)}
-                className={`flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${tab === key ? `border-current ${LINK}` : `border-transparent hover:text-[#151A22] dark:hover:text-white ${MUTED}`}`}
-              >
-                {label}
-                {count !== undefined && <span className="text-[13px] font-normal tabular-nums">{count}</span>}
-              </button>
-            ))}
+        {client ? (
+          <>
+            {/* Telefonda besh bo'lim ham bir qatorga sig'adi: sonlari u yerda ko'rsatilmaydi */}
+            <div role="group" aria-label="Mijoz bo'limlari" className="hide-scrollbar sticky -top-4 z-10 -mx-4 -mt-4 mb-4 flex overflow-x-auto border-b border-gray-200 bg-white px-1.5 max-sm:justify-between sm:-mx-6 sm:gap-1 sm:px-5">
+              {tabs.map(({ key, label, count }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={tab === key}
+                  onClick={(e) => { openTab(key); e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }}
+                  className={`flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-[5px] text-sm font-semibold whitespace-nowrap transition-colors sm:px-2.5 ${tab === key ? `border-current ${LINK}` : `border-transparent hover:text-[#151A22] dark:hover:text-white ${MUTED}`}`}
+                >
+                  {label}
+                  {count !== undefined && <span className="text-[13px] font-normal tabular-nums max-sm:hidden">{count}</span>}
+                </button>
+              ))}
+            </div>
+            {stale && (
+              <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-1.5 text-sm text-amber-900">
+                Yangilab bo'lmadi: raqamlar eski bo'lishi mumkin.
+                <button type="button" onClick={reload} className="h-11 font-semibold underline underline-offset-2">Qayta urinish</button>
+              </div>
+            )}
+            {tabs.filter(({ key }) => visited.includes(key)).map(({ key }) => <div key={key} hidden={key !== tab}>{panel(key, client)}</div>)}
+          </>
+        ) : failure ? (
+          <div role="alert" className="flex flex-col items-center gap-1.5 py-16 text-center">
+            <Icon icon="solar:danger-circle-bold-duotone" className={`h-10 w-10 ${DANGER}`} aria-hidden="true" />
+            <p className="m-0 text-[15px] font-semibold">{failure === 'missing' ? 'Bunday mijoz topilmadi' : "Mijozni yuklab bo'lmadi"}</p>
+            <p className={`m-0 text-sm ${MUTED}`}>{failure === 'missing' ? "U o'chirilgan bo'lishi mumkin." : 'Internet aloqasini tekshiring.'}</p>
+            {failure === 'offline' && <button type="button" onClick={() => { setFailure(null); reload(); }} className={`${SECONDARY} mt-3`}>Qayta urinish</button>}
           </div>
+        ) : (
+          <div role="status" aria-label="Yuklanmoqda" className="flex justify-center py-20"><Icon icon="solar:refresh-bold-duotone" className={`h-7 w-7 animate-spin ${MUTED}`} /></div>
         )}
-        {body()}
       </Modal>
 
       {client && contract && (

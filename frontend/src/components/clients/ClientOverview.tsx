@@ -26,7 +26,7 @@ export default function ClientOverview({ client, onPay }: ClientOverviewProps) {
         <h3 className="m-0 mb-1 text-[15px] font-bold">Ma'lumotlar</h3>
         <dl className="m-0 grid gap-x-8 sm:grid-cols-2">
           <Row label="Telefon">
-            {client.phone ? <a href={`tel:${dialNumber(client.phone)}`} target="_top" rel="noopener noreferrer" className={`hover:underline ${LINK}`}>{client.phone}</a> : <Empty />}
+            {client.phone ? <a href={`tel:${dialNumber(client.phone)}`} target="_top" rel="noopener noreferrer" className={`inline-flex min-h-7 items-center hover:underline ${LINK}`}>{client.phone}</a> : <Empty />}
           </Row>
           <Row label="STIR">{client.inn || <Empty />}</Row>
           <Row label="Mas'ul xodim">{client.assignedUser?.name ?? 'Admin'}</Row>
@@ -79,7 +79,8 @@ function Balance({ client, onPay }: { client: ClientDetail; onPay: () => void })
   const money = (value: number) => formatAmount(value, balanceCurrency);
   const debt = debtState(stats.balance);
   const charged = stats.totalDealAmount + stats.initialDebt;
-  const paidPercent = charged > 0 ? Math.min(100, Math.round((stats.totalIncome / charged) * 100)) : 0;
+  // Pastga yaxlitlanadi: qarz qolgan bo'lsa "100%" chiqmaydi
+  const paidPercent = charged > 0 ? Math.min(debt.kind === 'debt' ? 99 : 100, Math.floor((stats.totalIncome / charged) * 100)) : 0;
   return (
     <section className={CARD}>
       <div className="flex flex-wrap items-center justify-between gap-3">

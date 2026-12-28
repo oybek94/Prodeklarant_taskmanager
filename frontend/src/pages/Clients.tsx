@@ -215,7 +215,7 @@ export default function Clients() {
           onSaved={handleCreated}
         />
       )}
-      {openId && <ClientWindow key={openId} clientId={Number(openId)} startEditing={Boolean(editPath)} onClose={close} onChanged={reload} />}
+      {openId && <ClientWindow key={openId} clientId={Number(openId)} clientName={list?.clients.find(({ id }) => id === Number(openId))?.name} startEditing={Boolean(editPath)} onClose={close} onChanged={reload} />}
     </div>
   );
 }

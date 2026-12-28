@@ -212,19 +212,79 @@ describe('ulanishlar', () => {
 });
 
 describe('ishlar', () => {
+  beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-12-28T10:00:00'), toFake: ['Date'] }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const task = (id: number, createdAt: string, branch: string) => ({ id, title: `Ish ${id}`, status: 'YAKUNLANDI', createdAt, branch: { name: branch } });
+  const titles = () => [...document.querySelectorAll('li button span.block:first-child')].map((el) => el.textContent);
+
   it("oy ustuni bosilsa ro'yxat o'sha oyniki bo'ladi, qayta bosilsa hammasi", async () => {
-    client = makeClient({ tasks: [...makeClient().tasks, { id: 2, title: 'Eski ish', status: 'YAKUNLANDI', createdAt: '2026-10-05T05:00:00Z', branch: { name: 'Oltiariq' } }] });
-    const base = vi.mocked(apiClient.get).getMockImplementation()!;
-    vi.mocked(apiClient.get).mockImplementation(async (url: string) => (url.endsWith('/monthly-tasks') ? { data: [{ month: 'okt 2026', count: 1, year: 2026, monthIndex: 9 }, { month: 'dek 2026', count: 1, year: 2026, monthIndex: 11 }] } : base(url)));
+    client = makeClient({ tasks: [task(1, '2026-12-01T10:00:00', 'Toshkent'), task(2, '2026-10-05T10:00:00', 'Oltiariq')] });
     await render();
     await click(button(/^Ishlar/));
-    const titles = () => [...document.querySelectorAll('li')].map((li) => li.querySelector('button span')!.textContent);
-    expect(titles()).toEqual(['Ish', 'Eski ish']);
+    expect(titles()).toEqual(['Ish 1', 'Ish 2']);
     await click(button('okt 2026: 1 ta ish'));
-    expect(titles()).toEqual(['Eski ish']);
+    expect(titles()).toEqual(['Ish 2']);
     expect(button('okt 2026: 1 ta ish').getAttribute('aria-pressed')).toBe('true');
     await click(button('okt 2026: 1 ta ish'));
     expect(titles()).toHaveLength(2);
+  });
+  it("grafik, filiallar va ro'yxatdagi sonlar bir-biriga mos", async () => {
+    client = makeClient({ tasks: [task(1, '2026-12-01T10:00:00', 'Toshkent'), task(2, '2026-12-05T10:00:00', 'Oltiariq'), task(3, '2026-12-06T10:00:00', 'Oltiariq'), task(4, '2026-11-06T10:00:00', 'Oltiariq')] });
+    await render();
+    await click(button(/^Ishlar/));
+    expect(button('dek 2026: 3 ta ish')).toBeTruthy();
+    await click(button('Toshkent 1'));
+    expect(titles()).toEqual(['Ish 1']);
+    await click(button('dek 2026: 1 ta ish'));
+    expect(titles()).toEqual(['Ish 1']);
+    await click(button('Oltiariq 2'));
+    expect(titles()).toEqual(['Ish 2', 'Ish 3']);
+    expect(button('noy 2026: 1 ta ish')).toBeTruthy();
+  });
+});
+
+describe('oyna', () => {
+  it("bo'lim almashsa qidiruv joyida qoladi", async () => {
+    contracts = Array.from({ length: 5 }, (_, i) => ({ ...contract, id: i + 1, contractNumber: `A${i}` }));
+    await render();
+    await click(button(/^Shartnomalar/));
+    const search = () => document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    await type(search(), 'A3');
+    await click(button('Umumiy'));
+    await click(button(/^Shartnomalar/));
+    expect(search().value).toBe('A3');
+  });
+  it("yangilash uzilsa eski raqamlar ekani aytiladi, qayta urinsa yo'qoladi", async () => {
+    await render();
+    client = new Error('tarmoq'); contracts = new Error('tarmoq');
+    await click(button("To'lov qabul qilish"));
+    await type(field("Summa, so'm"), '1000');
+    await click(button('Qabul qilish'));
+    expect(text()).toContain("Yangilab bo'lmadi");
+    client = makeClient(); contracts = [contract];
+    await click(button('Qayta urinish'));
+    expect(text()).not.toContain("Yangilab bo'lmadi");
+  });
+  it("tahrirlash havolasi faqat formani ochadi, yopilsa ro'yxatga qaytadi", async () => {
+    await render({ startEditing: true });
+    expect([...document.querySelectorAll('[role="dialog"]')].map((el) => el.getAttribute('aria-label'))).toEqual(['Mijozni tahrirlash']);
+    await click(button('Bekor qilish'));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+  it("xodimga ham qo'ng'iroq tugmasi bor; ma'lumot kelguncha sarlavhada mijoz nomi", async () => {
+    user = { id: 2, name: 'Ali', role: 'DEKLARANT' };
+    vi.mocked(apiClient.get).mockImplementation(() => new Promise(() => {}));
+    await render({ clientName: 'Iqbol' });
+    expect(document.querySelector('h2')!.textContent).toBe('Iqbol');
+    await act(async () => root.unmount()); host.remove();
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => ({ data: url === '/clients/5' ? client : [] }));
+    await render();
+    expect(document.querySelector('a[aria-label^="Qo\'ng\'iroq qilish"]')!.getAttribute('href')).toMatch(/^tel:/);
+  });
+  it("qarz qolgan bo'lsa \"100%\" yozilmaydi", async () => {
+    client = makeClient({ stats: { ...makeClient().stats, totalDealAmount: 1000, initialDebt: 0, totalIncome: 996, balance: 4 } });
+    await render();
+    expect(text()).toContain("To'langan, 99%");
   });
 });
 

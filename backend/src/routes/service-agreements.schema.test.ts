@@ -38,6 +38,11 @@ describe('agreementCreateSchema', () => {
     ).toBe(false);
   });
 
+  it('BHM hisobida nol tarif rad etiladi, FIXED da ahamiyatsiz', () => {
+    expect(agreementCreateSchema.safeParse({ ...base, mainTariffBhm: 0 }).success).toBe(false);
+    expect(agreementCreateSchema.safeParse({ ...base, mainTariffBhm: 0, pricingMode: 'FIXED', mainTariffUzs: 1000000 }).success).toBe(true);
+  });
+
   it('MONTHLY uchun monthlyDueDay majburiy', () => {
     const r = agreementCreateSchema.safeParse({ ...base, paymentModel: 'MONTHLY' });
     expect(r.success).toBe(false);

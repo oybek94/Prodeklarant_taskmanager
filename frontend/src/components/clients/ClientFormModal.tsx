@@ -1,61 +1,17 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import DateInput from '../DateInput';
 import { Modal, ModalCancelButton } from '../common/Modal';
-import { DANGER, FIELD, MUTED, PRIMARY } from '../common/ui';
+import { Choices, Field } from '../common/formFields';
+import { DANGER, INPUT, MUTED, PRIMARY } from '../common/ui';
 import { formErrors, formFrom, payloadFor, type ClientForm, type ClientFormErrors } from './clientForm';
 import { groupMoney } from './clientMoney';
 import { SERVICE_PAYMENTS, type Client, type Currency } from './clientTypes';
 
-const INPUT = `${FIELD} aria-invalid:border-[#B42318]`;
-const LABEL = 'text-sm font-medium text-[#151A22] dark:text-gray-300';
 const CURRENCIES: { value: Currency; label: string }[] = [{ value: 'UZS', label: "So'm" }, { value: 'USD', label: 'Dollar' }];
-
-interface FieldIds { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }
-
-function Field({ label, error, children }: { label: ReactNode; error?: string; children: (props: FieldIds) => ReactNode }) {
-  const id = useId();
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className={`mb-1 block ${LABEL}`}>{label}</label>
-      {children({ id, ...(error ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {}) })}
-      {error && <p id={`${id}-error`} role="alert" className={`mb-0 mt-1 text-[13px] ${DANGER}`}>{error}</p>}
-    </div>
-  );
-}
-
-/** Bittasi tanlanadigan katakchalar: haqiqiy radio, klaviaturada strelkalar bilan ham yuradi */
-function Choices<T extends string>({ label, options, value, onChange, className = 'grid gap-2 sm:grid-cols-2' }: {
-  label: string;
-  options: { value: T; label: string; hint?: string }[];
-  value: T;
-  onChange: (value: T) => void;
-  className?: string;
-}) {
-  const name = useId();
-  return (
-    <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className={`mb-1 p-0 ${LABEL}`}>{label}</legend>
-      <div className={className}>
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-[#D5D9E0] px-3 py-2 transition-colors hover:bg-[#F4F6F9] has-checked:border-[#004E98] has-checked:bg-[#EAF2FA] dark:border-gray-700 dark:hover:bg-gray-700 dark:has-checked:border-[#8FBFEA] dark:has-checked:bg-[#1D3A57]"
-          >
-            <input type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)} className="h-4 w-4 shrink-0 accent-[#004E98]" />
-            <span className="min-w-0 text-sm font-medium text-[#151A22] dark:text-gray-100">
-              {option.label}
-              {option.hint && <span className={`block text-xs font-normal ${MUTED}`}>{option.hint}</span>}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 function MoneyField({ label, amount, currency, error, onAmount, onCurrency }: {
   label: string;

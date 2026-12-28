@@ -88,6 +88,9 @@ function requireModelFields<T extends z.ZodTypeAny>(schema: T) {
     if (data.paymentModel === 'MONTHLY') need('monthlyDueDay');
     if (data.paymentModel === 'PER_COUNT') { need('perCountThreshold'); need('perCountDueDays'); }
     if (data.paymentModel === 'PER_AMOUNT') { need('perAmountThreshold'); need('perAmountDueDays'); }
+    if (data.pricingMode === 'BHM' && data.mainTariffBhm === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['mainTariffBhm'], message: "BYuD tarifi 0 bo'lmaydi" });
+    }
     // Qat'iy narx rejimida summa bo'lmasa shartnomada «0 сўм» chiqib qolardi
     if (data.pricingMode === 'FIXED' && (data.mainTariffUzs === undefined || data.mainTariffUzs === null)) {
       ctx.addIssue({

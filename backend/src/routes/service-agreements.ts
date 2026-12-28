@@ -188,6 +188,7 @@ router.patch('/:id', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req: AuthRe
   try {
     const before = await prisma.serviceAgreement.findUnique({ where: { id } });
     if (!before) return res.status(404).json({ error: 'Shartnoma topilmadi' });
+    if (before.status === 'TERMINATED') return res.status(400).json({ error: "Tugatilgan shartnoma o'zgartirilmaydi" });
     const updated = await prisma.serviceAgreement.update({
       where: { id },
       data: {
@@ -235,20 +236,26 @@ router.post('/:id/terminate', requireAuth(...AGREEMENT_MANAGER_ROLES), async (re
   } catch (error: unknown) {
     if (isPrismaError(error, 'P2025')) return res.status(404).json({ error: 'Shartnoma topilmadi' });
     console.error('[service-agreements] TERMINATE error:', error);
-    res.status(500).json({ error: 'Shartnomani bekor qilishda xatolik' });
+    res.status(500).json({ error: 'Shartnomani tugatishda xatolik' });
   }
 });
 
 /**
- * Shartnomani bazadan butunlay o'chiradi — xato kiritilgan yozuvni tozalash
- * uchun. Amal QAYTARILMAYDI, shuning uchun frontend tasdiqlash so'raydi.
- * Haqiqatda tuzilgan shartnomani tugatish uchun `POST /:id/terminate` bor.
+ * Qoralamani bazadan butunlay o'chiradi. Amal QAYTARILMAYDI, shuning uchun
+ * frontend tasdiqlash so'raydi. Tuzilgan shartnoma o'chirilmaydi: uning raqami
+ * bo'shab, `nextAgreementNumber` uni boshqa mijozga berib yuborardi. Uni
+ * tugatish uchun `POST /:id/terminate` bor.
  */
 router.delete('/:id', requireAuth(...AGREEMENT_MANAGER_ROLES), async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
   try {
-    const deleted = await prisma.serviceAgreement.delete({ where: { id } });
+    const found = await prisma.serviceAgreement.findUnique({ where: { id }, select: { status: true } });
+    if (!found) return res.status(404).json({ error: 'Shartnoma topilmadi' });
+    if (found.status !== 'DRAFT') {
+      return res.status(400).json({ error: "Faqat qoralama o'chiriladi. Tuzilgan shartnomani tugatish mumkin." });
+    }
+    const deleted = await prisma.serviceAgreement.delete({ where: { id, status: 'DRAFT' } });
     setAuditDetail(res, {
       contractNumber: deleted.agreementNumber,
       name: deleted.customerName,

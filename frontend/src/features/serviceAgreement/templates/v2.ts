@@ -313,7 +313,15 @@ export const v2: AgreementTemplate = {
         'туриш ҳуқуқига эга ва бу муддатни бузиш ҳисобланмайди. Тўлов муддати **{{prepaidRevertDays}} ' +
         'кундан** ортиқ кечиктирилса, Бажарувчи ёзма хабарнома билан кейинги буюртмаларни **A моделига ' +
         '(100% олдиндан тўлов)** ўтказиши мумкин.',
-      when: (t) => t.paymentModel !== 'PREPAID',
+      when: (t) => t.paymentModel !== 'PREPAID' && t.hasCreditLimit,
+    },
+    // Limit belgilanmagan: «— сўмдан ошмаслиги керак» degan ma'nosiz gap chiqmasin, kechikish sharti qoladi
+    {
+      kind: 'paragraph',
+      text:
+        'Тўлов муддати **{{prepaidRevertDays}} кундан** ортиқ кечиктирилса, Бажарувчи ёзма хабарнома билан ' +
+        'кейинги буюртмаларни **A моделига (100% олдиндан тўлов)** ўтказиши мумкин.',
+      when: (t) => t.paymentModel !== 'PREPAID' && !t.hasCreditLimit,
     },
     {
       kind: 'paragraph',

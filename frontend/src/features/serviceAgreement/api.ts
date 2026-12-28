@@ -1,4 +1,5 @@
 import apiClient from '../../lib/api';
+import type { ClientRequisites, ExecutorRequisites } from './agreementForm';
 import type {
   AgreementInput,
   AgreementListResponse,
@@ -60,4 +61,26 @@ export async function deleteAgreement(id: number): Promise<void> {
 export async function terminateAgreement(id: number, terminationReason: string): Promise<ServiceAgreement> {
   const { data } = await apiClient.post<ServiceAgreement>(`${BASE}/${id}/terminate`, { terminationReason });
   return data;
+}
+
+/** Shartnomaga ko'chiriladigan mijoz rekvizitlari */
+export async function getClientRequisites(clientId: number): Promise<ClientRequisites> {
+  const { data } = await apiClient.get<ClientRequisites>(`/clients/${clientId}/requisites`);
+  return data;
+}
+
+/** Bajaruvchi rekvizitlari; Sozlamalar hali to'ldirilmagan bo'lsa null */
+export async function getExecutorRequisites(): Promise<ExecutorRequisites | null> {
+  const { data } = await apiClient.get<ExecutorRequisites | null>('/company-settings/requisites');
+  return data;
+}
+
+/** Joriy BHM so'mda. Faqat ko'rsatma uchun, shuning uchun xato bo'lsa 0 */
+export async function getCurrentBhm(): Promise<number> {
+  try {
+    const { data } = await apiClient.get<{ amountUzs: string | number }>('/bxm/current');
+    return Number(data.amountUzs) || 0;
+  } catch {
+    return 0;
+  }
 }

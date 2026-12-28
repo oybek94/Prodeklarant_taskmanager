@@ -5,6 +5,8 @@ import {
   PdfDroppedTextError,
   describeDroppedText,
 } from '../../components/invoice/pdf/pdfGlyphCheck';
+import { withExecutor } from './agreementForm';
+import { getAgreement, getExecutorRequisites } from './api';
 import type { ServiceAgreement } from './types';
 
 /**
@@ -41,4 +43,13 @@ export async function downloadAgreementPdf(agreement: ServiceAgreement, bhmUzs: 
     }
     toast.error('PDF yaratishda xatolik', { id: toastId });
   }
+}
+
+/**
+ * Ro'yxatdan yuklash: muharrirdagi bilan bir xil hujjat chiqishi uchun bo'sh
+ * Bajaruvchi qatorlari shu yerda ham Sozlamalardan to'ldiriladi.
+ */
+export async function downloadSavedAgreementPdf(id: number, bhmUzs: number): Promise<void> {
+  const [agreement, company] = await Promise.all([getAgreement(id), getExecutorRequisites()]);
+  await downloadAgreementPdf(company ? withExecutor(agreement, company) : agreement, bhmUzs);
 }

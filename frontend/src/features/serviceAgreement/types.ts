@@ -10,8 +10,8 @@ export type AgreementStatus = 'DRAFT' | 'ACTIVE' | 'TERMINATED';
 export type PricingMode = 'BHM' | 'FIXED';
 
 export const PRICING_MODE_LABEL: Record<PricingMode, string> = {
-  BHM: 'BHM koeffitsienti',
-  FIXED: 'Qat\'iy summa (so\'m)',
+  BHM: 'BHM hisobida',
+  FIXED: "Qat'iy summa, so'mda",
 };
 
 /** Model → shartnoma matnidagi harf (5.5.1-band jadvali) */
@@ -23,16 +23,16 @@ export const PAYMENT_MODEL_LETTER: Record<PaymentModel, 'A' | 'B' | 'C' | 'D'> =
 };
 
 export const PAYMENT_MODEL_LABEL: Record<PaymentModel, string> = {
-  PREPAID: 'A — Oldindan to\'lov',
-  MONTHLY: 'B — Oylik (postpayd)',
-  PER_COUNT: 'C — Xizmat soni bo\'yicha',
-  PER_AMOUNT: 'D — Summa bo\'yicha',
+  PREPAID: "Oldindan to'lov",
+  MONTHLY: 'Oylik',
+  PER_COUNT: "Ish soni bo'yicha",
+  PER_AMOUNT: "Summa bo'yicha",
 };
 
 export const STATUS_LABEL: Record<AgreementStatus, string> = {
   DRAFT: 'Qoralama',
   ACTIVE: 'Faol',
-  TERMINATED: 'Bekor',
+  TERMINATED: 'Tugatilgan',
 };
 
 export interface TariffRow {
@@ -131,8 +131,9 @@ export type AgreementInput = Omit<
   | 'id' | 'terminatedAt' | 'terminationReason' | 'perAmountThreshold' | 'creditLimit'
   | 'mainTariffBhm' | 'mainTariffUzs'
 > & {
-  perAmountThreshold?: number;
-  creditLimit?: number;
+  /** null — qiymat tozalanadi; berilmasa server eskisini qoldiradi */
+  perAmountThreshold: number | null;
+  creditLimit: number | null;
   mainTariffBhm: number;
   mainTariffUzs?: number;
 };

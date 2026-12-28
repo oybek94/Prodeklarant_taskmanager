@@ -46,6 +46,15 @@ describe('v2 shabloni', () => {
     expect(CURRENT_TEMPLATE_VERSION).toBe('v2');
   });
 
+  it("kredit limiti yozilmagan bo'lsa limit haqidagi gap chiqmaydi, kechikish sharti qoladi", () => {
+    expect(renderAll(base)).toContain('Кредит лимити');
+    const text = renderAll({ ...base, creditLimit: null });
+    expect(text).not.toContain('Кредит лимити');
+    expect(text).not.toContain('— сўм');
+    expect(text).toContain('A моделига');
+    expect(renderAll({ ...base, paymentModel: 'PREPAID', creditLimit: null })).not.toContain('A моделига');
+  });
+
   it('barcha tokenlar yechiladi, {{...}} qolmaydi', () => {
     expect(renderAll(base)).not.toContain('{{');
   });

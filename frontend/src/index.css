@@ -281,6 +281,11 @@ body {
   border-color: var(--pd-border) !important;
 }
 
+/* Xato maydon qorong'i rejimda ham qizil: yuqoridagi umumiy chegara rangi uni yashirardi */
+.dark :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: #f87171 !important;
+}
+
 .dark input::placeholder,
 .dark textarea::placeholder {
   color: var(--pd-accent) !important;

@@ -26,7 +26,7 @@ const FIELD_LABELS: Record<string, string> = {
   agreementDate: 'Sana',
   status: 'Holat',
   customerName: 'Korxona',
-  customerInn: 'INN',
+  customerInn: 'STIR',
   customerAddress: 'Manzil',
   customerDirector: 'Rahbar',
   customerBankName: 'Bank',

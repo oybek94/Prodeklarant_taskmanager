@@ -65,6 +65,8 @@ export interface AgreementTokens {
   /** Narx BHM koeffitsientida yoki so'mda qat'iy — shablon bandlarini tanlaydi */
   pricingMode: PricingMode;
   vatPayer: boolean;
+  /** Kredit limiti belgilanganmi — limit haqidagi gapni tanlaydi */
+  hasCreditLimit: boolean;
 }
 
 /**
@@ -184,5 +186,6 @@ export function buildTokens(a: ServiceAgreement, bhmUzs: number): AgreementToken
     paymentModel: a.paymentModel,
     pricingMode,
     vatPayer: a.vatPayer,
+    hasCreditLimit: Number(a.creditLimit) > 0,
   };
 }

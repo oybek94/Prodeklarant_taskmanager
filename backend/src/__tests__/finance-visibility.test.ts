@@ -171,8 +171,19 @@ describe('xizmat shartnomalari', () => {
     });
   });
 
-  it("o'chirilgan shartnoma raqami va korxonasi jurnalda qoladi", async () => {
+  it("o'chirilgan qoralama raqami va korxonasi jurnalda qoladi", async () => {
+    mocks.agrFindUnique.mockResolvedValue({ status: 'DRAFT' });
     expect((await call('/service-agreements/3', manager, 'DELETE')).status).toBe(204);
     expect(await lastDetail()).toMatchObject({ contractNumber: '2026/003', name: 'Test MChJ' });
+  });
+
+  it("tuzilgan shartnoma o'chirilmaydi, tugatilgani o'zgartirilmaydi", async () => {
+    for (const status of ['ACTIVE', 'TERMINATED']) {
+      mocks.agrFindUnique.mockResolvedValue({ ...agreement, status });
+      expect((await call('/service-agreements/3', admin, 'DELETE')).status).toBe(400);
+    }
+    expect((await call('/service-agreements/3', admin, 'PATCH', { paymentModel: 'PREPAID', status: 'DRAFT' })).status).toBe(400);
+    expect(mocks.agrDelete).not.toHaveBeenCalled();
+    expect(mocks.agrUpdate).not.toHaveBeenCalled();
   });
 });

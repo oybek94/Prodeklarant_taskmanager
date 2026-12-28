@@ -1,22 +1,16 @@
 import { useEffect, useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import apiClient from '../lib/api';
 import toast from 'react-hot-toast';
-import { useAuth } from '../contexts/AuthContext';
 import { useIsMobile } from '../utils/useIsMobile';
 import LeadMobileList, { type LeadRow } from '../components/leads/LeadMobileList';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { confirmAction } from '../lib/confirmAction';
-import { ModalOverlay } from '../components/common/ModalOverlay';
-
-const formatPhoneForCall = (phone: string | null) => {
-    if (!phone) return '';
-    const cleaned = phone.replace(/[^\d]/g, '');
-    if (cleaned.length === 9) return '+998' + cleaned;
-    if (cleaned.length === 12 && cleaned.startsWith('998')) return '+' + cleaned;
-    return phone.startsWith('+') ? phone : '+' + cleaned;
-};
+import AddLeadModal from '../components/leads/AddLeadModal';
+import { dialNumber } from '../components/leads/leadCall';
+import { REGIONS } from '../components/leads/leadOptions';
+import { FINISHED_STAGES, type LeadStage } from '../components/leads/leadStages';
 
 const formatDate = (dateString: string | Date) => {
     if (!dateString) return '';
@@ -31,16 +25,6 @@ const formatDateTime = (dateString: string | Date) => {
     const time = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
     return `${date} ${time}`;
 };
-
-export type LeadStage =
-    | 'COLD'
-    | 'IN_PROGRESS'
-    | 'MEETING'
-    | 'FOLLOW_UP'
-    | 'CLOSED_WON'
-    | 'CLOSED_LOST'
-    | 'WRONG_NUMBER'
-    | 'UNREACHABLE';
 
 export interface Lead {
     id: number;
@@ -81,13 +65,13 @@ const STAGES: { key: LeadStage | 'ALL'; label: string; color: string; dot: strin
 
 /** Tablar: bosqichlar va "Bugun qo'ng'iroq" (bugungi hamda kechikkan qo'ng'iroqlar) */
 type LeadTab = LeadStage | 'ALL' | 'DUE';
+const isTab = (value: string | null): value is LeadTab => TABS.some((tab) => tab.key === value);
 const TABS: { key: LeadTab; label: string }[] = [
     { key: 'ALL', label: 'Barchasi' },
     { key: 'DUE', label: "Bugun qo'ng'iroq" },
     ...STAGES.filter((s) => s.key !== 'ALL'),
 ];
 const DUE_PREVIEW = 5;
-const FINISHED_STAGES: LeadStage[] = ['CLOSED_WON', 'CLOSED_LOST', 'WRONG_NUMBER'];
 
 const toRow = (lead: Lead): LeadRow => ({
     ...lead,
@@ -106,162 +90,34 @@ function StageBadge({ stage }: { stage: LeadStage }) {
     );
 }
 
-function AddLeadModal({
-    onClose,
-    onCreated,
-}: {
-    onClose: () => void;
-    onCreated: (lead: Lead) => void;
-}) {
-    const [form, setForm] = useState({
-        companyName: '', inn: '', productType: '', phone: '', contactPerson: '', estimatedExportVolume: '',
-        region: '', district: '', exportedCountries: '', partners: ''
-    });
-    const [saving, setSaving] = useState(false);
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!form.companyName.trim()) { toast.error('Firma nomi majburiy'); return; }
-        setSaving(true);
-        try {
-            const { data } = await apiClient.post('/leads', form);
-            toast.success('Lid qo\'shildi');
-            onCreated(data);
-            onClose();
-        } catch (err: any) {
-            toast.error(apiErrorMessage(err, "Lid qo'shilmadi"));
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    return (
-        <ModalOverlay
-          onClose={onClose}
-          label="Yangi lid qo'shish"
-          guardInput dismissible={!saving}
-          className="overflow-y-auto p-4"
-        >
-            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-lg p-6 my-8">
-                <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">Yangi lid qo'shish</h2>
-                    <button aria-label="Yopish" onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                        <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5 text-gray-500" />
-                    </button>
-                </div>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label htmlFor="leads-1" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                            Firma nomi <span className="text-red-500">*</span>
-                        </label>
-                        <input id="leads-1"
-                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            placeholder="OOO Iqbol Trade"
-                            value={form.companyName}
-                            onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label htmlFor="leads-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Viloyat</label>
-                            <input id="leads-2"
-                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                placeholder="Namangan"
-                                value={form.region}
-                                onChange={(e) => setForm({ ...form, region: e.target.value })}
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="leads-3" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tuman</label>
-                            <input id="leads-3"
-                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                placeholder="Uychi tumani"
-                                value={form.district}
-                                onChange={(e) => setForm({ ...form, district: e.target.value })}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label htmlFor="leads-4" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tahminiy hajmi</label>
-                            <input id="leads-4"
-                                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                placeholder="100 tonna"
-                                value={form.estimatedExportVolume}
-                                onChange={(e) => setForm({ ...form, estimatedExportVolume: e.target.value })}
-                            />
-                        </div>
-                        <div className="opacity-0 pointer-events-none"></div>
-                    </div>
-
-
-
-                    <div>
-                        <label htmlFor="leads-5" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Export qilgan davlatlari</label>
-                        <input id="leads-5"
-                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            placeholder="Rossiya, Xitoy, Turkiya..."
-                            value={form.exportedCountries}
-                            onChange={(e) => setForm({ ...form, exportedCountries: e.target.value })}
-                        />
-                    </div>
-
-                    <div>
-                        <label htmlFor="leads-6" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Xamkorlari</label>
-                        <input id="leads-6"
-                            className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            placeholder="Logistika kompaniyalari, agentlar..."
-                            value={form.partners}
-                            onChange={(e) => setForm({ ...form, partners: e.target.value })}
-                        />
-                    </div>
-
-                    <div className="flex gap-3 pt-2">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="flex-1 px-4 py-2.5 text-sm font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                        >
-                            Bekor
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="flex-1 px-4 py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
-                        >
-                            {saving ? <Icon icon="solar:refresh-bold-duotone" className="w-4 h-4 animate-spin" /> : <Icon icon="solar:add-circle-bold-duotone" className="w-4 h-4" />}
-                            Qo'shish
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </ModalOverlay>
-    );
-}
-
 export default function Leads() {
     const isMobile = useIsMobile();
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const [searchParams, setSearchParams] = useSearchParams();
+    // CRM voronkasidan (/leads?stage=MEETING) kelinsa shu bosqich ochiladi; oldingi filtrlar aralashmaydi, aks holda son mos kelmaydi
+    const [linkedTab] = useState<LeadTab | null>(() => {
+        const stage = searchParams.get('stage');
+        return isTab(stage) ? stage : null;
+    });
+    useEffect(() => { if (linkedTab) setSearchParams({}, { replace: true }); }, [linkedTab, setSearchParams]);
+    const saved = (key: string) => (linkedTab ? null : sessionStorage.getItem(key));
     const [leads, setLeads] = useState<Lead[]>([]);
     const [selectedLeads, setSelectedLeads] = useState<number[]>([]);
     const [total, setTotal] = useState(0);
-    const [page, setPage] = useState<number>(() => Number(sessionStorage.getItem('leads_page')) || 1);
-    const [limit, setLimit] = useState<number>(() => Number(sessionStorage.getItem('leads_limit')) || 25);
+    const [page, setPage] = useState<number>(() => Number(saved('leads_page')) || 1);
+    const [limit, setLimit] = useState<number>(() => Number(saved('leads_limit')) || 25);
     const [loading, setLoading] = useState(true);
-    const [activeStage, setActiveStage] = useState<LeadTab>(() => (sessionStorage.getItem('leads_stage') as LeadTab) || 'ALL');
-    const [search, setSearch] = useState<string>(() => sessionStorage.getItem('leads_search') || '');
-    const [debouncedSearch, setDebouncedSearch] = useState<string>(() => sessionStorage.getItem('leads_search') || '');
-    const [filterSeller, setFilterSeller] = useState<string>(() => sessionStorage.getItem('leads_seller') || '');
-    const [filterRegion, setFilterRegion] = useState<string>(() => sessionStorage.getItem('leads_region') || '');
-    const [filterType, setFilterType] = useState<string>(() => sessionStorage.getItem('leads_type') || '');
-    const [filterVolume, setFilterVolume] = useState<string>(() => sessionStorage.getItem('leads_volume') || '');
-    const [filterCountry, setFilterCountry] = useState<string>(() => sessionStorage.getItem('leads_country') || '');
-    const [filterPartners, setFilterPartners] = useState<string>(() => sessionStorage.getItem('leads_partners') || '');
-    const [sortField, setSortField] = useState<string>(() => sessionStorage.getItem('leads_sort_field') || 'updatedAt');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() => (sessionStorage.getItem('leads_sort_order') as 'asc' | 'desc') || 'desc');
+    const [activeStage, setActiveStage] = useState<LeadTab>(() => linkedTab ?? ((saved('leads_stage') as LeadTab) || 'ALL'));
+    const [search, setSearch] = useState<string>(() => saved('leads_search') || '');
+    const [debouncedSearch, setDebouncedSearch] = useState<string>(() => saved('leads_search') || '');
+    const [filterSeller, setFilterSeller] = useState<string>(() => saved('leads_seller') || '');
+    const [filterRegion, setFilterRegion] = useState<string>(() => saved('leads_region') || '');
+    const [filterType, setFilterType] = useState<string>(() => saved('leads_type') || '');
+    const [filterVolume, setFilterVolume] = useState<string>(() => saved('leads_volume') || '');
+    const [filterCountry, setFilterCountry] = useState<string>(() => saved('leads_country') || '');
+    const [filterPartners, setFilterPartners] = useState<string>(() => saved('leads_partners') || '');
+    const [sortField, setSortField] = useState<string>(() => saved('leads_sort_field') || 'updatedAt');
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() => (saved('leads_sort_order') as 'asc' | 'desc') || 'desc');
     const [showModal, setShowModal] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
     const importRef = useRef<HTMLInputElement>(null);
@@ -465,14 +321,9 @@ export default function Leads() {
         }
     };
 
-    const regions = [
-        "Andijon", "Buxoro", "Farg'ona", "Jizzax", "Xorazm", "Namangan", "Navoiy",
-        "Qashqadaryo", "Qoraqalpog'iston", "Samarqand", "Sirdaryo", "Surxondaryo", "Toshkent"
-    ];
-
     const activeFilters = [filterRegion, filterVolume, filterCountry, filterPartners].filter(Boolean).length;
     const pageCount = Math.max(1, Math.ceil(total / limit));
-    const field = 'w-full h-11 px-3 text-base md:text-sm rounded-xl border border-[#D5D9E0] dark:border-gray-700 bg-white dark:bg-gray-800 text-[#151A22] dark:text-gray-100 placeholder:text-[#5B6472] dark:placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#004E98]/30';
+    const field = 'w-full h-11 px-3 text-base md:text-sm rounded-xl border border-[#D5D9E0] dark:border-gray-700 bg-white dark:bg-gray-800 text-[#151A22] dark:text-gray-100 placeholder:text-[#5B6472] dark:placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#004E98] dark:focus:ring-[#8FBFEA]';
     const secondary = 'inline-flex items-center justify-center gap-2 h-11 px-4 text-sm font-semibold rounded-xl border border-[#D5D9E0] dark:border-gray-700 bg-white dark:bg-gray-800 text-[#151A22] dark:text-gray-100 hover:bg-[#F4F6F9] dark:hover:bg-gray-700 transition-colors disabled:opacity-50';
     const muted = 'text-[#5B6472] dark:text-gray-400';
     const importButton = (
@@ -482,12 +333,12 @@ export default function Leads() {
         </button>
     );
     const mobileList = (items: Lead[]) => (
-        <LeadMobileList rows={items.map(toRow)} selected={selecting ? selectedLeads : null} onSelect={handleSelectLead} onOpen={(id) => navigate(`/leads/${id}`)} dial={formatPhoneForCall} />
+        <LeadMobileList rows={items.map(toRow)} selected={selecting ? selectedLeads : null} onSelect={handleSelectLead} onOpen={(id) => navigate(`/leads/${id}`)} dial={dialNumber} />
     );
 
     return (
         <div className={`flex flex-col gap-4 text-[#151A22] dark:text-gray-100 ${isMobile ? 'pb-10' : ''}`}>
-            <input ref={importRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={handleImport} />
+            <input ref={importRef} type="file" aria-label="Import fayli" accept=".xlsx,.csv" className="hidden" onChange={handleImport} />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="m-0 text-[26px] leading-8 font-bold tracking-tight">Lidlar</h1>
                 <div className="flex items-center gap-2">
@@ -522,7 +373,7 @@ export default function Leads() {
                     <div className="grid grid-cols-2 md:flex gap-2.5">
                         <select aria-label="Viloyat" value={filterRegion} onChange={(e) => handleRegionChange(e.target.value)} className={`${field} md:w-40`}>
                             <option value="">Viloyat</option>
-                            {regions.map(r => <option key={r} value={r}>{r}</option>)}
+                            {REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
                         </select>
                         <select aria-label="Eksport hajmi" value={filterVolume} onChange={(e) => handleVolumeChange(e.target.value)} className={`${field} md:w-40`}>
                             <option value="">Eksport hajmi</option>
@@ -621,6 +472,7 @@ export default function Leads() {
                                     <th className="px-4 py-4 w-10 text-center">
                                         <input
                                             type="checkbox"
+                                            aria-label="Sahifadagi barcha lidlarni tanlash"
                                             className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-indigo-500 bg-gray-50 dark:bg-gray-800 cursor-pointer"
                                             checked={leads.length > 0 && selectedLeads.length === leads.length}
                                             onChange={handleSelectAll}
@@ -631,6 +483,7 @@ export default function Leads() {
                                             Firma {renderSortIcon('companyName')}
                                         </button>
                                     </th>
+                                    <th className="px-4 py-4 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Telefon</th>
                                     <th className="text-left text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider" aria-sort={ariaSort('region')}>
                                         <button type="button" onClick={() => handleSort('region')} className="group w-full px-4 py-4 text-left font-bold uppercase tracking-wider hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                                             Manzil {renderSortIcon('region')}
@@ -684,6 +537,7 @@ export default function Leads() {
                                             <td className="px-4 py-3.5 text-center" onClick={(e) => e.stopPropagation()}>
                                                 <input
                                                     type="checkbox"
+                                                    aria-label={`Tanlash: ${lead.companyName}`}
                                                     className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-indigo-500 bg-gray-50 dark:bg-gray-800 cursor-pointer"
                                                     checked={selectedLeads.includes(lead.id)}
                                                     onChange={(e) => handleSelectLead(lead.id, e.target.checked)}
@@ -693,6 +547,12 @@ export default function Leads() {
                                                 <Link to={`/leads/${lead.id}`} className="text-sm font-medium text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                                                     {lead.companyName}
                                                 </Link>
+                                                {lead.contactPerson && <span className={`block mt-0.5 text-[13px] leading-[18px] ${muted}`}>{lead.contactPerson}</span>}
+                                            </td>
+                                            <td className="px-4 py-3.5">
+                                                {lead.phone
+                                                    ? <a href={`tel:${dialNumber(lead.phone)}`} target="_top" rel="noopener noreferrer" aria-label={`Qo'ng'iroq qilish: ${lead.companyName}, ${lead.phone}`} className="text-sm font-semibold whitespace-nowrap text-[#004E98] dark:text-[#A9CEF5] hover:underline">{lead.phone}</a>
+                                                    : <span className={`text-sm ${muted}`}>—</span>}
                                             </td>
                                             <td className="px-4 py-3.5 text-sm text-gray-500 dark:text-gray-400">
                                                 {lead.region ? (
@@ -702,27 +562,9 @@ export default function Leads() {
                                                 ) : '—'}
                                             </td>
                                             <td className="px-4 py-3.5 text-sm">
-                                                {lead.estimatedExportVolume ? (() => {
-                                                    const vol = Number(lead.estimatedExportVolume);
-                                                    const isNumeric = !isNaN(vol);
-                                                    let colorClass = "text-gray-500 dark:text-gray-400 font-medium";
-
-                                                    if (isNumeric) {
-                                                        if (vol > 30) {
-                                                            colorClass = "text-emerald-600 dark:text-emerald-400 font-bold";
-                                                        } else if (vol >= 10) {
-                                                            colorClass = "text-amber-500 dark:text-amber-400 font-semibold";
-                                                        } else {
-                                                            colorClass = "text-red-500 dark:text-red-400 font-medium";
-                                                        }
-                                                    }
-
-                                                    return (
-                                                        <span className={colorClass}>
-                                                            {isNumeric ? Math.round(vol).toLocaleString() : lead.estimatedExportVolume}
-                                                        </span>
-                                                    );
-                                                })() : <span className="text-gray-300 dark:text-gray-700">—</span>}
+                                                {lead.estimatedExportVolume
+                                                    ? isNaN(Number(lead.estimatedExportVolume)) ? lead.estimatedExportVolume : Math.round(Number(lead.estimatedExportVolume)).toLocaleString()
+                                                    : <span className={muted}>—</span>}
                                             </td>
                                             <td className="px-4 py-3.5 text-sm text-gray-500 dark:text-gray-400">
                                                 <span className="truncate max-w-[150px] block" title={lead.exportedCountries || ''}>
@@ -741,7 +583,7 @@ export default function Leads() {
                                                 {lead.nextCallAt ? (
                                                     <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold shadow-sm border ${
                                                         isOverdue 
-                                                            ? 'bg-red-100 text-red-700 border-red-200 animate-pulse' 
+                                                            ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-500/15 dark:border-red-500/30' 
                                                             : 'bg-indigo-50 text-indigo-700 border-indigo-100 dark:bg-indigo-900/20 dark:text-indigo-300 dark:border-indigo-800'
                                                     }`}>
                                                         <Icon icon={isOverdue ? "solar:incoming-call-bold-duotone" : "solar:calendar-mark-bold-duotone"} className="w-3.5 h-3.5" />
@@ -798,6 +640,7 @@ export default function Leads() {
                                 </div>
                                 <div className="flex items-center gap-4">
                                     <select
+                                        aria-label="Sahifadagi lidlar soni"
                                         value={limit}
                                         onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}
                                         className="text-[11px] bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-gray-700 dark:text-gray-200 outline-none"

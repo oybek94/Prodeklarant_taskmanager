@@ -13,3 +13,9 @@ export const callLabel = (iso: string, now: Date): { text: string; late: boolean
   const year = date.getFullYear() === now.getFullYear() ? '' : `.${date.getFullYear()}`;
   return { text: `${two(date.getDate())}.${two(date.getMonth() + 1)}${year}, ${time}`, late: false };
 };
+
+/** Telefon raqami — "tel:" havolasi uchun */
+export const dialNumber = (phone: string): string => {
+  const digits = phone.replace(/\D/g, '');
+  return digits.length === 9 ? `+998${digits}` : `+${digits}`;
+};

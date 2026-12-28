@@ -4,18 +4,11 @@ import { Icon } from '@iconify/react';
 import apiClient from '../lib/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
-import type { LeadStage } from './Leads';
+import { dialNumber } from '../components/leads/leadCall';
+import type { LeadStage } from '../components/leads/leadStages';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { confirmAction } from '../lib/confirmAction';
 import { ModalOverlay } from '../components/common/ModalOverlay';
-
-const formatPhoneForCall = (phone: string | null) => {
-    if (!phone) return '';
-    const cleaned = phone.replace(/[^\d]/g, '');
-    if (cleaned.length === 9) return '+998' + cleaned;
-    if (cleaned.length === 12 && cleaned.startsWith('998')) return '+' + cleaned;
-    return phone.startsWith('+') ? phone : '+' + cleaned;
-};
 
 const formatDate = (dateString: string | Date) => {
     if (!dateString) return '';
@@ -383,10 +376,10 @@ export default function LeadDetail() {
                                 { label: 'STIR', field: 'inn', icon: 'solar:hashtag-bold-duotone' },
                                 { label: 'Telefon', field: 'phone', icon: 'solar:phone-bold-duotone' },
                                 { label: "Mas'ul shaxs", field: 'contactPerson', icon: 'solar:user-bold-duotone' },
-                                { label: 'Tahminiy hajmi', field: 'estimatedExportVolume', icon: 'solar:chart-square-bold-duotone' },
+                                { label: 'Taxminiy hajmi', field: 'estimatedExportVolume', icon: 'solar:chart-square-bold-duotone' },
                                 { label: 'Turkumi', field: 'productType', icon: 'solar:box-minimalistic-bold-duotone' },
-                                { label: 'Export davlatlari', field: 'exportedCountries', icon: 'solar:global-bold-duotone' },
-                                { label: 'Xamkorlari', field: 'partners', icon: 'solar:users-group-rounded-bold-duotone' },
+                                { label: 'Eksport davlatlari', field: 'exportedCountries', icon: 'solar:global-bold-duotone' },
+                                { label: 'Hamkorlari', field: 'partners', icon: 'solar:users-group-rounded-bold-duotone' },
                             ].map(({ label, field, icon }) => (
                                 <div key={field} className="flex items-start gap-3">
                                     <div className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -402,7 +395,7 @@ export default function LeadDetail() {
                                             />
                                         ) : field === 'phone' && (lead as any)[field] ? (
                                             <a 
-                                                href={`tel:${formatPhoneForCall((lead as any)[field])}`}
+                                                href={`tel:${dialNumber((lead as any)[field])}`}
                                                 target="_top"
                                                 rel="noopener noreferrer"
                                                 className="inline-flex items-center gap-1.5 mt-0.5 px-2 py-0.5 rounded text-sm font-bold bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:text-blue-700 dark:hover:text-blue-300 transition-colors max-w-fit"
@@ -411,17 +404,9 @@ export default function LeadDetail() {
                                             </a>
                                         ) : (
                                             <p className="text-sm font-medium text-gray-800 dark:text-gray-200 break-all">
-                                                {field === 'estimatedExportVolume' && (lead as any)[field] && !isNaN(Number((lead as any)[field])) ? (
-                                                    (() => {
-                                                        const vol = Number((lead as any)[field]);
-                                                        let colorClass = "text-gray-800 dark:text-gray-200";
-                                                        if (vol > 30) colorClass = "text-emerald-600 dark:text-emerald-400 font-bold";
-                                                        else if (vol >= 10) colorClass = "text-amber-500 dark:text-amber-400 font-semibold";
-                                                        else colorClass = "text-red-500 dark:text-red-400 font-medium";
-
-                                                        return <span className={colorClass}>{Math.round(vol).toLocaleString()}</span>;
-                                                    })()
-                                                ) : ((lead as any)[field] || '—')}
+                                                {field === 'estimatedExportVolume' && (lead as any)[field] && !isNaN(Number((lead as any)[field]))
+                                                    ? Math.round(Number((lead as any)[field])).toLocaleString()
+                                                    : ((lead as any)[field] || '—')}
                                             </p>
                                         )}
                                     </div>
@@ -449,13 +434,13 @@ export default function LeadDetail() {
                                 </div>
                             </div>
                             
-                            {/* Skidka berildimi section */}
+                            {/* Chegirma */}
                             <div className="flex items-start gap-3">
                                 <div className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center flex-shrink-0 mt-0.5">
                                     <Icon icon="solar:sale-bold-duotone" className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
                                 </div>
                                 <div className="flex-1">
-                                    <p className="text-xs text-gray-400 dark:text-gray-500 mb-1.5">Skidka berildimi?</p>
+                                    <p className="text-xs text-gray-400 dark:text-gray-500 mb-1.5">Chegirma berildimi?</p>
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={async () => {
@@ -463,7 +448,7 @@ export default function LeadDetail() {
                                                     await apiClient.put(`/leads/${id}`, { hasDiscount: true });
                                                     setLead((prev) => prev ? { ...prev, hasDiscount: true } : prev);
                                                     toast.success("Saqlandi");
-                                                } catch { toast.error("Lid o'chirilmadi. Qayta urinib ko'ring."); }
+                                                } catch { toast.error("Chegirma belgisi saqlanmadi. Qayta urinib ko'ring."); }
                                             }}
                                             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
                                                 lead.hasDiscount 
@@ -479,7 +464,7 @@ export default function LeadDetail() {
                                                     await apiClient.put(`/leads/${id}`, { hasDiscount: false });
                                                     setLead((prev) => prev ? { ...prev, hasDiscount: false } : prev);
                                                     toast.success("Saqlandi");
-                                                } catch { toast.error("Lid o'chirilmadi. Qayta urinib ko'ring."); }
+                                                } catch { toast.error("Chegirma belgisi saqlanmadi. Qayta urinib ko'ring."); }
                                             }}
                                             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
                                                 !lead.hasDiscount 

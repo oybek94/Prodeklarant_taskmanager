@@ -59,7 +59,7 @@ describe('shartnoma formasi', () => {
   it("serverdan kelgan qiymatlar o'zgarmay qaytadi, bo'sh qatorlar o'rnida qoladi", () => {
     const payload = contractPayload(contractFormFrom(api), { clientId: 5, hasShipper: true, hasConsignee: false });
     expect(payload).toMatchObject({ clientId: 5, contractNumber: '12', contractDate: '2026-03-01', contractCurrency: 'RUB', gln: '478', deliveryTerms: 'FCA\n\nDAP', destinationPlaces: 'Moskva\nQozon', shipperName: 'Yuk', consigneeName: '' });
-    expect(payload.customsAddress).toBeUndefined();
+    expect(payload.customsAddress).toBe('');
     expect(payload.specification).toEqual([expect.objectContaining({ productName: 'Olma', quantity: 2, unitPrice: 3, totalPrice: 6 })]);
   });
   it("Sozlamalardagi mahsulotlar qo'shiladi, borining kodi to'ldiriladi", () => {

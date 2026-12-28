@@ -5,8 +5,8 @@ import apiClient from '../../lib/api';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { formatAmount } from '../../utils/currencyFormatting';
 import DateInput from '../DateInput';
-import { Modal } from '../common/Modal';
-import { DANGER, FIELD, MUTED, PRIMARY, SECONDARY, choice } from '../common/ui';
+import { Modal, ModalCancelButton } from '../common/Modal';
+import { DANGER, FIELD, MUTED, PRIMARY, choice } from '../common/ui';
 import { formatAmountInput, localIsoDate } from '../transactions/formHelpers';
 import { PAYMENT_LABEL } from '../transactions/format';
 import { debtState } from './clientMoney';
@@ -62,7 +62,7 @@ export default function PaymentModal({ client, onClose, onSaved }: Props) {
       guardInput
       footer={(
         <>
-          <button type="button" onClick={onClose} disabled={saving} className={SECONDARY}>Bekor qilish</button>
+          <ModalCancelButton disabled={saving} />
           <button type="submit" form={`${id}-form`} disabled={saving} className={PRIMARY}>
             {saving && <Icon icon="solar:refresh-bold-duotone" className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Qabul qilish

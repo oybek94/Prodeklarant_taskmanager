@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import TaskProcessModal from '../tasks/TaskProcessModal';
 import ClientWindow from '../clients/ClientWindow';
+import ContractEditor from '../clients/ContractEditor';
 import { CreateInvoiceModal } from './CreateInvoiceModal';
 import type { Invoice, Client, Contract, Branch, CreateTaskForm } from './types';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -39,6 +40,8 @@ interface InvoicesModalsManagerProps {
   setShowClientModalId: (val: number | null) => void;
   showContractModalId: number | null;
   setShowContractModalId: (val: number | null) => void;
+  /** Mijoz yoki shartnoma o'zgardi: ro'yxatdagi nomlar yangilanadi */
+  onSaved: () => void;
 }
 
 export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
@@ -71,7 +74,8 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
   showClientModalId,
   setShowClientModalId,
   showContractModalId,
-  setShowContractModalId
+  setShowContractModalId,
+  onSaved,
 }) => {
   const closeCreateModal = useCallback(() => {
     setShowCreateModal(false);
@@ -117,11 +121,19 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
         <TaskProcessModal taskId={showTaskModalId} onClose={() => setShowTaskModalId(null)} />
       )}
 
-      {showClientModalId && (
-        <ClientWindow key={showClientModalId} clientId={showClientModalId} contractId={showContractModalId || undefined} onClose={() => {
-          setShowClientModalId(null);
-          setShowContractModalId(null);
-        }} />
+      {showClientModalId && !showContractModalId && (
+        <ClientWindow key={showClientModalId} clientId={showClientModalId} onClose={() => setShowClientModalId(null)} onChanged={onSaved} />
+      )}
+
+      {/* Shartnoma bosilgan: mijoz oynasisiz, to'g'ridan-to'g'ri o'zi ochiladi */}
+      {showClientModalId && showContractModalId && (
+        <ContractEditor
+          key={showContractModalId}
+          clientId={showClientModalId}
+          contractId={showContractModalId}
+          onClose={() => { setShowClientModalId(null); setShowContractModalId(null); }}
+          onSaved={onSaved}
+        />
       )}
     </>
   );

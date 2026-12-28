@@ -4,8 +4,8 @@ import toast from 'react-hot-toast';
 import apiClient from '../../lib/api';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import DateInput from '../DateInput';
-import { Modal } from '../common/Modal';
-import { DANGER, FIELD, MUTED, PRIMARY, SECONDARY } from '../common/ui';
+import { Modal, ModalCancelButton } from '../common/Modal';
+import { DANGER, FIELD, MUTED, PRIMARY } from '../common/ui';
 import { formErrors, formFrom, payloadFor, type ClientForm, type ClientFormErrors } from './clientForm';
 import { groupMoney } from './clientMoney';
 import { SERVICE_PAYMENTS, type Client, type Currency } from './clientTypes';
@@ -150,7 +150,7 @@ export default function ClientFormModal({ client, prefill, onClose, onSaved }: P
       guardInput
       footer={(
         <>
-          <button type="button" onClick={onClose} disabled={saving} className={SECONDARY}>Bekor qilish</button>
+          <ModalCancelButton disabled={saving} />
           <button type="submit" form={formId} disabled={saving} className={PRIMARY}>
             {saving && <Icon icon="solar:refresh-bold-duotone" className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {client ? 'Saqlash' : "Mijoz qo'shish"}

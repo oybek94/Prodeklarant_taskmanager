@@ -1,5 +1,17 @@
 import type { TnvedProduct } from '../../utils/tnvedProducts';
-import type { ContractFormState, SpecRow } from './ContractWorkspaceModal';
+
+export interface SpecRow {
+  productName: string;
+  botanicalName?: string;
+  tnvedCode?: string;
+  quantity: number;
+  unit?: string;
+  unitPrice?: number;
+  totalPrice?: number;
+  specNumber?: string;
+  productNumber?: string;
+}
+export interface ContractFile { name: string; fileUrl: string }
 
 /** Oddiy matn maydonlari: serverdan qanday kelsa, formada ham shu nomda */
 const TEXT_FIELDS = [
@@ -12,11 +24,24 @@ const TEXT_FIELDS = [
   'consigneeSignatureUrl', 'consigneeSealUrl', 'companyLogoUrl',
 ] as const;
 
-type TextField = (typeof TEXT_FIELDS)[number];
+export type ContractTextKey = (typeof TEXT_FIELDS)[number];
+export type ContractImageKey = Extract<ContractTextKey, `${string}Url`>;
+
+export interface ContractFormState extends Record<ContractTextKey, string> {
+  contractDate: string;
+  contractCurrency: string;
+  /** Yetkazish sharti va rastamojka manzili juft: bir xil o'rindagi qatorlar bir-biriniki */
+  deliveryTerms: string[];
+  customsAddress: string[];
+  specification: SpecRow[];
+  files: ContractFile[];
+}
+
 /** GET /contracts/:id javobi */
-export type ApiContract = Partial<Record<TextField | 'contractDate' | 'contractCurrency' | 'deliveryTerms' | 'customsAddress', string | null>> & {
+export type ApiContract = Partial<Record<ContractTextKey | 'contractDate' | 'contractCurrency' | 'deliveryTerms' | 'customsAddress', string | null>> & {
   specification?: SpecRow[] | string | null;
-  files?: ContractFormState['files'] | null;
+  files?: ContractFile[] | null;
+  client?: { name: string } | null;
 };
 
 const parseSpec = (raw: ApiContract['specification']): SpecRow[] => {
@@ -31,7 +56,7 @@ const parseSpec = (raw: ApiContract['specification']): SpecRow[] => {
 
 /** Shartnoma formasi; `contract` berilmasa — bo'sh (yangi shartnoma) */
 export const contractFormFrom = (contract: ApiContract = {}): ContractFormState => ({
-  ...Object.fromEntries(TEXT_FIELDS.map((key) => [key, contract[key] ?? ''])) as Record<TextField, string>,
+  ...Object.fromEntries(TEXT_FIELDS.map((key) => [key, contract[key] ?? ''])) as Record<ContractTextKey, string>,
   contractDate: contract.contractDate?.slice(0, 10) ?? '',
   contractCurrency: contract.contractCurrency || 'USD',
   deliveryTerms: (contract.deliveryTerms ?? '').split('\n'),
@@ -40,13 +65,14 @@ export const contractFormFrom = (contract: ApiContract = {}): ContractFormState 
   files: contract.files ?? [],
 });
 
-const pairLines = (lines: string[]) => (lines.some((line) => line.trim()) ? lines.join('\n') : undefined);
+/** Hammasi tozalansa bo'sh matn ketadi: maydon yuborilmasa server eskisini qoldiradi */
+const pairLines = (lines: string[]) => (lines.some((line) => line.trim()) ? lines.join('\n') : '');
 const numberOr = (value: unknown, fallback: number | undefined) => (value === null || value === undefined ? fallback : Number(value));
 
 export const contractPayload = (form: ContractFormState, { clientId, hasShipper, hasConsignee }: { clientId: number; hasShipper: boolean; hasConsignee: boolean }) => {
   const only = (on: boolean, value: string) => (on ? value : '');
   return {
-    ...Object.fromEntries(TEXT_FIELDS.map((key) => [key, form[key]])) as Record<TextField, string>,
+    ...Object.fromEntries(TEXT_FIELDS.map((key) => [key, form[key]])) as Record<ContractTextKey, string>,
     clientId,
     contractDate: form.contractDate,
     contractCurrency: form.contractCurrency.trim() || 'USD',
@@ -98,4 +124,39 @@ export const withTnvedProducts = (rows: SpecRow[], products: TnvedProduct[]): Sp
     quantity: 0, unit: 'кг', unitPrice: 0, totalPrice: 0, specNumber: '', productNumber: '',
   }));
   return [...filled, ...added];
+};
+
+/** Formada yo'q eski maydonlar (talablar, bank rekvizitlari) nusxada yo'qolmasin */
+export const carriedFields = (source: ApiContract): Record<string, string> =>
+  Object.fromEntries(Object.entries(source).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '' && !['createdAt', 'updatedAt', 'specification'].includes(entry[0])));
+
+export type StepId = 1 | 2 | 3 | 4 | 5;
+export interface ContractProblem { key: string; label: string; step: StepId; message: string }
+
+const REQUIRED: { key: ContractTextKey | 'contractDate'; label: string; step: StepId }[] = [
+  { key: 'contractNumber', label: 'Shartnoma raqami', step: 1 },
+  { key: 'contractDate', label: 'Shartnoma sanasi', step: 1 },
+  { key: 'sellerName', label: 'Sotuvchi nomi', step: 2 },
+  { key: 'sellerLegalAddress', label: 'Sotuvchi manzili', step: 2 },
+  { key: 'supplierDirector', label: 'Sotuvchi direktori', step: 2 },
+  { key: 'buyerName', label: 'Sotib oluvchi nomi', step: 2 },
+  { key: 'destinationCountry', label: 'Sotib oluvchi davlati', step: 2 },
+  { key: 'buyerAddress', label: 'Sotib oluvchi manzili', step: 2 },
+];
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const splitEmails = (text: string): string[] => text.split(/[\s,;]+/).filter(Boolean);
+/** Yozilayotgan manzildagi xato; bo'sh maydon xato emas */
+export const emailError = (draft: string): string | null => {
+  const wrong = splitEmails(draft).find((email) => !EMAIL.test(email));
+  return wrong ? `«${wrong}» email manzilga o'xshamaydi` : null;
+};
+
+/** Saqlashga to'sqinlik qiladigan maydonlar, qadamlar tartibida */
+export const contractProblems = (form: ContractFormState, emailDraft = ''): ContractProblem[] => {
+  const email = emailError(emailDraft);
+  return [
+    ...REQUIRED.filter(({ key }) => form[key].trim() === '').map((field) => ({ ...field, message: "To'ldirilmagan" })),
+    ...(email ? [{ key: 'emails', label: 'Email', step: 1 as const, message: email }] : []),
+  ].sort((a, b) => a.step - b.step);
 };

@@ -270,6 +270,7 @@ const Invoices = () => {
         setShowClientModalId={setShowClientModalId}
         showContractModalId={showContractModalId}
         setShowContractModalId={setShowContractModalId}
+        onSaved={() => loadInvoicesDebounced(true)}
       />
 
       <div className={isMobile ? '' : 'bg-white dark:bg-gray-800 border border-[#E3E6EB] dark:border-gray-700 rounded-2xl'}>

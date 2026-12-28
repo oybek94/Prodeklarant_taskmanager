@@ -16,6 +16,8 @@ interface ModalOverlayProps {
   closeOnBackdrop?: boolean;
   /** Forma: biror maydon o'zgartirilgan bo'lsa, Escape yoki fon bosilganda avval so'raladi */
   guardInput?: boolean;
+  /** Forma o'zi biladi: saqlanmagan o'zgarish bormi. Berilsa guardInput o'rniga shunga qaraladi (tugma bilan qilingan o'zgarish ham kiradi) */
+  dirty?: boolean;
   /** Telefonda ham kichik oyna bo'lib qoladi (tasdiqlash, bitta savol); aks holda butun ekran */
   compact?: boolean;
   role?: 'dialog' | 'alertdialog';
@@ -25,14 +27,14 @@ interface ModalOverlayProps {
 
 /** Dasturdagi barcha modal oynalarning yagona pardasi. Ichiga oyna kartochkasi beriladi. */
 export function ModalOverlay({
-  onClose, label, dismissible = true, closeOnBackdrop = true, guardInput = false, compact = false, role = 'dialog', className, children,
+  onClose, label, dismissible = true, closeOnBackdrop = true, guardInput = false, dirty, compact = false, role = 'dialog', className, children,
 }: ModalOverlayProps) {
   const ref = useRef<HTMLDivElement>(null);
   // Birinchi chizishda olinadi: effektgacha autoFocus fokusni oyna ichiga olib kirib bo'ladi
   const [opener] = useState(() => document.activeElement);
   const touched = useRef(false);
   const requestClose = async () => {
-    if (guardInput && touched.current && !(await confirmAction({
+    if ((dirty ?? (guardInput && touched.current)) && !(await confirmAction({
       title: "Kiritilgan ma'lumotlar saqlanmagan",
       message: "Oyna yopilsa, ular yo'qoladi.",
       confirmLabel: 'Saqlamay yopish',

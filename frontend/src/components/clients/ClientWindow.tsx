@@ -25,8 +25,6 @@ type Tab = 'overview' | 'contracts' | 'tasks' | 'payments' | 'links';
 
 interface Props {
   clientId: number;
-  /** Berilsa — shu shartnoma darhol tahrirlashga ochiladi */
-  contractId?: number;
   /** Ma'lumotlar kelishi bilan tahrirlash oynasi ochiladi */
   startEditing?: boolean;
   onClose: () => void;
@@ -35,7 +33,7 @@ interface Props {
 }
 
 /** Mijoz kartasi: Mijozlar sahifasida ham, Invoyslar ustida ham shu bitta oyna */
-export default function ClientWindow({ clientId, contractId, startEditing = false, onClose, onChanged }: Props) {
+export default function ClientWindow({ clientId, startEditing = false, onClose, onChanged }: Props) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const [client, setClient] = useState<ClientDetail | null>(null);
@@ -46,9 +44,8 @@ export default function ClientWindow({ clientId, contractId, startEditing = fals
   const [tab, setTab] = useState<Tab>(isAdmin ? 'overview' : 'contracts');
   const [editing, setEditing] = useState(startEditing && isAdmin);
   const [paying, setPaying] = useState(false);
-  /** undefined — yopiq, null — yangi shartnoma */
-  const [contract, setContract] = useState<number | null | undefined>(contractId);
-  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
+  /** Ochiq shartnoma oynasi: `id: null` — yangi shartnoma, `copyOf` berilsa o'shaning nusxasi */
+  const [contract, setContract] = useState<{ id: number | null; copyOf?: number } | null>(null);
   const [taskId, setTaskId] = useState<number | null>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -97,20 +94,6 @@ export default function ClientWindow({ clientId, contractId, startEditing = fals
     }
   };
 
-  const duplicateContract = async (row: ClientContractRow) => {
-    if (!(await confirmAction({ title: `№ ${row.contractNumber} shartnomadan nusxa olinsinmi?`, message: "Raqami, sanasi va hamma maydonlari ko'chiriladi.", confirmLabel: 'Nusxa olish', tone: 'primary' }))) return;
-    setDuplicatingId(row.id);
-    try {
-      await apiClient.post(`/contracts/${row.id}/duplicate`);
-      toast.success('Shartnomadan nusxa olindi');
-      refresh();
-    } catch (err) {
-      toast.error(apiErrorMessage(err, 'Nusxa olinmadi'));
-    } finally {
-      if (alive.current) setDuplicatingId(null);
-    }
-  };
-
   const deleteClient = async () => {
     if (!client || !(await confirmAction({ title: `«${client.name}» o'chirilsinmi?`, message: "Mijozni qayta tiklab bo'lmaydi.", confirmLabel: "O'chirish" }))) return;
     try {
@@ -154,11 +137,10 @@ export default function ClientWindow({ clientId, contractId, startEditing = fals
             contracts={contracts}
             failed={contractsFailed}
             onRetry={() => { setContractsFailed(false); void loadContracts(); }}
-            duplicatingId={duplicatingId}
             showAgreements={isAdmin || user?.role === 'MANAGER'}
-            onAdd={() => setContract(null)}
-            onEdit={(row) => setContract(row.id)}
-            onDuplicate={duplicateContract}
+            onAdd={() => setContract({ id: null })}
+            onEdit={({ id }) => setContract({ id })}
+            onDuplicate={(row) => setContract({ id: null, copyOf: row.id })}
             onDelete={deleteContract}
           />
         );
@@ -217,8 +199,8 @@ export default function ClientWindow({ clientId, contractId, startEditing = fals
         {body()}
       </Modal>
 
-      {client && contract !== undefined && (
-        <ContractEditor key={contract ?? 'new'} clientId={client.id} clientName={client.name} contractId={contract} onClose={() => setContract(undefined)} onSaved={refresh} />
+      {client && contract && (
+        <ContractEditor clientId={client.id} clientName={client.name} contractId={contract.id} copyOf={contract.copyOf} onClose={() => setContract(null)} onSaved={refresh} />
       )}
       {client && editing && (
         <ClientFormModal client={client} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />

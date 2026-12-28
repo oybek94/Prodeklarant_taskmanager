@@ -2,7 +2,7 @@
 import { act, createElement as h } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import toast from 'react-hot-toast';
-import { MemoryRouter } from 'react-router-dom';
+import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../../lib/api';
 import { setConfirmHandler } from '../../lib/confirmAction';
@@ -13,7 +13,6 @@ import type { ClientDetail } from './clientTypes';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock('../../lib/api', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock('../tasks/TaskProcessModal', () => ({ default: () => null }));
-vi.mock('./ContractWorkspaceModal', () => ({ default: ({ form, onSubmit }: { form: { contractNumber: string }; onSubmit: (e: { preventDefault: () => void }) => void }) => h('section', { 'data-contract': form.contractNumber }, h('button', { onClick: () => onSubmit({ preventDefault: () => {} }) }, 'Shartnomani saqlash')) }));
 let user = { id: 1, name: 'Oybek', role: 'ADMIN' };
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user }) }));
 
@@ -24,7 +23,7 @@ const makeClient = (over: Partial<ClientDetail> = {}): ClientDetail => ({
   tasks: [{ id: 1, title: 'Ish', status: 'TAYYOR', createdAt: '2026-12-01T05:00:00Z', branch: null }], transactions: [],
   stats: { totalDealAmount: 220, totalIncome: 500, initialDebt: 1000, balance: 720, totalTasks: 1, tasksByBranch: { Unknown: 1 }, tasksWithPsr: 0, overCredit: false }, ...over,
 });
-const contract = { id: 9, contractNumber: '12', contractDate: '2026-03-01T00:00:00Z', sellerName: 'Sotuvchi', buyerName: 'Xaridor' };
+const contract = { id: 9, contractNumber: '12', contractDate: '2026-03-01T00:00:00Z', sellerName: 'Sotuvchi', buyerName: 'Xaridor', sellerLegalAddress: 'Oltiariq', buyerAddress: 'Moskva', destinationCountry: 'РОССИЯ', supplierDirector: 'Karimov A.' };
 
 let client: ClientDetail | Error;
 let contracts: object[] | Error;
@@ -37,7 +36,8 @@ const onChanged = vi.fn();
 const render = async (props: object = {}) => {
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
-  await act(async () => root.render(h(MemoryRouter, null, h(ClientWindow, { clientId: 5, onClose, onChanged, ...props }))));
+  const router = createMemoryRouter([{ path: '*', element: h(ClientWindow, { clientId: 5, onClose, onChanged, ...props }) }]);
+  await act(async () => root.render(h(RouterProvider, { router })));
 };
 beforeEach(() => {
   user = { id: 1, name: 'Oybek', role: 'ADMIN' };
@@ -129,23 +129,23 @@ describe("to'lov", () => {
 });
 
 describe('shartnoma', () => {
-  it("yuklanmasa forma ochilmaydi: bo'sh forma shartnoma ustidan saqlanib ketmaydi", async () => {
-    fullContract = new Error('500');
-    await render({ contractId: 9 });
-    expect(document.querySelector('[data-contract]')).toBeNull();
-    expect(text()).toContain("Shartnomani yuklab bo'lmadi");
-    fullContract = contract;
-    await click(button('Qayta urinish'));
-    expect(document.querySelector('[data-contract="12"]')).not.toBeNull();
-  });
   it("saqlangach shartnomalar bo'limida qolinadi", async () => {
     await render();
     await click(button(/^Shartnomalar/));
     await click(button(/^№ 12.*Sotuvchi/));
-    await click(button('Shartnomani saqlash'));
+    await click(button('Saqlash'));
     expect(apiClient.put).toHaveBeenCalledWith('/contracts/9', expect.objectContaining({ clientId: 5, contractNumber: '12' }));
-    expect(document.querySelector('[data-contract]')).toBeNull();
+    expect(document.getElementById('contract-form')).toBeNull();
     expect(pressed()).toContain('Shartnomalar');
+  });
+  it("nusxa darhol tahrirlashga ochiladi, saqlanmaguncha yaratilmaydi", async () => {
+    await render();
+    await click(button(/^Shartnomalar/));
+    await click(button('№ 12: nusxa olish'));
+    expect(asked).toEqual([]);
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(text()).toContain('Shartnoma nusxasi');
+    expect(field('Shartnoma raqami').value).toBe('12');
   });
   it("ro'yxat kelmasa \"shartnoma yo'q\" demaydi", async () => {
     contracts = new Error('500');

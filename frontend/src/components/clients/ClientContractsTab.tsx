@@ -23,7 +23,6 @@ interface ClientContractsTabProps {
   contracts: ClientContractRow[] | null;
   failed: boolean;
   onRetry: () => void;
-  duplicatingId: number | null;
   /** Xizmat shartnomalari faqat admin va menejerga ochiq */
   showAgreements: boolean;
   onAdd: () => void;
@@ -35,7 +34,7 @@ interface ClientContractsTabProps {
 const LIST = 'm-0 list-none divide-y divide-[#E3E6EB] overflow-hidden rounded-2xl border border-[#E3E6EB] bg-white p-0 dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800';
 const SEARCH_FROM = 5;
 
-export default function ClientContractsTab({ clientId, contracts, failed, onRetry, duplicatingId, showAgreements, onAdd, onEdit, onDuplicate, onDelete }: ClientContractsTabProps) {
+export default function ClientContractsTab({ clientId, contracts, failed, onRetry, showAgreements, onAdd, onEdit, onDuplicate, onDelete }: ClientContractsTabProps) {
   const [query, setQuery] = useState('');
   const [agreements, setAgreements] = useState<ServiceAgreement[]>([]);
 
@@ -96,13 +95,7 @@ export default function ClientContractsTab({ clientId, contracts, failed, onRetr
                   <span className={`mt-0.5 block text-[13px] [overflow-wrap:anywhere] ${MUTED}`}>{contract.sellerName} → {contract.buyerName}</span>
                 </button>
                 <div className="flex shrink-0 max-sm:pb-2 max-sm:pl-2.5">
-                  <IconButton
-                    icon={duplicatingId === contract.id ? 'solar:refresh-bold-duotone' : 'solar:copy-bold-duotone'}
-                    label={`№ ${contract.contractNumber}: nusxa olish`}
-                    spin={duplicatingId === contract.id}
-                    disabled={duplicatingId !== null}
-                    onClick={() => onDuplicate(contract)}
-                  />
+                  <IconButton icon="solar:copy-bold-duotone" label={`№ ${contract.contractNumber}: nusxa olish`} onClick={() => onDuplicate(contract)} />
                   <IconButton icon="solar:trash-bin-trash-bold-duotone" label={`№ ${contract.contractNumber}: o'chirish`} danger onClick={() => onDelete(contract)} />
                 </div>
               </li>
@@ -133,10 +126,10 @@ export default function ClientContractsTab({ clientId, contracts, failed, onRetr
   );
 }
 
-function IconButton({ icon, label, danger, spin, disabled, onClick }: { icon: string; label: string; danger?: boolean; spin?: boolean; disabled?: boolean; onClick: () => void }) {
+function IconButton({ icon, label, danger, onClick }: { icon: string; label: string; danger?: boolean; onClick: () => void }) {
   return (
-    <button type="button" title={label} aria-label={label} onClick={onClick} disabled={disabled} className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-[#F4F6F9] disabled:opacity-50 dark:hover:bg-gray-700 ${danger ? DANGER : MUTED}`}>
-      <Icon icon={icon} className={`h-5 w-5 ${spin ? 'animate-spin' : ''}`} aria-hidden="true" />
+    <button type="button" title={label} aria-label={label} onClick={onClick} className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-[#F4F6F9] dark:hover:bg-gray-700 ${danger ? DANGER : MUTED}`}>
+      <Icon icon={icon} className="h-5 w-5" aria-hidden="true" />
     </button>
   );
 }

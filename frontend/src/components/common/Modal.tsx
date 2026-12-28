@@ -1,9 +1,10 @@
-import { useContext, type DOMAttributes, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useRef, type DOMAttributes, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import { twMerge } from 'tailwind-merge';
 import { ModalOverlay } from './ModalOverlay';
 import { ModalCloseContext } from './modalClose';
+import { SECONDARY } from './ui';
 
 const WIDTHS = {
   sm: 'max-w-md',
@@ -27,6 +28,10 @@ interface ModalProps {
   dismissible?: boolean;
   closeOnBackdrop?: boolean;
   guardInput?: boolean;
+  /** Saqlanmagan o'zgarish bormi: berilsa guardInput o'rniga shu ishlatiladi */
+  dirty?: boolean;
+  /** Bo'lim yoki qadam nomi: o'zgarsa oyna ichi tepasidan ko'rsatiladi */
+  scrollKey?: string | number;
   /** Telefonda ham kichik oyna bo'lib qoladi */
   compact?: boolean;
   /** Parda klassi (z-index) */
@@ -55,13 +60,21 @@ function CloseButton({ disabled }: { disabled: boolean }) {
   );
 }
 
+/** Pastki qatordagi "Bekor qilish": yopish belgisi bilan bir xil yo'l, kiritilgan narsa bo'lsa avval so'raydi */
+export function ModalCancelButton({ disabled }: { disabled?: boolean }) {
+  const requestClose = useContext(ModalCloseContext);
+  return <button type="button" onClick={requestClose} disabled={disabled} className={SECONDARY}>Bekor qilish</button>;
+}
+
 /**
  * Oynalarning yagona ramkasi: sarlavha va tugmalar joyida turadi, faqat o'rtasi aylanadi.
  * Yopish belgisi Escape bilan bir xil yo'ldan yopadi (guardInput bo'lsa avval so'raydi).
  */
 export function Modal({
-  title, subtitle, icon, size = 'md', footer, onClose, dismissible = true, closeOnBackdrop, guardInput, compact, className, cardClassName, dropTarget, overlay, children,
+  title, subtitle, icon, size = 'md', footer, onClose, dismissible = true, closeOnBackdrop, guardInput, dirty, scrollKey, compact, className, cardClassName, dropTarget, overlay, children,
 }: ModalProps) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [scrollKey]);
   return (
     <ModalOverlay
       onClose={onClose}
@@ -69,6 +82,7 @@ export function Modal({
       dismissible={dismissible}
       closeOnBackdrop={closeOnBackdrop}
       guardInput={guardInput}
+      dirty={dirty}
       compact={compact}
       className={twMerge('p-4', className)}
     >
@@ -95,7 +109,7 @@ export function Modal({
           </div>
           <CloseButton disabled={!dismissible} />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">{children}</div>
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">{children}</div>
         {footer && (
           <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-gray-200 px-4 py-3 max-sm:[&>a]:flex-1 max-sm:[&>button]:flex-1 sm:px-6 [&>a]:min-h-10 [&>button]:min-h-10">
             {footer}

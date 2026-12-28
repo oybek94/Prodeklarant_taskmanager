@@ -37,7 +37,7 @@ export const contractFieldHints = {
     example: 'ООО «AGRO EXPORT SAVDO»',
   },
   sellerInn: {
-    title: 'Sotuvchining INN raqami',
+    title: 'Sotuvchining STIR (INN) raqami',
     text: 'Shartnoma oxiridagi rekvizitlar jadvalidagi «ИНН» qatori.\nO\'zbekiston korxonalarida 9 ta raqam, Rossiya korxonalarida 10 yoki 12 ta raqam bo\'ladi. Faqat raqamlarni yozing, bo\'sh joysiz.',
     example: '305123456',
   },
@@ -112,7 +112,7 @@ export const contractFieldHints = {
     example: 'ООО «AGRO EXPORT SAVDO»',
   },
   shipperInn: {
-    title: 'Yuk jo\'natuvchining INN raqami',
+    title: 'Yuk jo\'natuvchining STIR (INN) raqami',
     text: 'Yuk jo\'natuvchi korxonaning soliq to\'lovchi raqami — uning rekvizitlarida ko\'rsatiladi. Faqat raqamlarni yozing.',
     example: '305123456',
   },
@@ -156,7 +156,7 @@ export const contractFieldHints = {
 
   // ── Qo'shimcha ────────────────────────────────────────────────────────────
   goodsReleasedBy: {
-    title: 'Товар отпустил',
+    title: 'Yukni topshirgan shaxs (Товар отпустил)',
     text: 'Mahsulotni omborda berib yuborgan mas\'ul shaxsning F.I.O. Hujjatning pastidagi «Товар отпустил» qatorining yoniga chiqadi.\nKo\'pincha bu direktorning o\'zi yoki omborchi bo\'ladi — mijozdan so\'rab aniqlang.',
     example: 'Каримов А. А.',
   },
@@ -191,12 +191,12 @@ export const contractFieldHints = {
 
   // ── Spetsifikatsiya jadvali ───────────────────────────────────────────────
   specNumber: {
-    title: 'Спецификация №',
+    title: 'Spetsifikatsiya raqami (Спецификация №)',
     text: 'Mahsulot qaysi spetsifikatsiya (shartnomaga ilova) bo\'yicha ketayotganini bildiradi — o\'sha ilovaning raqami.\nShartnomada bitta spetsifikatsiya bo\'lsa, barcha qatorlarga bir xil raqam yoziladi.',
     example: '1',
   },
   productNumber: {
-    title: 'Товар №',
+    title: 'Tovar raqami (Товар №)',
     text: 'Mahsulotning spetsifikatsiya ichidagi tartib raqami: jadvaldagi qatorlar tartibida 1, 2, 3 deb boradi.\nBu raqam invoys va bojxona deklaratsiyasida tovarlarni solishtirishga yordam beradi.',
     example: '1',
   },

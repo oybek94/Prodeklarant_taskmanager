@@ -125,3 +125,10 @@ it("har bir modal parda ModalOverlay yoki useDialog orqali: Escape va fokus o'zi
   const raw = Object.entries(sources).filter(([file, text]) => !file.includes('/portal/') && !backdrops.includes(file) && text.includes('fixed inset-0') && !text.includes('useDialog(')).map(([file]) => file);
   expect(raw).toEqual([]);
 });
+
+it("mijoz oynalarida oq fondagi qat'iy to'q matn qorong'i rejimda ham o'qiladi (u yerda .bg-white qorayadi)", () => {
+  const clients = Object.entries(sources).filter(([file]) => file.includes('/components/clients/'));
+  expect(clients.length).toBeGreaterThan(15);
+  const fixed = /(["'`])(?=[^"'`]*(?<![\w:-])bg-white(?![\w/-]))(?=[^"'`]*(?<![\w:-])text-\[#[0-9A-Fa-f]{6}\])(?![^"'`]*dark:text-)[^"'`]*\1/;
+  expect(clients.filter(([, code]) => fixed.test(code)).map(([file]) => file)).toEqual([]);
+});

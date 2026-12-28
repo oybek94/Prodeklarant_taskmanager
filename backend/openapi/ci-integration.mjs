@@ -61,7 +61,8 @@ const expectJson = (name, actual, expected) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`${name}: ${JSON.stringify(expected)} kutilgan edi, ${JSON.stringify(actual)} keldi`);
   console.log(`✓ ${name}`);
 };
-const date = new Date().toISOString().slice(0, 10);
+// Toshkent kuni: oy almashadigan kechada ham joriy oyga tushadi
+const date = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const payment = { currency: 'UZS', paymentMethod: 'CASH', date };
 await api('kirim yozish', '/transactions', { ...payment, type: 'INCOME', amount: 1500.5, clientId });
 await api('chiqim yozish', '/transactions', { ...payment, type: 'EXPENSE', amount: 200, expenseCategory: 'Ofis' });

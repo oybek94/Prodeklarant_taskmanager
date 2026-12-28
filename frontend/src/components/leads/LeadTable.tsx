@@ -98,7 +98,7 @@ export default function LeadTable({ leads, selected, onSelect, sortField, sortOr
             {sortable('companyName', 'Firma', `left-11 ${PINNED} ${PINNED_EDGE}`)}
             {plain('Telefon')}
             {sortable('region', 'Manzil')}
-            {sortable('estimatedExportVolume', 'Eksport hajmi')}
+            {sortable('estimatedExportVolume', 'Fura soni')}
             {sortable('stage', 'Holat')}
             {sortable('nextCallAt', "Keyingi qo'ng'iroq")}
             {plain('Oxirgi izoh')}

@@ -131,7 +131,7 @@ describe('yangi lid oynasi', () => {
 
   it('hajm maydoni faqat son qabul qiladi, birligi yozilgan', async () => {
     await open();
-    expect(field('Taxminiy hajmi, tonna', dialog()).type).toBe('number');
+    expect(field('Taxminiy fura soni', dialog()).type).toBe('number');
     expect(unnamedControls(dialog())).toEqual([]);
   });
 });

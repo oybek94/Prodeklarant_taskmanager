@@ -254,11 +254,11 @@ export default function Leads() {
               <option value="">Viloyat</option>
               {REGIONS.map((region) => <option key={region} value={region}>{region}</option>)}
             </select>
-            <select aria-label="Eksport hajmi" value={view.volume} onChange={(e) => update({ volume: e.target.value })} className={`${FIELD} lg:w-36`}>
-              <option value="">Eksport hajmi</option>
-              <option value="low">10 dan kam</option>
-              <option value="medium">10 dan 30 gacha</option>
-              <option value="high">30 dan ko'p</option>
+            <select aria-label="Fura soni" value={view.volume} onChange={(e) => update({ volume: e.target.value })} className={`${FIELD} lg:w-36`}>
+              <option value="">Fura soni</option>
+              <option value="low">10 tadan kam</option>
+              <option value="medium">10–30 ta</option>
+              <option value="high">30 tadan ko'p</option>
             </select>
             {sellers.length > 0 && (
               <select aria-label="Sotuvchi" value={view.seller} onChange={(e) => update({ seller: e.target.value })} className={`${FIELD} lg:w-36`}>

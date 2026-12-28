@@ -7,7 +7,7 @@ import { Modal } from '../common/Modal';
 import { MUTED, PRIMARY, SECONDARY } from '../common/ui';
 
 /** Server ustunlarni nomi bo'yicha emas, tartibi bo'yicha o'qiydi (backend routes/leads.ts, POST /import) */
-const COLUMNS = ['Firma nomi', 'Viloyat', 'Tuman', 'STIR', 'Telefon', "Mas'ul shaxs", 'Taxminiy hajmi', 'Mahsulot turi', 'Eksport davlatlari', 'Hamkorlari'];
+const COLUMNS = ['Firma nomi', 'Viloyat', 'Tuman', 'STIR', 'Telefon', "Mas'ul shaxs", 'Taxminiy fura soni', 'Mahsulot turi', 'Eksport davlatlari', 'Hamkorlari'];
 
 const downloadSample = () => {
   // BOM va nuqta-vergul: Excel (RU/UZ) faylni to'g'ri ustunlarga ajratib ochadi

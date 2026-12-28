@@ -625,7 +625,7 @@ router.post('/import', upload.single('file'), async (req: AuthRequest, res: Resp
         if (rows.length < 2) return res.status(400).json({ error: 'Faylda ma\'lumot yo\'q' });
 
         // Header mapping based on order:
-        // 0: Firma nomi, 1: Viloyat, 2: Viloyat (Tuman), 3: STIR, 4: Telefon, 5: Mas'ul, 6: Tahminiy hajmi, 7: Turkumi, 8: Export qilgan davlatlari, 9: Xamkorlari
+        // 0: Firma nomi, 1: Viloyat, 2: Viloyat (Tuman), 3: STIR, 4: Telefon, 5: Mas'ul, 6: Taxminiy fura soni, 7: Turkumi, 8: Export qilgan davlatlari, 9: Xamkorlari
 
         const created: any[] = [];
         let skipped = 0;

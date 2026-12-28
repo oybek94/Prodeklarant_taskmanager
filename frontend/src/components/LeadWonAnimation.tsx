@@ -195,7 +195,7 @@ export default function LeadWonAnimation() {
 
                     {data.amount && (
                         <div className="flex flex-col items-center gap-1.5 md:gap-2">
-                            <span className="text-[11px] md:text-sm text-gray-400 uppercase tracking-[0.2em] font-bold">Hajm</span>
+                            <span className="text-[11px] md:text-sm text-gray-400 uppercase tracking-[0.2em] font-bold">Fura soni</span>
                             <div className="text-base md:text-2xl text-white font-semibold flex items-center gap-2">
                                 <Icon icon="solar:graph-up-bold-duotone" className="w-4 h-4 md:w-6 md:h-6 text-amber-400" />
                                 {data.amount}

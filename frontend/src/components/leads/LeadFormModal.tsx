@@ -166,8 +166,8 @@ export default function LeadFormModal({ lead, onClose, onSaved }: Props) {
           </summary>
           <div className="grid gap-4 px-3.5 pb-4 pt-1 sm:grid-cols-2">
             {text('inn', 'STIR', { inputMode: 'numeric', placeholder: '123456789' })}
-            {/* Importda "100 tonna" deb yozilgan bo'lishi mumkin: son maydoni uni bo'sh ko'rsatib, o'chirib yuborardi */}
-            {text('estimatedExportVolume', 'Taxminiy hajmi, tonna', { ...(lead ? {} : { type: 'number', min: 0, step: 'any' }), inputMode: 'decimal', placeholder: '100' })}
+            {/* Eski yozuvda "100 tonna" deb yozilgan bo'lishi mumkin: son maydoni uni bo'sh ko'rsatib, o'chirib yuborardi */}
+            {text('estimatedExportVolume', 'Taxminiy fura soni', { ...(lead ? {} : { type: 'number', min: 0, step: 1 }), inputMode: 'numeric', placeholder: '10' })}
             {text('productType', 'Mahsulot turi', { placeholder: 'Meva-sabzavot' })}
             {text('exportedCountries', 'Eksport davlatlari', { placeholder: 'Rossiya, Xitoy' })}
             {text('partners', 'Hamkorlari', { placeholder: 'Logistika kompaniyasi, agent' })}

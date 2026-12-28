@@ -11,7 +11,7 @@ export const isMemorySort = (field: unknown): field is LeadSortField => MEMORY_S
 
 type SortableLead = Record<Exclude<LeadSortField, 'stage'>, string | null> & { stage: LeadStage };
 
-/** Hajm matn bo'lib saqlanadi: "100", "100 tonna", "1 200,5". Boshidagi son olinadi, son bo'lmasa — null */
+/** Hajm — fura soni, matn bo'lib saqlanadi (eski yozuvlarda birligi bilan): "100", "100 tonna", "1 200,5". Boshidagi son olinadi, son bo'lmasa — null */
 export const parseVolume = (value: string | null): number | null => {
   const match = /^\s*(\d[\d\s]*(?:[.,]\d+)?)/.exec(value ?? '');
   return match ? Number(match[1].replace(/\s/g, '').replace(',', '.')) : null;

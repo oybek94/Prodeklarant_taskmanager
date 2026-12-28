@@ -12,7 +12,7 @@ export default function LeadInfo({ lead, onEdit }: { lead: LeadFull; onEdit: () 
     ['Viloyat', lead.region],
     ['Tuman', lead.district],
     ['STIR', lead.inn],
-    ['Taxminiy hajmi', volumeText(lead.estimatedExportVolume)],
+    ['Taxminiy fura soni', volumeText(lead.estimatedExportVolume)],
     ['Mahsulot turi', lead.productType],
     ['Eksport davlatlari', lead.exportedCountries],
     ['Hamkorlari', lead.partners],

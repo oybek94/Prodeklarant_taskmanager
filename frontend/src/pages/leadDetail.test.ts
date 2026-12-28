@@ -196,7 +196,7 @@ describe('ma‘lumotlarni tahrirlash', () => {
     await type(field('Nima gaplashildi?'), 'Yozib turibman');
     await click(button('Tahrirlash'));
     expect(field('Viloyat', dialog()).value).toBe('Namangan viloyati');
-    expect(field('Taxminiy hajmi, tonna', dialog()).value).toBe('100 tonna');
+    expect(field('Taxminiy fura soni', dialog()).value).toBe('100 tonna');
     expect([...(field('Sotuvchi', dialog()) as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['Biriktirilmagan', 'Ketgan', 'Dilshod']);
     expect(field('Sotuvchi', dialog()).value).toBe('9');
     expect(unnamedControls(dialog())).toEqual([]);

@@ -1,9 +1,11 @@
 import { Router, Request, Response } from 'express';
+import type { LeadStage, Prisma } from '@prisma/client';
 import { notify, getAdminUserIds } from '../services/notificationService';
 import { prisma } from '../prisma';
 import { AuthRequest } from '../middleware/auth';
 import multer from 'multer';
-import { leadDueFilter } from '../utils/lead-due';
+import { compareDueCalls, isLeadDue } from '../utils/lead-due';
+import { compareLeads, isMemorySort, leadListWhere, matchesVolume } from '../utils/lead-list';
 import { listPagination } from '../utils/list-pagination';
 import { FORM_FIELD_LIMITS } from '../middleware/body-limits';
 import { canDeleteAnyLead, canDeleteLead, LEAD_DELETE_FORBIDDEN } from './leads.guards';
@@ -20,46 +22,9 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { ...FORM_FIELD
 // GET /api/leads — Ro'yxat (filter: stage, assignedToId, search, reminder)
 router.get('/', async (req: AuthRequest, res: Response) => {
     try {
-        const { stage, assignedToId, search, reminder, region, productType, exportVolume, exportedCountries, partners } = req.query;
-        console.log('Fetching leads with filters:', { stage, assignedToId, search, reminder, region, productType, exportVolume, exportedCountries, partners });
-        const where: any = {};
-
-        if (stage && stage !== 'ALL') where.stage = stage;
-        if (assignedToId) where.assignedToId = Number(assignedToId);
-
-        if (region) {
-            where.region = { contains: String(region), mode: 'insensitive' };
-        }
-        if (productType) {
-            where.productType = { contains: String(productType), mode: 'insensitive' };
-        }
-        if (exportedCountries) {
-            where.exportedCountries = { contains: String(exportedCountries), mode: 'insensitive' };
-        }
-        if (partners) {
-            where.partners = { contains: String(partners), mode: 'insensitive' };
-        }
-
-        if (search) {
-            where.OR = [
-                { companyName: { contains: String(search), mode: 'insensitive' } },
-                { inn: { contains: String(search), mode: 'insensitive' } },
-                { phone: { contains: String(search), mode: 'insensitive' } },
-                { contactPerson: { contains: String(search), mode: 'insensitive' } },
-                { region: { contains: String(search), mode: 'insensitive' } },
-                { district: { contains: String(search), mode: 'insensitive' } },
-            ];
-        }
-        if (reminder === 'today') {
-            const todayStart = new Date();
-            todayStart.setHours(0, 0, 0, 0);
-            const todayEnd = new Date();
-            todayEnd.setHours(23, 59, 59, 999);
-            where.nextCallAt = { gte: todayStart, lte: todayEnd };
-        }
-
-        // Qidiruv ham OR ishlatadi, shuning uchun AND ichida
-        if (reminder === 'due' || reminder === 'rest') where.AND = [leadDueFilter(reminder, new Date())];
+        const now = new Date();
+        const where = leadListWhere(req.query, now);
+        const { exportVolume, sortField } = req.query;
 
         const { page, limit, skip } = listPagination(req.query, 25);
 
@@ -102,49 +67,23 @@ router.get('/', async (req: AuthRequest, res: Response) => {
             return leadsList;
         };
 
-        const sortField = req.query.sortField as string;
         const sortOrder = req.query.sortOrder === 'asc' ? 'asc' : 'desc';
-        
-        let orderBy: any = { updatedAt: 'desc' };
-        if (sortField && ['companyName', 'region', 'estimatedExportVolume', 'exportedCountries', 'partners', 'stage', 'nextCallAt'].includes(sortField)) {
-            orderBy = { [sortField]: sortOrder };
-        }
+        const orderBy: Prisma.LeadOrderByWithRelationInput = sortField === 'nextCallAt'
+            ? { nextCallAt: { sort: sortOrder, nulls: 'last' } }
+            : { updatedAt: 'desc' };
+        // Ustun tanlanmagan "Bugun qo'ng'iroq" ro'yxati — qo'ng'iroq navbati tartibida
+        const byCallPlan = req.query.reminder === 'due' && !sortField;
 
-        const needsMemoryHandling = exportVolume || (sortField && ['companyName', 'region', 'estimatedExportVolume', 'exportedCountries', 'partners', 'stage'].includes(sortField));
-
-        if (needsMemoryHandling) {
-            // Fetch lightweight objects to minimize RAM usage and DB load before memory processing
-            let bareLeads = await prisma.lead.findMany({
+        if (exportVolume || byCallPlan || isMemorySort(sortField)) {
+            // Xotirada saralash uchun faqat kerakli ustunlar o'qiladi
+            const bareLeads = (await prisma.lead.findMany({
                 where,
-                select: { id: true, estimatedExportVolume: true, companyName: true, region: true, exportedCountries: true, partners: true, stage: true },
-                orderBy: (!sortField || sortField === 'updatedAt' || sortField === 'createdAt' || sortField === 'nextCallAt') ? orderBy : undefined,
-            });
+                select: { id: true, estimatedExportVolume: true, companyName: true, region: true, exportedCountries: true, partners: true, stage: true, nextCallAt: true },
+                orderBy,
+            })).filter(matchesVolume(exportVolume));
 
-            if (exportVolume) {
-                bareLeads = bareLeads.filter(l => {
-                    const vol = Number(l.estimatedExportVolume);
-                    if (isNaN(vol)) return false;
-                    if (exportVolume === 'low') return vol < 10;
-                    if (exportVolume === 'medium') return vol >= 10 && vol <= 30;
-                    if (exportVolume === 'high') return vol > 30;
-                    return true;
-                });
-            }
-
-            if (sortField && ['companyName', 'region', 'estimatedExportVolume', 'exportedCountries', 'partners', 'stage'].includes(sortField)) {
-                bareLeads.sort((a: any, b: any) => {
-                    if (sortField === 'estimatedExportVolume') {
-                        const diff = Number(a.estimatedExportVolume || 0) - Number(b.estimatedExportVolume || 0);
-                        return sortOrder === 'asc' ? diff : -diff;
-                    } else {
-                        const valA = String(a[sortField] || '').toLowerCase();
-                        const valB = String(b[sortField] || '').toLowerCase();
-                        if (valA < valB) return sortOrder === 'asc' ? -1 : 1;
-                        if (valA > valB) return sortOrder === 'asc' ? 1 : -1;
-                        return 0;
-                    }
-                });
-            }
+            if (byCallPlan) bareLeads.sort(compareDueCalls(now));
+            else if (isMemorySort(sortField)) bareLeads.sort(compareLeads(sortField, sortOrder));
 
             const total = bareLeads.length;
             const paginatedIds = bareLeads.slice(skip, skip + limit).map(l => l.id);
@@ -205,6 +144,22 @@ router.get('/', async (req: AuthRequest, res: Response) => {
             limit,
             totalPages: Math.ceil(total / limit)
         });
+    } catch (err: any) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/leads/counts — tablardagi sonlar (ro'yxat bilan bir xil filtrlar, bosqichdan tashqari)
+router.get('/counts', async (req: AuthRequest, res: Response) => {
+    try {
+        const now = new Date();
+        const rows = (await prisma.lead.findMany({
+            where: leadListWhere({ ...req.query, stage: undefined, reminder: undefined }, now),
+            select: { stage: true, nextCallAt: true, estimatedExportVolume: true },
+        })).filter(matchesVolume(req.query.exportVolume));
+        const byStage: Partial<Record<LeadStage, number>> = {};
+        for (const { stage } of rows) byStage[stage] = (byStage[stage] ?? 0) + 1;
+        res.json({ total: rows.length, due: rows.filter((lead) => isLeadDue(lead, now)).length, byStage });
     } catch (err: any) {
         res.status(500).json({ error: err.message });
     }
@@ -671,10 +626,15 @@ router.post('/import', upload.single('file'), async (req: AuthRequest, res: Resp
         // 0: Firma nomi, 1: Viloyat, 2: Viloyat (Tuman), 3: STIR, 4: Telefon, 5: Mas'ul, 6: Tahminiy hajmi, 7: Turkumi, 8: Export qilgan davlatlari, 9: Xamkorlari
 
         const created: any[] = [];
+        let skipped = 0;
         for (let i = 1; i < rows.length; i++) {
             const row = rows[i];
             const companyName = String(row[0] || '').trim();
-            if (!companyName) continue;
+            if (!companyName) {
+                // Oxiridagi bo'sh qatorlar hisobga olinmaydi, faqat firma nomi yozilmaganlari
+                if (row.some((cell) => String(cell ?? '').trim())) skipped++;
+                continue;
+            }
 
             const rawVolume = row[6];
             let volume = String(rawVolume || '').trim();
@@ -712,7 +672,7 @@ router.post('/import', upload.single('file'), async (req: AuthRequest, res: Resp
             });
         }
 
-        res.json({ imported: created.length, leads: created });
+        res.json({ imported: created.length, skipped, leads: created });
     } catch (err: any) {
         if (err instanceof LeadImportFormatError) {
             return res.status(400).json({ error: err.message });

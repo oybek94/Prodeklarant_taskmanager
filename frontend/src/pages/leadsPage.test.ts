@@ -21,7 +21,8 @@ const lead = (id: number, over = {}) => ({
 });
 type Params = Record<string, string | number | undefined>;
 let rows: ReturnType<typeof lead>[];
-let respond: (url: string, params: Params) => unknown;
+let respond: (params: Params) => unknown;
+let counts: unknown;
 const requests = (url = '/leads') => vi.mocked(apiClient.get).mock.calls.filter(([u]) => u === url).map(([, config]) => (config?.params ?? {}) as Params);
 
 let root: Root;
@@ -38,11 +39,12 @@ const render = async (entry = '/leads') => {
 beforeEach(() => {
   mobile = false; rows = [lead(1), lead(2)];
   respond = () => ({ data: rows, total: rows.length });
+  counts = { total: 40, due: 3, byStage: { COLD: 30, MEETING: 7 } };
   sessionStorage.clear();
   setConfirmHandler(async () => true);
   vi.mocked(apiClient.get).mockReset().mockImplementation(async (url: string, config?: { params?: unknown }) => {
     if (url === '/workers') return { data: [{ id: 7, name: 'Dilshod', role: 'SELLER' }, { id: 8, name: 'Deklarant', role: 'DEKLARANT' }] };
-    const value = respond(url, (config?.params ?? {}) as Params);
+    const value = url === '/leads/counts' ? counts : respond((config?.params ?? {}) as Params);
     if (value instanceof Error) throw value;
     return { data: value };
   });
@@ -88,9 +90,7 @@ describe('kompyuterdagi ro‘yxatdan ham qo‘ng‘iroq qilish mumkin', () => {
 
 describe('CRM voronkasidan o‘tish', () => {
   it('havoladagi bosqich ochiladi, oldingi filtrlar aralashmaydi, manzil tozalanadi', async () => {
-    sessionStorage.setItem('leads_stage', 'COLD');
-    sessionStorage.setItem('leads_search', 'eski qidiruv');
-    sessionStorage.setItem('leads_page', '4');
+    sessionStorage.setItem('leads_view', JSON.stringify({ tab: 'COLD', search: 'eski qidiruv', page: 4 }));
     await render('/leads?stage=MEETING');
     expect(requests().at(-1)).toMatchObject({ stage: 'MEETING', page: 1 });
     expect(requests().every((params) => params.search === undefined)).toBe(true);
@@ -134,4 +134,178 @@ describe('yangi lid oynasi', () => {
     expect(field('Taxminiy hajmi, tonna', dialog()).type).toBe('number');
     expect(unnamedControls(dialog())).toEqual([]);
   });
+});
+
+const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+const tab = (name: string) => button(new RegExp(`^${name}`), document.querySelector('[aria-label="Bosqichlar"]')!);
+const rowOf = (name: string) => [...document.querySelectorAll('tbody tr')].find((tr) => tr.textContent!.includes(name))!;
+const offline = () => new Error('Network Error');
+
+describe('tablarda nechta lid borligi ko‘rinadi', () => {
+  it('bugungi qo‘ng‘iroqlar va bosqichlar soni; lid yo‘q bosqichda 0', async () => {
+    await render();
+    expect(tab("Bugun qo'ng'iroq").textContent).toBe("Bugun qo'ng'iroq3");
+    expect(tab('Barchasi').textContent).toBe('Barchasi40');
+    expect(tab('Uchrashuv').textContent).toBe('Uchrashuv7');
+    expect(tab('Rad etdi').textContent).toBe('Rad etdi0');
+  });
+
+  it('sonlar ro‘yxat bilan bir xil filtrda; sonlar kelmasa sahifa ishlayveradi', async () => {
+    counts = offline();
+    await render();
+    await type(field('Viloyat'), 'Namangan');
+    expect(requests('/leads/counts').at(-1)).toEqual({ region: 'Namangan' });
+    expect(tab('Uchrashuv').textContent).toBe('Uchrashuv');
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+  });
+
+  it('«Bugun qo‘ng‘iroq»: tartibni server belgilaydi, ustun tanlansa — ustun', async () => {
+    await render();
+    await click(tab("Bugun qo'ng'iroq"));
+    expect(requests().at(-1)).toEqual({ reminder: 'due', page: 1, limit: 25 });
+    await click(button("Keyingi qo'ng'iroq"));
+    expect(requests().at(-1)).toMatchObject({ sortField: 'nextCallAt', sortOrder: 'asc' });
+    expect(document.querySelector('th[aria-sort="ascending"]')!.textContent).toBe("Keyingi qo'ng'iroq");
+  });
+});
+
+describe('qo‘ng‘iroq vaqti', () => {
+  it('kechikkani so‘z bilan ham aytiladi, miltillamaydi; ishi tugagan lidda ko‘rsatilmaydi', async () => {
+    rows = [lead(1, { nextCallAt: hours(-72) }), lead(2, { nextCallAt: hours(30 * 24) }), lead(3, { stage: 'WRONG_NUMBER', nextCallAt: hours(-72) })];
+    await render();
+    expect(rowOf('Firma 1').textContent).toContain('3 kun kechikdi');
+    expect(rowOf('Firma 2').textContent).toMatch(/\d\d\.\d\d(\.\d{4})?, \d\d:\d\d/);
+    expect(rowOf('Firma 3').textContent).not.toContain('kechikdi');
+    expect(document.querySelector('tbody')!.innerHTML).not.toContain('animate-pulse');
+  });
+});
+
+describe('holatlar bir-biridan farq qiladi', () => {
+  it('yuklanmadi: «topilmadi» deyilmaydi, qayta urinish mumkin', async () => {
+    respond = () => offline();
+    await render();
+    const alert = document.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain("Lidlarni yuklab bo'lmadi");
+    expect(document.body.textContent).not.toContain('topilmadi');
+    respond = () => ({ data: rows, total: 2 });
+    await click(button('Qayta urinish'));
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+  });
+
+  it('filtrga mos kelmadi: tozalash tugmasi filtrni olib tashlaydi', async () => {
+    respond = (params) => (params.region ? { data: [], total: 0 } : { data: rows, total: 2 });
+    await render();
+    await type(field('Viloyat'), 'Navoiy');
+    expect(document.body.textContent).toContain('Filtrga mos lid topilmadi');
+    await click(button('Filtrni tozalash'));
+    expect(field('Viloyat').value).toBe('');
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+  });
+
+  it('hali lid yo‘q: birinchisini qo‘shish taklif qilinadi', async () => {
+    rows = [];
+    await render();
+    await click(button("Birinchi lidni qo'shish"));
+    expect(dialog().getAttribute('aria-label')).toBe('Yangi lid');
+  });
+
+  it('bo‘sh bosqichda «hali lid yo‘q» deyilmaydi', async () => {
+    rows = [];
+    await render('/leads?stage=MEETING');
+    expect(document.body.textContent).toContain("Bu bosqichda lid yo'q");
+  });
+
+  it('oxirgi sahifadagi lidlar o‘chirilgan bo‘lsa, mavjud sahifaga qaytadi', async () => {
+    sessionStorage.setItem('leads_view', JSON.stringify({ page: 5 }));
+    respond = (params) => ({ data: params.page === 5 ? [] : rows, total: 30 });
+    await render();
+    expect(requests().at(-1)!.page).toBe(2);
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+  });
+});
+
+describe('filtrlar', () => {
+  it('yozish to‘xtagach bitta so‘rov ketadi, shu payt eski qatorlar joyida turadi', async () => {
+    await render();
+    const before = requests().length;
+    for (const value of ['R', 'Ro', 'Ros']) await type(field('Eksport davlati'), value);
+    expect(requests()).toHaveLength(before);
+    let finish = () => {};
+    vi.mocked(apiClient.get).mockImplementation((url: string) => (url === '/leads' ? new Promise((done) => { finish = () => done({ data: { data: [], total: 0 } }); }) : Promise.resolve({ data: { total: 0, due: 0, byStage: {} } })));
+    await settle(450);
+    expect(requests()).toHaveLength(before + 1);
+    expect(requests().at(-1)).toMatchObject({ exportedCountries: 'Ros', page: 1 });
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    await act(async () => finish());
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('sotuvchi: faqat lid bilan ishlaydiganlar va biriktirilmaganlar', async () => {
+    await render();
+    const options = [...field('Sotuvchi').querySelectorAll('option')].map((o) => o.textContent);
+    expect(options).toEqual(['Sotuvchi', 'Biriktirilmagan', 'Dilshod']);
+    await type(field('Sotuvchi'), 'none');
+    expect(requests().at(-1)).toMatchObject({ assignedToId: 'none' });
+  });
+
+  it('sahifa qayta ochilganda filtr va tab joyida', async () => {
+    await render();
+    await click(tab('Uchrashuv'));
+    await type(field('Viloyat'), 'Buxoro');
+    await act(async () => root.unmount()); host.remove();
+    await render();
+    expect(requests().at(-1)).toMatchObject({ stage: 'MEETING', region: 'Buxoro' });
+    expect(tab('Uchrashuv').getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('import', () => {
+  const pick = async (response: unknown) => {
+    await render();
+    await click(button("Excel'dan import"));
+    vi.mocked(apiClient.post).mockResolvedValue({ data: response });
+    const input = field('Import fayli', dialog());
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 'lidlar.xlsx')], configurable: true });
+    Object.defineProperty(input, 'value', { value: '', writable: true, configurable: true });
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+  };
+
+  it('ustunlar tartibi ko‘rsatiladi, natijada nechta qo‘shilgani va o‘tkazib yuborilgani aytiladi', async () => {
+    const success = vi.spyOn(toast, 'success');
+    await render();
+    await click(button("Excel'dan import"));
+    expect([...dialog().querySelectorAll('li')].map((li) => li.textContent).slice(0, 5)).toEqual(['AFirma nomi(majburiy)', 'BViloyat', 'CTuman', 'DSTIR', 'ETelefon']);
+    await act(async () => root.unmount()); host.remove();
+    await pick({ imported: 12, skipped: 2 });
+    expect(success).toHaveBeenCalledWith("12 ta lid qo'shildi. 2 ta qator o'tkazib yuborildi: firma nomi yozilmagan");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+});
+
+describe('tor ekran', () => {
+  beforeEach(() => { mobile = true; });
+
+  it('bugungi qo‘ng‘iroqlar tepada, qolganlari pastda; hamma tugma nomlangan', async () => {
+    respond = (params) => (params.reminder === 'due' ? { data: [lead(9, { nextCallAt: hours(-48) })], total: 1 } : { data: [lead(1)], total: 1 });
+    await render();
+    expect([...document.querySelectorAll('h2')].map((el) => el.textContent)).toEqual(["Bugun qo'ng'iroq qilish kerak", 'Qolgan lidlar 1 ta']);
+    expect(document.querySelector('table')).toBeNull();
+    expect(unnamedControls()).toEqual([]);
+  });
+
+  it('import filtrlar ichida emas, sarlavha yonida', async () => {
+    await render();
+    expect(button('Filtrlar').getAttribute('aria-expanded')).toBe('false');
+    await click(button("Excel'dan import"));
+    expect(dialog().getAttribute('aria-label')).toBe("Excel'dan import");
+  });
+});
+
+it('tanlanganlarni o‘chirish: faqat belgilanganlar yuboriladi', async () => {
+  await render();
+  await click(field('Tanlash: Firma 2'));
+  expect((field('Sahifadagi barcha lidlarni tanlash') as HTMLInputElement).indeterminate).toBe(true);
+  await click(button("1 tani o'chirish"));
+  expect(apiClient.post).toHaveBeenCalledWith('/leads/bulk-delete', { ids: [2] });
 });

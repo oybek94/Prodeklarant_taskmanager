@@ -5,7 +5,8 @@ import apiClient from '../lib/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { dialNumber } from '../components/leads/leadCall';
-import type { LeadStage } from '../components/leads/leadStages';
+import { STAGES, type LeadStage } from '../components/leads/leadStages';
+import { REGIONS } from '../components/leads/leadOptions';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { confirmAction } from '../lib/confirmAction';
 import { ModalOverlay } from '../components/common/ModalOverlay';
@@ -23,17 +24,6 @@ const formatDateTime = (dateString: string | Date) => {
     const time = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
     return `${date} ${time}`;
 };
-
-const STAGES: { key: LeadStage; label: string; icon: string; color: string }[] = [
-    { key: 'COLD', label: 'Yangi', icon: 'solar:snowflake-bold-duotone', color: 'bg-blue-100 text-blue-700 border-blue-200' },
-    { key: 'IN_PROGRESS', label: 'Aloqada', icon: 'solar:phone-calling-bold-duotone', color: 'bg-amber-100 text-amber-700 border-amber-200' },
-    { key: 'MEETING', label: 'Uchrashuv', icon: 'solar:calendar-mark-bold-duotone', color: 'bg-violet-100 text-violet-700 border-violet-200' },
-    { key: 'FOLLOW_UP', label: "O'ylanyapti", icon: 'solar:clock-circle-bold-duotone', color: 'bg-orange-100 text-orange-700 border-orange-200' },
-    { key: 'CLOSED_WON', label: 'Mijoz', icon: 'solar:check-circle-bold-duotone', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-    { key: 'CLOSED_LOST', label: 'Rad etdi', icon: 'solar:close-circle-bold-duotone', color: 'bg-red-100 text-red-700 border-red-200' },
-    { key: 'WRONG_NUMBER', label: "Raqam xato", icon: 'solar:phone-bold-duotone', color: 'bg-rose-100 text-rose-700 border-rose-200' },
-    { key: 'UNREACHABLE', label: "O'chiq / Ko'tarmadi", icon: 'solar:phone-rounded-bold-duotone', color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
-];
 
 const ACTIVITY_ICONS: Record<string, { icon: string; color: string }> = {
     call: { icon: 'solar:phone-bold-duotone', color: 'bg-blue-100 text-blue-600' },
@@ -344,7 +334,7 @@ export default function LeadDetail() {
                     {editing ? (
                         <>
                             <button onClick={() => setEditing(false)} className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                                Bekor
+                                Bekor qilish
                             </button>
                             <button onClick={handleSaveEdit} className="px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-colors">
                                 Saqlash
@@ -377,7 +367,7 @@ export default function LeadDetail() {
                                 { label: 'Telefon', field: 'phone', icon: 'solar:phone-bold-duotone' },
                                 { label: "Mas'ul shaxs", field: 'contactPerson', icon: 'solar:user-bold-duotone' },
                                 { label: 'Taxminiy hajmi', field: 'estimatedExportVolume', icon: 'solar:chart-square-bold-duotone' },
-                                { label: 'Turkumi', field: 'productType', icon: 'solar:box-minimalistic-bold-duotone' },
+                                { label: 'Mahsulot turi', field: 'productType', icon: 'solar:box-minimalistic-bold-duotone' },
                                 { label: 'Eksport davlatlari', field: 'exportedCountries', icon: 'solar:global-bold-duotone' },
                                 { label: 'Hamkorlari', field: 'partners', icon: 'solar:users-group-rounded-bold-duotone' },
                             ].map(({ label, field, icon }) => (
@@ -387,8 +377,21 @@ export default function LeadDetail() {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <p className="text-xs text-gray-400 dark:text-gray-500">{label}</p>
-                                        {editing ? (
+                                        {editing && field === 'region' ? (
+                                            <select
+                                                aria-label={label}
+                                                className="w-full text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500 mt-0.5"
+                                                value={editForm.region ?? ''}
+                                                onChange={(e) => setEditForm({ ...editForm, region: e.target.value })}
+                                            >
+                                                <option value="">Tanlanmagan</option>
+                                                {/* Import qilingan boshqacha yozuv ("Namangan viloyati") yo'qolib qolmaydi */}
+                                                {[...new Set([...REGIONS, ...(lead.region ? [lead.region] : [])])].map((region) => <option key={region} value={region}>{region}</option>)}
+                                            </select>
+                                        ) : editing ? (
                                             <input
+                                                aria-label={label}
+                                                inputMode={field === 'phone' ? 'tel' : field === 'inn' ? 'numeric' : field === 'estimatedExportVolume' ? 'decimal' : undefined}
                                                 className="w-full text-sm text-gray-900 dark:text-white bg-transparent border-b border-gray-200 dark:border-gray-700 focus:outline-none focus:border-indigo-400 py-0.5"
                                                 value={(editForm as any)[field] ?? ''}
                                                 onChange={(e) => setEditForm({ ...editForm, [field]: e.target.value })}
@@ -443,6 +446,7 @@ export default function LeadDetail() {
                                     <p className="text-xs text-gray-400 dark:text-gray-500 mb-1.5">Chegirma berildimi?</p>
                                     <div className="flex items-center gap-2">
                                         <button
+                                            aria-pressed={lead.hasDiscount}
                                             onClick={async () => {
                                                 try {
                                                     await apiClient.put(`/leads/${id}`, { hasDiscount: true });
@@ -459,6 +463,7 @@ export default function LeadDetail() {
                                             Ha
                                         </button>
                                         <button
+                                            aria-pressed={!lead.hasDiscount}
                                             onClick={async () => {
                                                 try {
                                                     await apiClient.put(`/leads/${id}`, { hasDiscount: false });
@@ -468,7 +473,7 @@ export default function LeadDetail() {
                                             }}
                                             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
                                                 !lead.hasDiscount 
-                                                ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800' 
+                                                ? 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 border-gray-300 dark:border-gray-600' 
                                                 : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
                                             }`}
                                         >
@@ -489,7 +494,7 @@ export default function LeadDetail() {
                                     key={s.key}
                                     onClick={() => handleStageChange(s.key)}
                                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${lead.stage === s.key
-                                        ? s.color + ' shadow-sm'
+                                        ? s.tone
                                         : 'border-gray-100 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
                                         }`}
                                 >
@@ -671,7 +676,7 @@ export default function LeadDetail() {
                                 onClick={() => { setChangingStage(false); setPendingStage(null); setLostReason(''); }}
                                 className="flex-1 py-2.5 text-sm font-medium border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                             >
-                                Bekor
+                                Bekor qilish
                             </button>
                             <button
                                 onClick={handleStageLost}

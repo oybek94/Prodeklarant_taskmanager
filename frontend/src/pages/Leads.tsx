@@ -9,7 +9,7 @@ import { useIsMobile } from '../utils/useIsMobile';
 import LeadFormModal from '../components/leads/LeadFormModal';
 import ImportLeadsModal from '../components/leads/ImportLeadsModal';
 import LeadMobileList from '../components/leads/LeadMobileList';
-import LeadPager from '../components/leads/LeadPager';
+import Pager from '../components/common/Pager';
 import LeadTable from '../components/leads/LeadTable';
 import { REGIONS } from '../components/leads/leadOptions';
 import type { Lead, LeadStage } from '../components/leads/leadStages';
@@ -179,7 +179,7 @@ export default function Leads() {
             showShipments={view.tab === 'CLOSED_WON'}
           />
           <div className="border-t border-[#E3E6EB] px-4 py-3 dark:border-gray-700">
-            <LeadPager page={view.page} limit={view.limit} total={list.total} onPage={(page) => update({ page })} onLimit={(limit) => update({ limit })} />
+            <Pager page={view.page} limit={view.limit} total={list.total} onPage={(page) => update({ page })} onLimit={(limit) => update({ limit })} />
           </div>
         </>
       );
@@ -208,7 +208,7 @@ export default function Leads() {
             {mobileList(list.leads)}
           </section>
         )}
-        {list.total > view.limit && <LeadPager page={view.page} limit={view.limit} total={list.total} onPage={(page) => update({ page })} />}
+        {list.total > view.limit && <Pager page={view.page} limit={view.limit} total={list.total} onPage={(page) => update({ page })} />}
       </>
     );
   };

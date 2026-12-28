@@ -175,7 +175,7 @@ describe('mijozga o‘tkazish', () => {
     await click(button('Mijoz kartasini ochish'));
     expect(puts()).toEqual([{ activity: { type: 'call', note: 'Kelishdik' } }]);
     expect(at().pathname).toBe('/clients/new');
-    expect(at().state).toMatchObject({ openAddForm: true, fromLead: true, leadData: { id: 5 } });
+    expect(at().state).toMatchObject({ leadData: { id: 5 } });
     expect(asked).toEqual([]);
   });
 
@@ -185,7 +185,7 @@ describe('mijozga o‘tkazish', () => {
     expect(text()).toContain('Mijoz kartasi: Iqbol MCHJ');
     expect(has('Mijoz kartasini ochish')).toBe(false);
     await click(button("Kartani ko'rish"));
-    expect(at()).toMatchObject({ pathname: '/clients', state: { openClientId: 3 } });
+    expect(at()).toMatchObject({ pathname: '/clients/3' });
   });
 });
 

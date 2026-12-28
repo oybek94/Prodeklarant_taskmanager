@@ -1,23 +1,23 @@
 import { Icon } from '@iconify/react';
-import { MUTED, SECONDARY } from '../common/ui';
+import { MUTED, SECONDARY } from './ui';
 
 interface Props {
   page: number;
   limit: number;
   total: number;
   onPage: (page: number) => void;
-  /** Berilsa — sahifadagi lidlar sonini tanlash ham chiqadi */
+  /** Berilsa — sahifadagi qatorlar sonini tanlash ham chiqadi */
   onLimit?: (limit: number) => void;
 }
 
-export default function LeadPager({ page, limit, total, onPage, onLimit }: Props) {
+export default function Pager({ page, limit, total, onPage, onLimit }: Props) {
   const pageCount = Math.max(1, Math.ceil(total / limit));
   return (
     <nav aria-label="Sahifalar" className="flex flex-wrap items-center justify-between gap-3">
       <span className={`text-[13px] ${MUTED}`}>{Math.min(total, (page - 1) * limit + 1)}–{Math.min(total, page * limit)} / {total}</span>
       <div className="flex items-center gap-1.5">
         {onLimit && (
-          <select aria-label="Sahifadagi lidlar soni" value={limit} onChange={(e) => onLimit(Number(e.target.value))} className={`${SECONDARY} px-3`}>
+          <select aria-label="Sahifadagi qatorlar soni" value={limit} onChange={(e) => onLimit(Number(e.target.value))} className={`${SECONDARY} px-3`}>
             {[25, 50, 100].map((size) => <option key={size} value={size}>{size} tadan</option>)}
           </select>
         )}

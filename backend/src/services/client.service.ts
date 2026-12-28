@@ -1,6 +1,13 @@
 import { hideClientMoney } from '../utils/hidden-finance';
 import { ClientRepository, ClientFilters } from '../repositories/client.repository';
-import { computeClientDebt, loadUsdRateAt, UsdRateAt } from './client-debt';
+import { comparableUzs, computeClientDebt, isOverCredit, loadUsdRateAt, UsdRateAt } from './client-debt';
+
+/** Ro'yxatga ishlar va to'lovlarning o'zi kerak emas: faqat nechta ish borligi */
+const slimRow = <T extends { tasks: unknown[]; transactions: unknown[] }>({ tasks, transactions: _transactions, ...client }: T) => ({ ...client, tasksCount: tasks.length });
+
+export const CLIENT_SORT_FIELDS = ['createdAt', 'name', 'price', 'debt'] as const;
+export interface ClientSort { field: (typeof CLIENT_SORT_FIELDS)[number]; order: 'asc' | 'desc' }
+type ClientRow = Awaited<ReturnType<ClientRepository['findManyWithRelations']>>[number];
 
 export class ClientService {
   constructor(private clientRepo: ClientRepository) {}
@@ -9,57 +16,33 @@ export class ClientService {
     filters: ClientFilters,
     pagination: { skip: number; take: number },
     hasDebtFilter?: 'yes' | 'no',
-    isAdmin = true
+    isAdmin = true,
+    sort: ClientSort = { field: 'createdAt', order: 'desc' },
   ) {
-    // Qarz faqat ADMIN'ga: filtr ham qaysi mijoz qarzdorligini oshkor qiladi
-    const shouldFilterDebt = isAdmin && (hasDebtFilter === 'yes' || hasDebtFilter === 'no');
-    
-    let clients: any[] = [];
-    let total = 0;
-
-    if (shouldFilterDebt) {
-      // Fetch all to filter in-memory if we must filter by debt
-      clients = await this.clientRepo.findManyWithRelations(filters);
-    } else {
-      // Paginate at database level
-      const [dbClients, dbTotal] = await Promise.all([
-        this.clientRepo.findManyWithRelations(filters, pagination.skip, pagination.take),
-        this.clientRepo.count(filters),
-      ]);
-      clients = dbClients;
-      total = dbTotal;
-    }
-
-    // Calculate balance for each client in deal currency
+    // Qarz va narx faqat ADMIN'ga: filtr ham, tartib ham kim qarzdorligini oshkor qiladi
+    const byMoney = isAdmin && (sort.field === 'debt' || sort.field === 'price');
+    const filterDebt = isAdmin && (hasDebtFilter === 'yes' || hasDebtFilter === 'no');
+    const orderBy = sort.field === 'name' ? [{ name: sort.order }, { id: 'desc' as const }] : [{ createdAt: sort.field === 'createdAt' ? sort.order : 'desc' }, { id: 'desc' as const }];
     const { rateAt, latest } = await loadUsdRateAt();
-    const clientsWithBalance = clients.map((client: any) => this.calculateClientBalance(client, rateAt, latest));
 
-    let finalClients = clientsWithBalance;
-
-    // Apply in-memory debt filter if requested
-    if (shouldFilterDebt) {
-      if (hasDebtFilter === 'yes') {
-        finalClients = clientsWithBalance.filter(c => Number(c.balance.toFixed(2)) > 0);
-      } else if (hasDebtFilter === 'no') {
-        finalClients = clientsWithBalance.filter(c => Number(c.balance.toFixed(2)) <= 0);
+    // Qarz bazada saqlanmaydi: u bo'yicha saralash uchun hammasi hisoblab chiqiladi
+    if (byMoney || filterDebt) {
+      let rows = (await this.clientRepo.findManyWithRelations(filters, undefined, undefined, orderBy)).map((client) => this.calculateClientBalance(client, rateAt, latest));
+      if (filterDebt) rows = rows.filter((client) => (Number(client.balance.toFixed(2)) > 0) === (hasDebtFilter === 'yes'));
+      if (byMoney) {
+        const value = (client: (typeof rows)[number]) => comparableUzs(sort.field === 'debt' ? client.balance : Number(client.dealAmount ?? 0), client.balanceCurrency, latest);
+        rows.sort((a, b) => (value(a) - value(b)) * (sort.order === 'asc' ? 1 : -1));
       }
-      total = finalClients.length;
-      finalClients = finalClients.slice(pagination.skip, pagination.skip + pagination.take);
+      return { data: rows.slice(pagination.skip, pagination.skip + pagination.take).map(slimRow), total: rows.length };
     }
 
-    if (!isAdmin) {
-      finalClients = finalClients.map((client: any) => ({
-        ...hideClientMoney(client),
-        totalDealAmount: 0,
-        totalIncome: 0,
-        balance: 0,
-        tasks: client.tasks?.map((t: any) => ({ id: t.id, status: t.status, createdAt: t.createdAt })) || [],
-        transactions: []
-      }));
-    }
-
+    const [clients, total] = await Promise.all([
+      this.clientRepo.findManyWithRelations(filters, pagination.skip, pagination.take, orderBy),
+      this.clientRepo.count(filters),
+    ]);
+    const rows = clients.map((client) => slimRow(this.calculateClientBalance(client, rateAt, latest)));
     return {
-      data: finalClients,
+      data: isAdmin ? rows : rows.map((client) => ({ ...hideClientMoney(client), totalDealAmount: 0, totalIncome: 0, balance: 0, overCredit: false })),
       total,
     };
   }
@@ -92,33 +75,17 @@ export class ClientService {
   }
 
   /** Qarz — yagona qoida: services/client-debt.ts */
-  private calculateClientBalance(client: any, rateAt: UsdRateAt, currentRate: number | null) {
-    try {
-      const debt = computeClientDebt(client, rateAt, currentRate);
-      const dealCurrency = debt.currency;
-      const totalDealAmount = debt.totalDeal;
-      const totalIncome = debt.totalPaid;
-      const initialDebt = debt.initialDebt;
-      const balance = totalDealAmount - totalIncome + initialDebt;
-
-      return {
-        ...client,
-        balance,
-        totalDealAmount,
-        initialDebt,
-        totalIncome,
-        balanceCurrency: dealCurrency,
-      };
-    } catch (clientError) {
-      console.error(`Error processing client ${client.id}:`, clientError);
-      return {
-        ...client,
-        balance: 0,
-        totalDealAmount: 0,
-        totalIncome: 0,
-        balanceCurrency: client.dealAmount_currency || client.dealAmountCurrency || 'USD',
-      };
-    }
+  private calculateClientBalance(client: ClientRow, rateAt: UsdRateAt, currentRate: number | null) {
+    const debt = computeClientDebt(client, rateAt, currentRate);
+    return {
+      ...client,
+      balance: debt.debt,
+      totalDealAmount: debt.totalDeal,
+      initialDebt: debt.initialDebt,
+      totalIncome: debt.totalPaid,
+      balanceCurrency: debt.currency,
+      overCredit: isOverCredit(client, debt, currentRate),
+    };
   }
 
   async getClientById(id: number, isAdmin: boolean) {
@@ -167,6 +134,7 @@ export class ClientService {
         totalIncome: isAdmin ? totalIncome : 0,
         initialDebt: isAdmin ? debt.initialDebt : 0,
         balance: isAdmin ? balance : 0,
+        overCredit: isAdmin && isOverCredit(client, debt, latest),
         tasksByBranch,
         totalTasks,
         tasksWithPsr,

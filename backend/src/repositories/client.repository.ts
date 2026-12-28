@@ -9,8 +9,12 @@ export interface ClientFilters {
   assignedUserId?: string;
 }
 
+type ClientOrder = Prisma.ClientOrderByWithRelationInput[];
+/** id — bir xil qiymatli mijozlar sahifadan sahifaga sakrab yurmasligi uchun */
+const NEWEST_FIRST: ClientOrder = [{ createdAt: 'desc' }, { id: 'desc' }];
+
 export class ClientRepository {
-  async findManyWithRelations(filters: ClientFilters, skip?: number, take?: number) {
+  async findManyWithRelations(filters: ClientFilters, skip?: number, take?: number, orderBy: ClientOrder = NEWEST_FIRST) {
     const where = this.buildWhereClause(filters);
 
     const baseQuery = {
@@ -30,7 +34,7 @@ export class ClientRepository {
           select: debtPaymentSelect,
         },
       },
-      orderBy: { createdAt: 'desc' as const },
+      orderBy,
     };
 
     if (skip !== undefined && take !== undefined) {
@@ -46,7 +50,7 @@ export class ClientRepository {
   }
 
   private buildWhereClause(filters: ClientFilters) {
-    const where: any = {};
+    const where: Prisma.ClientWhereInput = {};
     if (filters.search) {
       where.OR = [
         { name: { contains: String(filters.search), mode: 'insensitive' } },
@@ -56,13 +60,14 @@ export class ClientRepository {
     }
 
     if (filters.dateFrom || filters.dateTo) {
-      where.createdAt = {};
-      if (filters.dateFrom) where.createdAt.gte = new Date(String(filters.dateFrom));
+      const createdAt: Prisma.DateTimeFilter = {};
+      if (filters.dateFrom) createdAt.gte = new Date(String(filters.dateFrom));
       if (filters.dateTo) {
         const toDate = new Date(String(filters.dateTo));
         toDate.setHours(23, 59, 59, 999);
-        where.createdAt.lte = toDate;
+        createdAt.lte = toDate;
       }
+      where.createdAt = createdAt;
     }
 
     if (filters.assignedUserId === 'none') {

@@ -22,7 +22,7 @@ const makeClient = (over: Partial<ClientDetail> = {}): ClientDetail => ({
   contractPaymentType: 'CASH_ALL_INCLUSIVE', serviceFeeTransferUzs: null, initialDebt: '1000', initialDebtCurrency: 'USD', creditType: null, creditLimit: null, creditStartDate: null,
   defaultAfterHoursPayer: 'CLIENT', emailSubjectInvoiceOnly: false, createdAt: '2026-01-10T05:00:00Z',
   tasks: [{ id: 1, title: 'Ish', status: 'TAYYOR', createdAt: '2026-12-01T05:00:00Z', branch: null }], transactions: [],
-  stats: { totalDealAmount: 220, totalIncome: 500, initialDebt: 1000, balance: 720, totalTasks: 1, tasksByBranch: { Unknown: 1 }, tasksWithPsr: 0 }, ...over,
+  stats: { totalDealAmount: 220, totalIncome: 500, initialDebt: 1000, balance: 720, totalTasks: 1, tasksByBranch: { Unknown: 1 }, tasksWithPsr: 0, overCredit: false }, ...over,
 });
 const contract = { id: 9, contractNumber: '12', contractDate: '2026-03-01T00:00:00Z', sellerName: 'Sotuvchi', buyerName: 'Xaridor' };
 
@@ -86,6 +86,12 @@ describe('hisob', () => {
     client = makeClient({ stats: { ...makeClient().stats, balance: -300 } });
     await render();
     expect(text()).toContain('Avans');
+  });
+  it('nasiya limiti dollarda yoziladi, oshgani belgilanadi', async () => {
+    client = makeClient({ creditType: 'AMOUNT', creditLimit: '500', creditStartDate: '2026-02-01T00:00:00Z', stats: { ...makeClient().stats, overCredit: true } });
+    await render();
+    expect(text()).toContain('Nasiya limitidan oshgan');
+    expect(text()).toMatch(/Limit.{0,3}\$\s?500/);
   });
   it("xodimga summa, to'lov va tahrirlash ko'rinmaydi", async () => {
     user = { id: 2, name: 'Ali', role: 'DEKLARANT' };

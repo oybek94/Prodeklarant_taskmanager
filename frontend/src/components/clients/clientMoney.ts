@@ -21,3 +21,9 @@ export const debtState = (balance: number): { kind: DebtKind; label: string; amo
   if (amount < 0) return { kind: 'advance', label: 'Avans', amount: -amount };
   return { kind: 'none', label: "Qarz yo'q", amount: 0 };
 };
+
+export const DEBT_TONE: Record<DebtKind, string> = {
+  debt: 'text-orange-800 dark:text-orange-300',
+  advance: 'text-emerald-700 dark:text-emerald-400',
+  none: 'text-[#151A22] dark:text-gray-100',
+};

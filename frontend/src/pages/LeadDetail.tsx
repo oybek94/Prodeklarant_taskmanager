@@ -55,7 +55,7 @@ function LeadPage({ id, queue }: { id: string; queue: number[] }) {
 
   const openClientForm = useCallback((leadData: LeadFull) => {
     allowLeave();
-    navigate('/clients/new', { state: { openAddForm: true, fromLead: true, leadData } });
+    navigate('/clients/new', { state: { leadData } });
   }, [allowLeave, navigate]);
 
   const back = (
@@ -176,7 +176,7 @@ function LeadPage({ id, queue }: { id: string; queue: number[] }) {
           </p>
           <div className="flex flex-wrap gap-2.5">
             {lead.client && user?.role !== 'SELLER' && (
-              <button type="button" onClick={() => navigate('/clients', { state: { openClientId: lead.client!.id } })} className={SECONDARY}>Kartani ko'rish</button>
+              <button type="button" onClick={() => navigate(`/clients/${lead.client!.id}`)} className={SECONDARY}>Kartani ko'rish</button>
             )}
             {/* Karta faqat nomi yoki telefoni o'xshashligidan topilgan bo'lsa, u boshqa mijoz bo'lishi ham mumkin */}
             {isAdmin && !lead.clientId && <button type="button" onClick={() => openClientForm(lead)} className={SECONDARY}>{lead.client ? 'Boshqa karta ochish' : 'Mijoz kartasini ochish'}</button>}

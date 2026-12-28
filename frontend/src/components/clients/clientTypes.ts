@@ -53,6 +53,15 @@ export interface ClientStats {
   totalTasks: number;
   tasksByBranch: Record<string, number>;
   tasksWithPsr: number;
+  /** Qarz nasiya limitidan oshgan */
+  overCredit: boolean;
+}
+
+/** Ro'yxatdagi mijoz */
+export interface ClientRow extends Client {
+  balance: number;
+  tasksCount: number;
+  overCredit: boolean;
 }
 
 export interface ClientDetail extends Client {

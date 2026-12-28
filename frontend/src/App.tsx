@@ -17,7 +17,6 @@ const Login = lazy(() => import('./pages/Login'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transactions = lazy(() => import('./pages/Transactions'));
 const Clients = lazy(() => import('./pages/Clients'));
-const ClientDetail = lazy(() => import('./pages/ClientDetail'));
 const Workers = lazy(() => import('./pages/Workers'));
 const WorkerReport = lazy(() => import('./pages/WorkerReport'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -198,35 +197,12 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
+        {/* Yangi mijoz (/clients/new) va mijoz oynasi (/clients/:id) ro'yxat ustida ochiladi */}
         <Route
-          path="/clients"
+          path="/clients/*"
           element={
             <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER', 'WORKER', 'OPERATOR', 'ACCOUNTANT', 'OWNER']}>
               <Clients />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/clients/new"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <Clients />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/clients/:id/edit"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <Clients />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/clients/:id"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER', 'WORKER', 'OPERATOR', 'ACCOUNTANT', 'OWNER']}>
-              <ClientDetail />
             </ProtectedRoute>
           }
         />

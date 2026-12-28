@@ -4,7 +4,8 @@ import { formatAmount } from '../../utils/currencyFormatting';
 import { formatDateOnly } from '../../utils/dateFormatting';
 import { CARD, LINK, MUTED, PRIMARY } from '../common/ui';
 import { dialNumber } from '../leads/leadCall';
-import { debtState, type DebtKind } from './clientMoney';
+import { DEBT_TONE, debtState } from './clientMoney';
+import OverCreditBadge from './OverCreditBadge';
 import { SERVICE_PAYMENTS, type ClientDetail } from './clientTypes';
 
 interface ClientOverviewProps {
@@ -14,12 +15,6 @@ interface ClientOverviewProps {
 }
 
 const Empty = () => <span className={`font-normal ${MUTED}`}>Kiritilmagan</span>;
-const TONE: Record<DebtKind, string> = {
-  debt: 'text-orange-800 dark:text-orange-300',
-  advance: 'text-emerald-700 dark:text-emerald-400',
-  none: 'text-[#151A22] dark:text-gray-100',
-};
-
 /** Mijoz kartasining "Umumiy" bo'limi: hisob, ma'lumotlar, nasiya, ishlar taqsimoti */
 export default function ClientOverview({ client, onPay }: ClientOverviewProps) {
   const branches = Object.entries(client.stats.tasksByBranch).sort((a, b) => b[1] - a[1]);
@@ -90,7 +85,7 @@ function Balance({ client, onPay }: { client: ClientDetail; onPay: () => void })
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className={`text-sm ${MUTED}`}>{debt.kind === 'none' ? 'Hisob' : debt.label}</div>
-          <div className={`text-[26px] leading-8 font-bold tracking-tight tabular-nums ${TONE[debt.kind]}`}>{debt.kind === 'none' ? debt.label : money(debt.amount)}</div>
+          <div className={`text-[26px] leading-8 font-bold tracking-tight tabular-nums ${DEBT_TONE[debt.kind]}`}>{debt.kind === 'none' ? debt.label : money(debt.amount)}</div>
         </div>
         <button type="button" onClick={onPay} className={PRIMARY}>
           <Icon icon="solar:wallet-money-bold-duotone" className="h-5 w-5" aria-hidden="true" />
@@ -110,7 +105,10 @@ function Credit({ client }: { client: ClientDetail }) {
   const limit = Number(client.creditLimit);
   return (
     <section className={CARD}>
-      <h3 className="m-0 mb-1 text-[15px] font-bold">Nasiya</h3>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="m-0 text-[15px] font-bold">Nasiya</h3>
+        {client.stats.overCredit && <OverCreditBadge />}
+      </div>
       <dl className="m-0 grid gap-x-8 sm:grid-cols-2">
         {/* Limit formada dollarda kiritiladi, mijoz hisobi so'mda bo'lsa ham */}
         <Row label="Limit">{client.creditType === 'TASK_COUNT' ? `${limit} ta ish` : formatAmount(limit, 'USD')}</Row>

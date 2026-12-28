@@ -10,7 +10,7 @@ import { getPortalAccess, resetPortalPassword, revokePortalAccess } from '../ser
 import { getBotLinkStatus, createBotLinkCode, disconnectBotGroup } from '../services/client-cargo-bot-link.service';
 import { getClientGroupChatId, syncClientMenu, syncGroupMenu } from '../services/client-cargo-bot-commands';
 import { accountInputSchema, deleteAccount, getEcontractClientIp, listAccounts, saveAccount } from '../services/econtract.service';
-import { ClientService } from '../services/client.service';
+import { CLIENT_SORT_FIELDS, ClientService } from '../services/client.service';
 import { ClientRepository } from '../repositories/client.repository';
 
 const clientRepo = new ClientRepository();
@@ -18,6 +18,8 @@ const clientService = new ClientService(clientRepo);
 
 const router = Router();
 const idParam = z.coerce.number().int().positive();
+/** Noma'lum tartib so'ralsa: yangilari birinchi */
+const sortParams = z.object({ field: z.enum(CLIENT_SORT_FIELDS).catch('createdAt'), order: z.enum(['asc', 'desc']).catch('desc') });
 
 const assertAssignee = async (userId: number | null | undefined) => {
   if (userId && !(await prisma.user.findUnique({ where: { id: userId }, select: { id: true } }))) {
@@ -58,7 +60,8 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
       filters,
       { skip, take },
       hasDebt as 'yes' | 'no' | undefined,
-      isAdmin
+      isAdmin,
+      sortParams.parse({ field: req.query.sortField, order: req.query.sortOrder }),
     );
 
     res.json({
@@ -67,56 +70,10 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
       page: pageNum,
       totalPages: Math.ceil(result.total / take)
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching clients:', error);
-    res.status(500).json({
-      error: 'Mijozlarni yuklashda xatolik yuz berdi',
-      details: error instanceof Error ? error.message : String(error)
-    });
+    res.status(500).json({ error: 'Mijozlarni yuklashda xatolik yuz berdi' });
   }
-});
-
-router.get('/stats', requireAuth(), async (req: AuthRequest, res) => {
-  const now = new Date();
-  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
-  lastMonthEnd.setHours(23, 59, 59, 999);
-
-  const totalClients = await prisma.client.count();
-  const lastMonthTotal = await prisma.client.count({
-    where: {
-      createdAt: { lte: lastMonthEnd },
-    },
-  });
-
-  // For now, we'll consider all clients as active (since we don't have status field)
-  const activeClients = totalClients;
-  const lastMonthActive = lastMonthTotal;
-
-  const inactiveClients = 0;
-  const archivedClients = 0;
-
-  const totalChange = lastMonthTotal > 0 ? ((totalClients - lastMonthTotal) / lastMonthTotal) * 100 : (totalClients > 0 ? 100 : 0);
-  const activeChange = lastMonthActive > 0 ? ((activeClients - lastMonthActive) / lastMonthActive) * 100 : (activeClients > 0 ? 100 : 0);
-
-  res.json({
-    total: {
-      current: totalClients,
-      change: totalChange,
-    },
-    active: {
-      current: activeClients,
-      change: activeChange,
-    },
-    inactive: {
-      current: inactiveClients,
-      change: 0,
-    },
-    archived: {
-      current: archivedClients,
-      change: 0,
-    },
-  });
 });
 
 router.get('/summary', requireAuth('ADMIN'), async (_req: AuthRequest, res) => {

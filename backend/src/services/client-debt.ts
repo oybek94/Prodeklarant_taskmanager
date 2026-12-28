@@ -160,6 +160,26 @@ export function computeClientDebt(client: DebtClient, rateAt: UsdRateAt, current
   return { currency, totalDeal, totalPaid, initialDebt, debt: totalDeal - totalPaid + initialDebt, skipped };
 }
 
+/** Har xil valyutadagi summalarni taqqoslash uchun (tartiblash, nasiya limiti) — joriy kurs bo'yicha so'mda */
+export const comparableUzs = (amount: number, currency: Currency, currentRate: number | null): number =>
+  currency === 'USD' ? amount * (currentRate ?? 1) : amount;
+
+/**
+ * Qarz nasiya limitidan oshganmi. Summa limiti dollarda kiritiladi (mijoz formasi), ish soni limiti esa
+ * "shuncha ish narxi" degani. Narxi kiritilmagan mijozda ish soni limitini tekshirib bo'lmaydi.
+ */
+export function isOverCredit(
+  client: Pick<DebtClient, 'dealAmount'> & { creditType?: string | null; creditLimit?: Num },
+  debt: Pick<ClientDebt, 'debt' | 'currency'>,
+  currentRate: number | null,
+): boolean {
+  const limit = n(client.creditLimit);
+  if (!client.creditType || limit <= 0 || debt.debt <= 0) return false;
+  if (client.creditType === 'TASK_COUNT') return n(client.dealAmount) > 0 && debt.debt > limit * n(client.dealAmount);
+  if (debt.currency === 'USD') return debt.debt > limit;
+  return currentRate !== null && debt.debt > limit * currentRate;
+}
+
 /**
  * Barcha USD kurslarini bir marta yuklab, sana bo'yicha qidiradi (shu kun yoki undan oldingi
  * eng yaqin kurs; sanadan oldin kurs bo'lmasa — eng birinchisi).

@@ -1,18 +1,12 @@
 import React from 'react';
 import { Text, View } from '@react-pdf/renderer';
-import { styles } from './PdfStyles';
 import { sectionFont, sectionTitleFont } from './pdfFontSizes';
-import { createPdfI18n, type PdfI18n } from './pdfI18n';
-import { DEFAULT_ORIGIN_RU } from './pdfFixedTranslations';
-import { shipmentFieldOrder } from './pdfGoodsFields';
+import { createPdfI18n, translateField, type PdfI18n } from './pdfI18n';
+import type { LayoutField } from '../fieldLayout';
 
 interface PdfAdditionalInfoProps {
-  form: any;
-  viewTab: 'invoice' | 'spec' | 'packing' | 'pricelist';
-  isAdditionalInfoVisible: (key: string) => boolean;
-  specCustomFields: { id: string; label: string; value: string }[];
-  packingCustomFields: { id: string; label: string; value: string }[];
-  additionalFieldsOrder?: string[];
+  /** Jadval tepasida chiqadigan maydonlar (`documentFields().top`) */
+  fields: LayoutField[];
   scale?: number;
   /** Qo'lda belgilangan shrift (pt); berilmasa masshtabdan hisoblanadi */
   fontSize?: number;
@@ -20,108 +14,30 @@ interface PdfAdditionalInfoProps {
   i18n?: PdfI18n;
 }
 
-const Row: React.FC<{ label: string; value: string; scale: number; fontSize?: number }> = ({ label, value, scale, fontSize }) => {
+/** Tovarlar jadvali tepasidagi ro'yxat; pastdagi kataklar — `PdfGoodsInfo` */
+export const PdfAdditionalInfo: React.FC<PdfAdditionalInfoProps> = ({ fields, scale = 1, fontSize, i18n = createPdfI18n() }) => {
   const sc = (v: number) => Math.round(v * scale);
-  return (
-    <Text style={{ fontSize: sectionFont(fontSize, 9, scale), marginBottom: sc(3), lineHeight: 1.4, color: '#000000', paddingLeft: sc(8) }}>
-      {/* Matn `renderFittedInvoicePdf` da bir joyda normallashtiriladi (pdfFit.tsx) */}
-      <Text style={{ fontWeight: 'bold' }}>{label}: </Text>
-      {value}
-    </Text>
-  );
-};
-
-export const PdfAdditionalInfo: React.FC<PdfAdditionalInfoProps> = ({
-  form,
-  viewTab,
-  isAdditionalInfoVisible,
-  packingCustomFields,
-  additionalFieldsOrder,
-  scale = 1,
-  fontSize,
-  i18n,
-}) => {
-  const sc = (v: number) => Math.round(v * scale);
-  const { L, t } = i18n ?? createPdfI18n();
-  const fieldOrder = shipmentFieldOrder(additionalFieldsOrder);
-
-  const renderFieldByKey = (key: string) => {
-    switch (key) {
-      case 'shipmentPlace':
-        return isAdditionalInfoVisible('shipmentPlace') && form.shipmentPlace
-          ? <Row key={key} label={L.shipmentPlace} value={t('shipmentPlace', form.shipmentPlace)} scale={scale} fontSize={fontSize} />
-          : null;
-      case 'destination':
-        return isAdditionalInfoVisible('destination') && form.destination
-          ? <Row key={key} label={L.destination} value={t('destination', form.destination)} scale={scale} fontSize={fontSize} />
-          : null;
-      case 'origin':
-        return isAdditionalInfoVisible('origin')
-          ? <Row key={key} label={L.origin} value={t('origin', form.origin || DEFAULT_ORIGIN_RU)} scale={scale} fontSize={fontSize} />
-          : null;
-      case 'manufacturer':
-        return isAdditionalInfoVisible('manufacturer') && form.manufacturer
-          ? <Row key={key} label={L.manufacturer} value={t('manufacturer', form.manufacturer)} scale={scale} fontSize={fontSize} />
-          : null;
-      case 'orderNumber':
-        return isAdditionalInfoVisible('orderNumber') && form.orderNumber
-          ? <Row key={key} label={L.orderNumber} value={form.orderNumber} scale={scale} fontSize={fontSize} />
-          : null;
-      case 'gln':
-        return isAdditionalInfoVisible('gln') && form.gln
-          ? <Row key={key} label={L.gln} value={form.gln} scale={scale} fontSize={fontSize} />
-          : null;
-      case 'temperature':
-        return isAdditionalInfoVisible('temperature') && form.temperature
-          ? <Row key={key} label={L.temperature} value={t('temperature', form.temperature)} scale={scale} fontSize={fontSize} />
-          : null;
-      default:
-        return null;
-    }
-  };
-
-  /* Упаковочный лист maydonlari — faqat shu tabda chiqadi */
-  const visiblePackingFields =
-    viewTab === 'packing'
-      ? packingCustomFields.filter((f) => isAdditionalInfoVisible(`packing_${f.id}`) && !!f.value)
-      : [];
-
-  const hasAnyField =
-    visiblePackingFields.length > 0 ||
-    (isAdditionalInfoVisible('deliveryTerms') && !!form.deliveryTerms) ||
-    (isAdditionalInfoVisible('vehicleNumber') && !!form.vehicleNumber) ||
-    (isAdditionalInfoVisible('customsAddress') && !!form.customsAddress) ||
-    fieldOrder.some((key) => isAdditionalInfoVisible(key) && (key === 'origin' || !!form[key]));
-
-  if (!hasAnyField) return null;
+  if (fields.length === 0) return null;
 
   return (
     <View style={{ marginTop: sc(6), paddingBottom: sc(4) }}>
       <Text style={{ fontSize: sectionTitleFont(fontSize, 10, scale), fontWeight: 'bold', marginBottom: sc(2), color: '#1f2937' }}>
-        {L.additionalInfoTitle}
+        {i18n.L.additionalInfoTitle}
       </Text>
 
-      {isAdditionalInfoVisible('deliveryTerms') && form.deliveryTerms && (
-        <Row label={L.deliveryTerms} value={t('deliveryTerms', form.deliveryTerms)} scale={scale} fontSize={fontSize} />
-      )}
-      {isAdditionalInfoVisible('vehicleNumber') && form.vehicleNumber && (
-        <Row label={L.vehicleNumber} value={form.vehicleNumber} scale={scale} fontSize={fontSize} />
-      )}
-      {isAdditionalInfoVisible('customsAddress') && form.customsAddress && (
-        <Row label={L.customsAddress} value={t('customsAddress', form.customsAddress)} scale={scale} fontSize={fontSize} />
-      )}
-
-      {fieldOrder.map((key) => renderFieldByKey(key))}
-
-      {visiblePackingFields.map((field) => (
-        <Row
-          key={field.id}
-          label={t(`packing_label_${field.id}`, field.label)}
-          value={t(`packing_value_${field.id}`, field.value)}
-          scale={scale}
-          fontSize={fontSize}
-        />
-      ))}
+      {fields.map((field) => {
+        // Matn `renderFittedInvoicePdf` da bir joyda normallashtiriladi (pdfFit.tsx)
+        const { label, value } = translateField(i18n, field);
+        return (
+          <Text
+            key={field.key}
+            style={{ fontSize: sectionFont(fontSize, 9, scale), marginBottom: sc(3), lineHeight: 1.4, color: '#000000', paddingLeft: sc(8) }}
+          >
+            <Text style={{ fontWeight: 'bold' }}>{label}: </Text>
+            {value}
+          </Text>
+        );
+      })}
     </View>
   );
 };

@@ -17,7 +17,7 @@ import { Font, pdf } from '@react-pdf/renderer';
 import { InvoicePDFDocument, type InvoicePDFDocumentProps } from './InvoicePDFDocument';
 import { buildPdfTranslatableTexts } from './pdfTranslatableTexts';
 import { createPdfI18n } from './pdfI18n';
-import { goodsInfoRows } from './pdfGoodsFields';
+import { goodsInfoRows, type FieldLayout, type FieldPlacement } from '../fieldLayout';
 import { buildEffectiveColumnLabels } from './pdfColumnLabels';
 import { DEFAULT_ORIGIN_RU, fixedTranslation } from './pdfFixedTranslations';
 import { DEFAULT_COLUMN_LABELS, UNIT_OPTIONS } from '../types';
@@ -163,7 +163,7 @@ const baseProps = (viewTab: ViewTab): Omit<InvoicePDFDocumentProps, 'lang' | 'tr
   customFields,
   specCustomFields,
   packingCustomFields,
-  additionalFieldsOrder: undefined,
+  fieldLayout: undefined,
   items,
   orderedVisibleColumns,
   columnLabels,
@@ -234,7 +234,7 @@ describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
 
   it("Урожай va xodim maydonlari «Сумма прописью» dan keyin, tepada takrorlanmaydi", async () => {
     for (const viewTab of ['invoice', 'spec', 'packing'] as const) {
-      const lines = await renderLines({ ...baseProps(viewTab), ...goods, additionalFieldsOrder: ['custom_b', 'temperature', 'harvestYear'] });
+      const lines = await renderLines({ ...baseProps(viewTab), ...goods, fieldLayout: { order: ['custom_b', 'temperature', 'harvestYear'], placement: {} } });
       const at = (text: string) => lines.indexOf(text);
       expect(at('Квант')).toBeGreaterThan(lines.findIndex((line) => line.startsWith(viewTab === 'packing' ? 'Всего' : 'Сумма прописью')));
       // Xodim qo'ygan tartib saqlanadi; bo'sh maydon katak olmaydi
@@ -257,7 +257,35 @@ describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
     expect(sizes(['1', 'x'.repeat(41), '2'])).toEqual([2, 1]);
     // Telefonda qatorda 2 tadan
     expect(goodsInfoRows(Array(5).fill({ value: '1' }), 2).map((row) => row.length)).toEqual([2, 2, 1]);
+    // «Butun qator» o'z o'rnida turadi, ikki yonidagilar alohida taqsimlanadi
+    const cell = (value: string, placement: FieldPlacement = 'cell') => ({ value, placement });
+    expect(goodsInfoRows([cell('1'), cell('2'), cell('keng', 'row'), cell('3')]).map((row) => row.map((c) => c.value))).toEqual([['1', '2'], ['keng'], ['3']]);
   });
+
+  it("xodim belgilagan joy: tepadagi maydon katakka, katak ro'yxatga; ruschada ham, inglizchada ham", async () => {
+    const fieldLayout: FieldLayout = {
+      order: ['harvestYear', 'deliveryTerms', 'custom:квант', 'vehicleNumber', 'packing:маркировка мест'],
+      placement: { harvestYear: 'top', deliveryTerms: 'row', vehicleNumber: 'cell', 'packing:маркировка мест': 'cell' },
+    };
+    const props = { ...baseProps('packing'), ...goods, fieldLayout };
+    const ru = await renderLines(props);
+    const total = ru.findIndex((line) => line.startsWith('Всего'));
+    expect(ru.indexOf('Урожай: 2026')).toBeGreaterThan(-1);
+    expect(ru.indexOf('Урожай: 2026')).toBeLessThan(total);
+    const start = ru.indexOf('Условия поставки');
+    expect(start).toBeGreaterThan(total);
+    // Uzun qiymat katakda ikki qatorga bo'linishi mumkin
+    expect(collapse(ru.slice(start).join(' '))).toContain(
+      'Условия поставки СРТ Москва Квант 4.98 Номер автотранспорта 40232BAA Маркировка мест Наклейка на каждой коробке Калибр 65-100мм'
+    );
+    expect(ru.filter((line) => /Условия поставки|Номер автотранспорта|Маркировка/.test(line))).toHaveLength(3);
+
+    const en = await renderText({ ...props, lang: 'en', translations: fakeTranslations(textsFor(props)) });
+    expect(en).toContain('Harvest: 2026');
+    expect(en).toContain('Delivery Terms');
+    expect(en).toMatch(/Vehicle No 40232BAA/);
+    expect(en).not.toMatch(/[А-Яа-яЁё]/);
+  }, 60_000);
 });
 
 describe('Invoys PDF — til', () => {

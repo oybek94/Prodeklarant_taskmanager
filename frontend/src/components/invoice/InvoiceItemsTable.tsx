@@ -5,7 +5,7 @@ import { UNIT_OPTIONS, DEFAULT_COLUMN_LABELS } from './types';
 import { unitPriceColumnLabel } from './pdf/pdfColumnLabels';
 import { formatNumber, formatNumberFixed, formatUnitPrice, numberToWordsRu, getCurrencySymbol, sumItemTotals } from './invoiceUtils';
 import { InvoiceGoodsInfo } from './InvoiceGoodsInfo';
-import type { GoodsInfoCell } from './pdf/pdfGoodsFields';
+import type { LayoutField } from './fieldLayout';
 import { InvoiceWeightSummary } from './InvoiceWeightSummary';
 import InvoiceFieldHint from './InvoiceFieldHint';
 import type { InvoiceFieldHintKey } from '../../constants/invoiceFieldHints';
@@ -57,7 +57,7 @@ interface InvoiceItemsTableProps {
   setForm: React.Dispatch<React.SetStateAction<InvoiceFormData>>;
   showItemErrors?: boolean;
   /** Jadval ostidagi kataklar (Урожай, Калибр, Квант...) */
-  goodsInfo: GoodsInfoCell[];
+  goodsInfo: LayoutField[];
 }
 
 export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({

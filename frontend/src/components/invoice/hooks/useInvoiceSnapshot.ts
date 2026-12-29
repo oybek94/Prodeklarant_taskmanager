@@ -1,14 +1,15 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import type { ColumnLabels, CustomField, InvoiceFormData, InvoiceItem, VisibleColumns } from '../types';
 import type { PdfFontSizes } from '../pdf/pdfFontSizes';
+import { fieldLayoutKey, type FieldLayout } from '../fieldLayout';
 
-/** Hujjat ko'rinishi: ustunlar, "ko'z" belgilari, maydonlar tartibi, PDF shrifti. Invoys bilan birga saqlanadi. */
+/** Hujjat ko'rinishi: ustunlar, "ko'z" belgilari, maydonlar joylashuvi, PDF shrifti. Invoys bilan birga saqlanadi. */
 interface InvoiceLayout {
   visibleColumns: VisibleColumns;
   columnLabels: ColumnLabels;
   columnOrder: string[];
   additionalInfoVisible: Record<string, boolean>;
-  additionalFieldsOrder: string[];
+  fieldLayout: FieldLayout;
   pdfFontSizes: PdfFontSizes;
 }
 
@@ -39,11 +40,11 @@ const LATE_AUTOFILL_MS = 5000;
 const sameSnapshot = (a: Snapshot, b: Snapshot) => a.data === b.data && a.layout === b.layout;
 
 /** Belgi olib qayta qo'yilsa yozuv {} dan {a: true} ga aylanadi, ma'no esa o'sha: faqat ma'no solishtiriladi */
-const layoutKey = ({ visibleColumns, columnLabels, columnOrder, additionalInfoVisible, additionalFieldsOrder, pdfFontSizes }: InvoiceLayout) =>
+const layoutKey = ({ visibleColumns, columnLabels, columnOrder, additionalInfoVisible, fieldLayout, pdfFontSizes }: InvoiceLayout) =>
   JSON.stringify([
     columnOrder.map((key) => [key, Boolean(visibleColumns[key]), columnLabels[key] ?? '']),
     Object.keys(additionalInfoVisible).filter((key) => additionalInfoVisible[key] === false).sort(),
-    additionalFieldsOrder,
+    fieldLayoutKey(fieldLayout),
     Object.entries(pdfFontSizes).sort(([a], [b]) => a.localeCompare(b)),
   ]);
 

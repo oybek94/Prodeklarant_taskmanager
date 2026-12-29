@@ -72,6 +72,7 @@ const INFO_LABELS: Record<string, string> = {
   customColumns: "Qo'shimcha ustunlar",
   visibleAdditionalInfoFields: "Ko'rinadigan maydonlar",
   additionalFieldsOrder: 'Maydonlar tartibi',
+  fieldPlacement: 'Maydonlar joylashuvi',
   pdfFontSizes: "PDF shrift o'lchamlari",
 };
 

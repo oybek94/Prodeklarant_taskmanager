@@ -4,6 +4,7 @@
 
 import type { InvoicePDFDocumentProps } from '../components/invoice/pdf/InvoicePDFDocument';
 import { sanitizePdfFontSizes } from '../components/invoice/pdf/pdfFontSizes';
+import { readFieldLayout } from '../components/invoice/fieldLayout';
 import { normalizeItem } from '../components/invoice/invoiceUtils';
 import {
   getContractCurrency,
@@ -70,7 +71,6 @@ export const buildInvoicePdfProps = ({
   const invoiceCurrency = getContractCurrency(contract);
   const savedVisibility = additionalInfo?.visibleAdditionalInfoFields;
   const hidden: Record<string, unknown> = isObject(savedVisibility) ? savedVisibility : {};
-  const savedOrder = additionalInfo?.additionalFieldsOrder;
 
   return {
     viewTab: 'invoice',
@@ -84,7 +84,7 @@ export const buildInvoicePdfProps = ({
     customFields: parseSavedFields(additionalInfo?.customFields),
     specCustomFields: parseSavedFields(additionalInfo?.specCustomFields),
     packingCustomFields: parseSavedFields(additionalInfo?.packingCustomFields),
-    additionalFieldsOrder: Array.isArray(savedOrder) ? (savedOrder as string[]) : [],
+    fieldLayout: readFieldLayout(additionalInfo),
     items,
     orderedVisibleColumns: orderVisibleColumns(columnOrder, visibleColumns, items),
     columnLabels,

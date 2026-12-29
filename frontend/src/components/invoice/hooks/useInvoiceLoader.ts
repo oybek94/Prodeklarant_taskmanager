@@ -4,6 +4,7 @@ import type { InvoiceItem, SpecRow } from '../types';
 import { normalizeItem } from '../invoiceUtils';
 import { getVisibleColumnsFromPayload, getLocalDateString, normalizeSavedColumnLabels } from '../types';
 import { sanitizePdfFontSizes, type PdfFontSizes } from '../pdf/pdfFontSizes';
+import { readFieldLayout, type FieldLayout } from '../fieldLayout';
 import { getContractCurrency, invoiceToFormPatch, parseSavedFields } from '../invoiceViewModel';
 import toast from 'react-hot-toast';
 
@@ -31,7 +32,7 @@ interface UseInvoiceLoaderParams {
   setColumnOrder?: (updater: any) => void;
   setCustomColumns?: (updater: any) => void;
   setAdditionalInfoVisible: (vis: Record<string, boolean>) => void;
-  setAdditionalFieldsOrder?: (order: string[]) => void;
+  setFieldLayout: (layout: FieldLayout) => void;
   setPdfFontSizes?: (sizes: PdfFontSizes) => void;
   setContractDeliveryTerms: (terms: string[]) => void;
   setDeliveryTermsOptions: (terms: string[]) => void;
@@ -64,7 +65,7 @@ export function createLoadData({
   setColumnOrder,
   setCustomColumns,
   setAdditionalInfoVisible,
-  setAdditionalFieldsOrder,
+  setFieldLayout,
   setPdfFontSizes,
   setContractDeliveryTerms,
   setDeliveryTermsOptions,
@@ -153,9 +154,7 @@ export function createLoadData({
               if (setCustomColumns && Array.isArray(dupAi?.customColumns)) {
                 setCustomColumns(dupAi.customColumns as string[]);
               }
-              if (setAdditionalFieldsOrder && Array.isArray(dupAi?.additionalFieldsOrder)) {
-                setAdditionalFieldsOrder(dupAi.additionalFieldsOrder as string[]);
-              }
+              setFieldLayout(readFieldLayout(dupAi));
               if (setPdfFontSizes) {
                 setPdfFontSizes(sanitizePdfFontSizes(dupAi?.pdfFontSizes));
               }
@@ -310,9 +309,7 @@ export function createLoadData({
             if (setCustomColumns && Array.isArray(ai?.customColumns)) {
               setCustomColumns(ai.customColumns as string[]);
             }
-            if (setAdditionalFieldsOrder && Array.isArray(ai?.additionalFieldsOrder)) {
-              setAdditionalFieldsOrder(ai.additionalFieldsOrder as string[]);
-            }
+            setFieldLayout(readFieldLayout(ai));
             if (setPdfFontSizes) {
               setPdfFontSizes(sanitizePdfFontSizes(ai?.pdfFontSizes));
             }

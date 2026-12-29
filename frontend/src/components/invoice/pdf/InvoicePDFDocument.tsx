@@ -12,6 +12,7 @@ import { PdfPriceList } from './PdfPriceList';
 import type { PdfOnRender } from './pdfLayout';
 import { PAGE_PAD_TOP, PAGE_PAD_BOTTOM, clampScale, estimateScale } from './pdfScale';
 import type { PdfFontSizes } from './pdfFontSizes';
+import { documentFields, type FieldLayout } from '../fieldLayout';
 import { createPdfI18n, type PdfLang } from './pdfI18n';
 
 export interface InvoicePDFDocumentProps {
@@ -27,7 +28,8 @@ export interface InvoicePDFDocumentProps {
   customFields: { id: string; label: string; value: string }[];
   specCustomFields: { id: string; label: string; value: string }[];
   packingCustomFields: { id: string; label: string; value: string }[];
-  additionalFieldsOrder?: string[];
+  /** Maydonlar tartibi va joyi; berilmasa standart */
+  fieldLayout?: FieldLayout;
   items: any[];
   orderedVisibleColumns: string[];
   columnLabels: Record<string, string>;
@@ -74,7 +76,7 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({
   customFields,
   specCustomFields,
   packingCustomFields,
-  additionalFieldsOrder,
+  fieldLayout,
   items,
   orderedVisibleColumns,
   columnLabels,
@@ -89,6 +91,7 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({
 }) => {
   const fs = pdfFontSizes ?? {};
   const i18n = useMemo(() => createPdfI18n(lang, translations), [lang, translations]);
+  const fields = documentFields({ form, viewTab, customFields, packingCustomFields, isVisible: isAdditionalInfoVisible, layout: fieldLayout });
   // Ko'rinadigan qo'shimcha maydonlar sonini hisoblaymiz
   const visibleAddFields = [
     isAdditionalInfoVisible('deliveryTerms') && !!form.deliveryTerms,
@@ -159,12 +162,7 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({
             />
 
             <PdfAdditionalInfo
-              form={form}
-              viewTab={viewTab}
-              isAdditionalInfoVisible={isAdditionalInfoVisible}
-              specCustomFields={specCustomFields}
-              packingCustomFields={packingCustomFields}
-              additionalFieldsOrder={additionalFieldsOrder}
+              fields={fields.top}
               scale={scale}
               fontSize={fs.additionalInfo}
               i18n={i18n}
@@ -185,10 +183,7 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({
             />
 
             <PdfGoodsInfo
-              form={form}
-              customFields={customFields}
-              isAdditionalInfoVisible={isAdditionalInfoVisible}
-              additionalFieldsOrder={additionalFieldsOrder}
+              fields={fields.cells}
               scale={scale}
               fontSize={fs.additionalInfo}
               i18n={i18n}

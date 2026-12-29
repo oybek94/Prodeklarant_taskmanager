@@ -35,6 +35,7 @@ import {
 import { generatePowerOfAttorneyPdf } from '../services/power-of-attorney-pdf';
 import fs from 'fs/promises';
 import { socketEmitter } from '../services/socketEmitter';
+import { contractFieldLayout } from '../services/invoice-field-layout';
 import {
   invoiceSchema,
   saveInvoice,
@@ -65,6 +66,18 @@ router.get('/next-number', requireAuth(), async (req: AuthRequest, res) => {
     res.json({ nextNumber });
   } catch (error: any) {
     console.error('Error getting next invoice number:', error);
+    res.status(500).json({ error: 'Serverda xatolik yuz berdi' });
+  }
+});
+
+// GET /invoices/field-layout?contractId=:id - Yangi invoys uchun: shu shartnomada oxirgi belgilangan maydonlar joylashuvi
+router.get('/field-layout', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: AuthRequest, res) => {
+  try {
+    const contractId = z.coerce.number().int().positive().safeParse(req.query.contractId);
+    if (!contractId.success) return res.status(400).json({ error: 'contractId kerak' });
+    res.json({ layout: await contractFieldLayout(contractId.data) });
+  } catch (error) {
+    console.error('Error loading invoice field layout:', error instanceof Error ? error.message : error);
     res.status(500).json({ error: 'Serverda xatolik yuz berdi' });
   }
 });

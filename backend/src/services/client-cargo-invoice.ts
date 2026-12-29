@@ -116,7 +116,7 @@ export interface CargoInvoiceContext {
   shipmentPlace: string;
   /** Filialning standart FSS tumani */
   region: { internalCode: string; name: string; externalCode: string } | null;
-  /** Shu shartnomaning oxirgi invoysi */
+  /** Shu shartnomaning oxirgi invoysi; maydonlar joylashuvi — oxirgi belgilangani */
   previousAdditionalInfo: Record<string, unknown> | null;
   packagingTypes: Array<{ name: string; code: string }>;
   sources: ProductSources;
@@ -132,6 +132,7 @@ const CARRIED_KEYS = [
   'customColumns',
   'visibleAdditionalInfoFields',
   'additionalFieldsOrder',
+  'fieldPlacement',
   'pdfFontSizes',
 ] as const;
 

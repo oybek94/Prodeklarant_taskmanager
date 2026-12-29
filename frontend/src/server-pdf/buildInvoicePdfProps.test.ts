@@ -81,6 +81,13 @@ describe('buildInvoicePdfProps', () => {
     expect(props.isAdditionalInfoVisible('vehicleNumber')).toBe(true);
   });
 
+  it("maydonlar joylashuvini invoysdan oladi, yaroqsizini tashlaydi", () => {
+    expect(buildInvoicePdfProps(source()).fieldLayout).toEqual({ order: [], placement: {} });
+    const additionalInfo = { ...invoice.additionalInfo, additionalFieldsOrder: ['gln', 5], fieldPlacement: { gln: 'row', origin: 'chap' } };
+    expect(buildInvoicePdfProps(parseInvoicePdfSource({ invoice: { ...invoice, additionalInfo }, contract, task })).fieldLayout)
+      .toEqual({ order: ['gln'], placement: { gln: 'row' } });
+  });
+
   it('tekshiruv nusxasi pechat va imzosiz', () => {
     expect(buildInvoicePdfProps(source()).pdfIncludeSeal).toBe(false);
   });

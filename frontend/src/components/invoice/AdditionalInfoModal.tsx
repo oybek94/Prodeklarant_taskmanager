@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import InvoiceFieldHint from './InvoiceFieldHint';
 import { VehicleNumberInput } from './VehicleNumberInput';
 import type { InvoiceFieldHintKey } from '../../constants/invoiceFieldHints';
@@ -8,6 +8,7 @@ import type { Contract, CustomField, ViewTab, InvoiceFormData } from './types';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { customsAddressForTerm } from './customsAddress';
+import { isLongValue, layoutFields, moveField, type FieldLayout, type FieldPlacement, type LayoutField } from './fieldLayout';
 
 interface AdditionalInfoModalProps {
   form: InvoiceFormData;
@@ -27,8 +28,8 @@ interface AdditionalInfoModalProps {
   toggleAdditionalInfoVisible: (key: string) => void;
   isAdditionalInfoVisible: (key: string) => boolean;
   addDeliveryTermOption: (term: string) => void;
-  additionalFieldsOrder: string[];
-  setAdditionalFieldsOrder: (order: string[]) => void;
+  fieldLayout: FieldLayout;
+  setFieldLayout: (layout: FieldLayout) => void;
   onClose: () => void;
   onShowAddField: () => void;
 }
@@ -72,19 +73,21 @@ export function AdditionalInfoModal({
   toggleAdditionalInfoVisible,
   isAdditionalInfoVisible,
   addDeliveryTermOption,
-  additionalFieldsOrder,
-  setAdditionalFieldsOrder,
+  fieldLayout,
+  setFieldLayout,
   onClose,
   onShowAddField,
 }: AdditionalInfoModalProps) {
-  const [draggedFieldIdx, setDraggedFieldIdx] = useState<number | null>(null);
-  const [dragOverFieldIdx, setDragOverFieldIdx] = useState<number | null>(null);
+  const [draggedKey, setDraggedKey] = useState<string | null>(null);
+  /** Sudralayotgan maydon tushadigan joy: qaysi maydonning oldi yoki keti (bo'sh guruhda — guruhning o'zi) */
+  const [drop, setDrop] = useState<{ key: string; side: 'before' | 'after' } | null>(null);
   const [vehicleNumberCyrillicWarning, setVehicleNumberCyrillicWarning] = useState(false);
 
   // Saqlash shu ikki maydon sababli to'xtagan bo'lsa, xato maydonning yonida ko'rinadi
   const termsErrorId = useId();
   const vehicleErrorId = useId();
   const vehicleInputId = useId();
+  const groupTitleId = useId();
   const termsMissing = additionalInfoError !== null && !form.deliveryTerms.trim();
   const vehicleMissing = additionalInfoError !== null && !form.vehicleNumber.trim();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -92,34 +95,54 @@ export function AdditionalInfoModal({
     if (additionalInfoError !== null) bodyRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [additionalInfoError]);
 
-  const fieldOrder = useMemo(() => {
-    const order = [...additionalFieldsOrder];
-    const baseFields = ['shipmentPlace', 'destination', 'origin', 'manufacturer', 'orderNumber', 'gln', 'temperature', 'harvestYear'];
-    const activeOrder = order.length > 0 ? order : [...baseFields];
-    const customKeys = customFields.map(f => `custom_${f.id}`);
-    const allActiveKeys = new Set([...baseFields, ...customKeys]);
+  const fields = layoutFields({ form, customFields, packingCustomFields, layout: fieldLayout });
+  /** Упаковочный лист maydonlari o'z bo'limida turadi: ular faqat o'sha tabda chiqadi */
+  const isPacking = (field: LayoutField) => field.key.startsWith('packing_');
+  const fieldGroups = [
+    { id: 'group-top', placement: 'top' as const, title: "Jadval tepasida: ro'yxat", fields: fields.filter((f) => !isPacking(f) && f.placement === 'top') },
+    { id: 'group-cells', placement: 'cell' as const, title: 'Jadval ostida: kataklar', fields: fields.filter((f) => !isPacking(f) && f.placement !== 'top') },
+  ];
 
-    const merged = activeOrder.filter(key => allActiveKeys.has(key));
+  /** Ko'chgan maydon boshqa guruhda qaytadan chiziladi — klaviatura kursori uning tugmasida qolsin */
+  const refocusKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (refocusKey.current === null) return;
+    const moved = [...(bodyRef.current?.querySelectorAll<HTMLElement>('[data-move-field]') ?? [])].find((el) => el.dataset.moveField === refocusKey.current);
+    refocusKey.current = null;
+    moved?.focus({ preventScroll: true });
+  });
 
-    customKeys.forEach(key => {
-      if (!merged.includes(key)) {
-        const tempIdx = merged.indexOf('temperature');
-        if (tempIdx !== -1) {
-          merged.splice(tempIdx, 0, key);
-        } else {
-          merged.push(key);
-        }
-      }
-    });
+  const place = (field: LayoutField, placement: FieldPlacement, target?: Parameters<typeof moveField>[4]) =>
+    setFieldLayout(moveField(fieldLayout, fields, field, placement, target));
 
-    baseFields.forEach(key => {
-      if (!merged.includes(key)) {
-        merged.push(key);
-      }
-    });
+  /** Tugma bilan: boshqa guruhning oxiriga */
+  const moveToGroup = (field: LayoutField, placement: 'top' | 'cell') => {
+    const last = fields.filter((f) => (f.placement === 'top') === (placement === 'top') && (isPacking(field) || !isPacking(f))).at(-1);
+    refocusKey.current = field.layoutKey;
+    place(field, placement, last && { layoutKey: last.layoutKey, side: 'after' });
+  };
 
-    return merged;
-  }, [additionalFieldsOrder, customFields]);
+  const endDrag = () => {
+    setDraggedKey(null);
+    setDrop(null);
+  };
+
+  const dropField = (group: (typeof fieldGroups)[number]) => {
+    const moved = fields.find((f) => f.layoutKey === draggedKey);
+    if (moved && drop) {
+      const target = group.fields.some((f) => f.layoutKey === drop.key) ? { layoutKey: drop.key, side: drop.side } : undefined;
+      place(moved, group.fields.includes(moved) ? moved.placement : group.placement, target);
+    }
+    endDrag();
+  };
+
+  const placementButtons = (field: LayoutField) => canEditEffective && (
+    <PlacementButtons
+      field={field}
+      onToggleRow={() => place(field, field.placement === 'row' ? 'cell' : 'row')}
+      onMove={() => moveToGroup(field, field.placement === 'top' ? 'cell' : 'top')}
+    />
+  );
 
   // Helper function dynamically to update notes while keeping user custom text
   const updateNotesWithWeights = (
@@ -147,8 +170,23 @@ export function AdditionalInfoModal({
     return parts.join('\n');
   };
 
-  const renderFieldByKey = (key: string) => {
+  const renderFieldByKey = ({ key, label, value }: LayoutField) => {
     switch (key) {
+      // Qiymati yuqoridagi bo'limlarda kiritiladi, bu yerda faqat joyi belgilanadi
+      case 'deliveryTerms':
+      case 'vehicleNumber':
+      case 'customsAddress':
+        return (
+          <div className="flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1 sm:flex-nowrap">
+            <span className="w-full shrink-0 text-[13px] leading-tight text-[#5B6178] sm:w-[200px]">{label}:</span>
+            <span className={`min-w-0 flex-1 break-words text-sm ${value ? 'text-[#151827]' : 'text-[#6A7088]'}`}>
+              {value || "yuqorida to'ldiriladi"}
+            </span>
+            <fieldset role="presentation" disabled={!canEditEffective} className="flex shrink-0 items-center">
+              <EyeToggle visible={isAdditionalInfoVisible(key)} onToggle={() => toggleAdditionalInfoVisible(key)} />
+            </fieldset>
+          </div>
+        );
       case 'shipmentPlace':
         return (
           <FieldWithVisibility
@@ -292,7 +330,7 @@ export function AdditionalInfoModal({
       title="Qo'shimcha ma'lumotlar"
       subtitle="Invoysda ko'rinadigan maydonlar va transport ma'lumotlari"
       icon="solar:clipboard-list-bold-duotone"
-      size="lg"
+      size="xl"
       closeOnBackdrop={false}
       className="invoice-additional-info-modal"
       cardClassName={canEditEffective ? undefined : 'invoice-additional-info-modal-readonly'}
@@ -576,44 +614,49 @@ export function AdditionalInfoModal({
           </SectionCard>
 
           {/* ===== Поля документа ===== */}
-          <SectionCard icon="solar:documents-bold-duotone" title="Поля документа" subtitle="порядок можно изменить перетаскиванием">
-            <div className="space-y-1.5">
-              {fieldOrder.map((key, idx) => {
-                const isDragging = draggedFieldIdx === idx;
-                const isDragOver = dragOverFieldIdx === idx;
-                return (
+          <SectionCard icon="solar:documents-bold-duotone" title="Поля документа" subtitle="joyini sudrab yoki tugma bilan o'zgartiring">
+            {fieldGroups.map((group) => (
+              <div
+                key={group.id}
+                role="group"
+                aria-labelledby={`${groupTitleId}-${group.id}`}
+                onDragOver={(e) => {
+                  if (draggedKey === null) return;
+                  e.preventDefault();
+                  // Qatorlar orasidagi bo'shliqda oxirgi ko'rsatilgan joy qoladi
+                  if (!group.fields.some((f) => f.layoutKey === drop?.key)) setDrop({ key: group.fields[0]?.layoutKey ?? group.id, side: 'before' });
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  dropField(group);
+                }}
+                className="space-y-1.5"
+              >
+                <p id={`${groupTitleId}-${group.id}`} className="m-0 pb-1.5 text-[13px] font-semibold text-[#3A4058]">{group.title}</p>
+                {group.fields.map((field) => (
                   <div
-                    key={key}
+                    key={field.layoutKey}
                     draggable={canEditEffective}
                     onDragStart={(e) => {
-                      setDraggedFieldIdx(idx);
+                      setDraggedKey(field.layoutKey);
                       e.dataTransfer.effectAllowed = 'move';
                     }}
                     onDragOver={(e) => {
+                      if (draggedKey === null) return;
                       e.preventDefault();
-                      setDragOverFieldIdx(idx);
+                      e.stopPropagation();
+                      const { top, height } = e.currentTarget.getBoundingClientRect();
+                      const side = e.clientY < top + height / 2 ? 'before' : 'after';
+                      if (drop?.key !== field.layoutKey || drop.side !== side) setDrop({ key: field.layoutKey, side });
                     }}
-                    onDragEnd={() => {
-                      setDraggedFieldIdx(null);
-                      setDragOverFieldIdx(null);
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      if (draggedFieldIdx !== null && draggedFieldIdx !== idx) {
-                        const next = [...fieldOrder];
-                        const [moved] = next.splice(draggedFieldIdx, 1);
-                        next.splice(idx, 0, moved);
-                        setAdditionalFieldsOrder(next);
-                      }
-                      setDraggedFieldIdx(null);
-                      setDragOverFieldIdx(null);
-                    }}
-                    className={`flex items-center gap-1.5 min-h-[46px] py-1 pl-1.5 pr-2 rounded-xl border ${
-                      isDragging ? 'opacity-40' : ''
-                    } ${
-                      isDragOver ? 'border-indigo-400 bg-indigo-50/40' : 'border-[#E3E5EE] bg-white'
+                    onDragEnd={endDrag}
+                    className={`relative flex items-center gap-1.5 min-h-[46px] py-1 pl-1.5 pr-2 rounded-xl border border-[#E3E5EE] bg-white ${
+                      draggedKey === field.layoutKey ? 'opacity-40' : ''
                     }`}
                   >
+                    {drop?.key === field.layoutKey && draggedKey !== field.layoutKey && (
+                      <span aria-hidden="true" className={`absolute inset-x-1 h-0.5 rounded bg-indigo-600 ${drop.side === 'before' ? '-top-1' : '-bottom-1'}`} />
+                    )}
                     {canEditEffective && (
                       <div
                         className="cursor-grab active:cursor-grabbing p-1 text-[#7A8098] hover:text-indigo-500 shrink-0"
@@ -622,13 +665,24 @@ export function AdditionalInfoModal({
                         <Icon icon="solar:menu-dots-bold-duotone" className="w-4 h-4" />
                       </div>
                     )}
-                    <div className="flex-1 min-w-0">
-                      {renderFieldByKey(key)}
+                    <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5">
+                      <div className="min-w-0 flex-1">{renderFieldByKey(field)}</div>
+                      {placementButtons(field)}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+                {group.fields.length === 0 && (
+                  <p className={`m-0 rounded-xl border border-dashed px-3 py-2.5 text-xs text-[#5B6178] ${drop?.key === group.id ? 'border-indigo-600 bg-indigo-50/40' : 'border-[#BFC4D8]'}`}>
+                    Bu yerda maydon yo&apos;q
+                  </p>
+                )}
+              </div>
+            ))}
+            {canEditEffective && (
+              <p className="m-0 text-xs text-[#5B6178]">
+                Joylashuv eslab qolinadi: shu shartnomaning keyingi yangi invoyslari ham shunday ochiladi. Eski invoyslar o&apos;zgarmaydi.
+              </p>
+            )}
           </SectionCard>
 
           {/* ===== Упаковочный лист ===== */}
@@ -641,29 +695,36 @@ export function AdditionalInfoModal({
               {packingCustomFields.length === 0 && (
                 <p className="text-xs text-gray-400">Maydon yo&apos;q</p>
               )}
-              {packingCustomFields.map((field) => (
-                <FieldBlock
-                  key={field.id}
-                  inline
-                  label={`${field.label}:`}
-                  actions={
-                    <>
-                      <EyeToggle
-                        visible={isAdditionalInfoVisible(`packing_${field.id}`)}
-                        onToggle={() => toggleAdditionalInfoVisible(`packing_${field.id}`)}
-                      />
-                      <ClearBtn onClick={() => setPackingCustomFields(packingCustomFields.filter(f => f.id !== field.id))} />
-                    </>
-                  }
-                >
-                  <FieldInput
-                    type="text"
-                    value={field.value}
-                    onChange={(e) => setPackingCustomFields(packingCustomFields.map(f => f.id === field.id ? { ...f, value: e.target.value } : f))}
-                    className={inputCompactCls}
-                  />
-                </FieldBlock>
-              ))}
+              {packingCustomFields.map((field) => {
+                const placed = fields.find((f) => f.key === `packing_${field.id}`);
+                return (
+                  <div key={field.id} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      <FieldBlock
+                        inline
+                        label={`${field.label}:`}
+                        actions={
+                          <>
+                            <EyeToggle
+                              visible={isAdditionalInfoVisible(`packing_${field.id}`)}
+                              onToggle={() => toggleAdditionalInfoVisible(`packing_${field.id}`)}
+                            />
+                            <ClearBtn onClick={() => setPackingCustomFields(packingCustomFields.filter(f => f.id !== field.id))} />
+                          </>
+                        }
+                      >
+                        <FieldInput
+                          type="text"
+                          value={field.value}
+                          onChange={(e) => setPackingCustomFields(packingCustomFields.map(f => f.id === field.id ? { ...f, value: e.target.value } : f))}
+                          className={inputCompactCls}
+                        />
+                      </FieldBlock>
+                    </div>
+                    {placed && placementButtons(placed)}
+                  </div>
+                );
+              })}
             </div>
             {canEditEffective && (
               <PackingFieldAdder
@@ -813,6 +874,44 @@ function EyeToggle({ visible, onToggle }: { visible: boolean; onToggle: () => vo
     >
       <Icon icon={visible ? 'solar:eye-bold-duotone' : 'solar:eye-closed-bold-duotone'} className="w-4 h-4" />
     </button>
+  );
+}
+
+/* Maydonning hujjatdagi joyi: jadval tepasi ↔ osti, katak ↔ butun qator */
+function PlacementButtons({ field, onToggleRow, onMove }: { field: LayoutField; onToggleRow: () => void; onMove: () => void }) {
+  const cls = 'inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-medium transition-colors';
+  const plain = 'border-[#D5D8E6] bg-white text-[#3A4058] hover:bg-gray-50';
+  const isTop = field.placement === 'top';
+  const isRow = field.placement === 'row';
+  return (
+    <div className="flex shrink-0 items-center justify-end gap-1.5">
+      {!isTop && (
+        <button
+          type="button"
+          onClick={onToggleRow}
+          aria-pressed={isRow}
+          aria-label={`${field.label}: butun qator`}
+          title={!isRow && isLongValue(field.value)
+            ? "Matn uzun: o'zi butun qatorga, kataklar oxiriga chiqadi. Bossangiz, ro'yxatdagi o'rnida chiqadi"
+            : "Katak butun qatorni egallaydi"}
+          className={twMerge(cls, isRow ? 'border-indigo-600 bg-[#EEF0FB] text-[#3F3BC4]' : plain)}
+        >
+          <Icon icon="solar:square-transfer-horizontal-linear" className="h-3.5 w-3.5" />
+          Butun qator
+        </button>
+      )}
+      <button
+        type="button"
+        data-move-field={field.layoutKey}
+        onClick={onMove}
+        aria-label={`${field.label}: ${isTop ? 'pastga' : 'tepaga'}`}
+        title={isTop ? "Tovarlar jadvali ostiga, katakka ko'chirish" : "Tovarlar jadvali tepasidagi ro'yxatga ko'chirish"}
+        className={twMerge(cls, plain)}
+      >
+        <Icon icon={isTop ? 'solar:arrow-down-linear' : 'solar:arrow-up-linear'} className="h-3.5 w-3.5" />
+        {isTop ? 'Pastga' : 'Tepaga'}
+      </button>
+    </div>
   );
 }
 

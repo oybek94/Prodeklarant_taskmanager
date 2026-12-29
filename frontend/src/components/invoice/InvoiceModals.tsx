@@ -8,6 +8,7 @@ import { AddFieldModal } from './AddFieldModal';
 import { CargoImportModal } from './CargoImportModal';
 import { PdfFontSizeModal } from './PdfFontSizeModal';
 import type { PdfFontSizes } from './pdf/pdfFontSizes';
+import type { FieldLayout } from './fieldLayout';
 import type { CargoPreviewRow } from './useCargoImport';
 
 interface InvoiceModalsProps {
@@ -47,8 +48,8 @@ interface InvoiceModalsProps {
   setShowAddFieldModal: (val: boolean) => void;
   newFieldLabel: string;
   setNewFieldLabel: (label: string) => void;
-  additionalFieldsOrder: string[];
-  setAdditionalFieldsOrder: (order: string[]) => void;
+  fieldLayout: FieldLayout;
+  setFieldLayout: (layout: FieldLayout) => void;
 
   showPdfFontSizeModal: boolean;
   setShowPdfFontSizeModal: (val: boolean) => void;
@@ -95,8 +96,8 @@ export const InvoiceModals: React.FC<InvoiceModalsProps> = ({
   toggleAdditionalInfoVisible,
   isAdditionalInfoVisible,
   addDeliveryTermOption,
-  additionalFieldsOrder,
-  setAdditionalFieldsOrder,
+  fieldLayout,
+  setFieldLayout,
 
   showPdfFontSizeModal,
   setShowPdfFontSizeModal,
@@ -146,8 +147,8 @@ export const InvoiceModals: React.FC<InvoiceModalsProps> = ({
             toggleAdditionalInfoVisible={toggleAdditionalInfoVisible}
             isAdditionalInfoVisible={isAdditionalInfoVisible}
             addDeliveryTermOption={addDeliveryTermOption}
-            additionalFieldsOrder={additionalFieldsOrder}
-            setAdditionalFieldsOrder={setAdditionalFieldsOrder}
+            fieldLayout={fieldLayout}
+            setFieldLayout={setFieldLayout}
             onClose={() => setShowAdditionalInfoModal(false)}
             onShowAddField={() => setShowAddFieldModal(true)}
           />

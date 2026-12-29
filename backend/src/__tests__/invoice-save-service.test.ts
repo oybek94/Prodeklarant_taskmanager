@@ -153,6 +153,16 @@ describe('saveInvoice', () => {
     expect(m.transaction).not.toHaveBeenCalled();
   });
 
+  it("maydonlar joylashuvi o'zgarsa server belgi qo'yadi, brauzerniki olinmaydi; noto'g'ri joy rad etiladi", async () => {
+    const forged = '2099-01-01T00:00:00.000Z';
+    await saveInvoice(input({ additionalInfo: { fieldPlacement: { gln: 'row' }, fieldLayoutAt: forged } }), ACTOR);
+    const created = m.txCreate.mock.calls[0][0].data.additionalInfo;
+    expect(created.fieldPlacement).toEqual({ gln: 'row' });
+    expect(created.fieldLayoutAt).toMatch(/^20\d\d-/);
+    expect(created.fieldLayoutAt).not.toBe(forged);
+    expect(invoiceSchema.safeParse({ taskId: 10, additionalInfo: { fieldPlacement: { gln: 'chap' } } }).success).toBe(false);
+  });
+
   it('yangilash: bitta tranzaksiyada itemlar almashadi, additionalInfo birlashadi', async () => {
     m.invoiceFindUnique.mockImplementation(async ({ where }: { where: { taskId?: number; id?: number } }) =>
       where.taskId

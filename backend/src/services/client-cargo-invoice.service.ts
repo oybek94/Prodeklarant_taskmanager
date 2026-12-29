@@ -16,6 +16,7 @@ import {
   validateItemWeights,
   type InvoiceInput,
 } from './invoice-save.service';
+import { contractFieldLayout } from './invoice-field-layout';
 import { afterTaskCreated, createTaskInTx, type CreateTaskInput } from './task-create.service';
 
 // Yakunlangan yuk arizasidan vazifa (PSR yo'q) va invoys: bazadan o'qish, tekshirish va chaqiruvchi tranzaksiyasida yozish.
@@ -108,10 +109,11 @@ export async function prepareCargoInvoice(params: {
   });
   if (!branch) return reject('filial topilmadi');
 
-  const [previous, history, tnved, packagingTypes] = await Promise.all([
+  const [previous, fieldLayout, history, tnved, packagingTypes] = await Promise.all([
     contract
       ? prisma.invoice.findFirst({ where: { contractId: contract.id }, orderBy: { createdAt: 'desc' }, select: { additionalInfo: true } })
       : null,
+    contract ? contractFieldLayout(contract.id) : null,
     contract
       ? prisma.invoiceItem.findMany({
           where: { invoice: { contractId: contract.id }, tnvedCode: { not: null } },
@@ -130,7 +132,7 @@ export async function prepareCargoInvoice(params: {
       contract,
       shipmentPlace: shipmentPlaceOf(branch),
       region: branch.defaultRegionCode,
-      previousAdditionalInfo: asRecord(previous?.additionalInfo),
+      previousAdditionalInfo: previous ? { ...asRecord(previous.additionalInfo), ...fieldLayout } : null,
       packagingTypes,
       sources: {
         global: tnved,

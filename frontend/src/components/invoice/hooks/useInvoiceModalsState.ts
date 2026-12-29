@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { RegionCode, FssFilePrefix } from '../types';
 import type { PdfFontSizes } from '../pdf/pdfFontSizes';
+import { DEFAULT_FIELD_LAYOUT, type FieldLayout } from '../fieldLayout';
 
 export const useInvoiceModalsState = () => {
   const [showAdditionalInfoModal, setShowAdditionalInfoModal] = useState(false);
@@ -27,7 +28,8 @@ export const useInvoiceModalsState = () => {
   const [fssAutoDownload, setFssAutoDownload] = useState(true);
 
   const [addressCopySuccess, setAddressCopySuccess] = useState(false);
-  const [additionalFieldsOrder, setAdditionalFieldsOrder] = useState<string[]>([]);
+  /** Qo'shimcha maydonlar tartibi va hujjatdagi joyi */
+  const [fieldLayout, setFieldLayout] = useState<FieldLayout>(DEFAULT_FIELD_LAYOUT);
 
   /** PDF bo'limlari uchun qo'lda belgilangan shrift o'lchamlari (pt) */
   const [showPdfFontSizeModal, setShowPdfFontSizeModal] = useState(false);
@@ -66,8 +68,8 @@ export const useInvoiceModalsState = () => {
     setFssAutoDownload,
     addressCopySuccess,
     setAddressCopySuccess,
-    additionalFieldsOrder,
-    setAdditionalFieldsOrder,
+    fieldLayout,
+    setFieldLayout,
     showPdfFontSizeModal,
     setShowPdfFontSizeModal,
     pdfFontSizes,

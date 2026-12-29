@@ -1,98 +1,33 @@
 import React, { useState } from 'react';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
-import { CopyIconButton } from '../CopyIconButton';
-import type { ViewTab } from './types';
-import { shipmentFieldOrder } from './pdf/pdfGoodsFields';
+import { CopyVehicleNumber } from './InvoiceGoodsInfo';
+import type { LayoutField } from './fieldLayout';
 import { useIsMobile } from '../../utils/useIsMobile';
 
 /** Telefonda shuncha qatordan ko'pi "Yana N ta" tugmasi ostiga yig'iladi */
 const MOBILE_COLLAPSED_ROWS = 5;
 
 interface InvoiceAdditionalInfoDisplayProps {
-  form: any;
-  viewTab: ViewTab;
+  /** Jadval tepasida chiqadigan maydonlar; pastdagilari — `InvoiceGoodsInfo` */
+  rows: LayoutField[];
   selectedContract: any;
   isBuyerConsignee: boolean;
-  isAdditionalInfoVisible: (key: string) => boolean;
-  specCustomFields: { id: string; label: string; value: string }[];
-  packingCustomFields: { id: string; label: string; value: string }[];
   addressCopySuccess: boolean;
   setAddressCopySuccess: (v: boolean) => void;
   setShowAdditionalInfoModal: (v: boolean) => void;
-  additionalFieldsOrder?: string[];
 }
 
 export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplayProps> = React.memo(({
-  form,
-  viewTab,
+  rows,
   selectedContract,
   isBuyerConsignee,
-  isAdditionalInfoVisible,
-  packingCustomFields,
   addressCopySuccess,
   setAddressCopySuccess,
   setShowAdditionalInfoModal,
-  additionalFieldsOrder,
 }) => {
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
-  interface InfoRow {
-    key: string;
-    label: string;
-    value: string;
-    copyText?: string;
-  }
-
-  /** Asosiy maydonlarning yorlig'i va qiymati; ko'rinmas yoki bo'sh maydon null qaytaradi */
-  const rowByKey = (key: string): InfoRow | null => {
-    const simple = (label: string, value: string | undefined): InfoRow | null =>
-      isAdditionalInfoVisible(key) && value ? { key, label, value } : null;
-
-    switch (key) {
-      case 'shipmentPlace':
-        return simple('Место отгрузки груза', form.shipmentPlace);
-      case 'destination':
-        return simple('Место назначения', form.destination);
-      case 'origin':
-        return isAdditionalInfoVisible('origin')
-          ? { key, label: 'Происхождение товара', value: form.origin || 'Республика Узбекистан' }
-          : null;
-      case 'manufacturer':
-        return simple('Производитель', form.manufacturer);
-      case 'orderNumber':
-        return simple('Номер заказа', form.orderNumber);
-      case 'gln':
-        return simple('Глобальный идентификационный номер GS1 (GLN)', form.gln);
-      case 'temperature':
-        return simple('Температура', form.temperature);
-      default:
-        return null;
-    }
-  };
-
-  const rows: InfoRow[] = [
-    isAdditionalInfoVisible('deliveryTerms') && form.deliveryTerms
-      ? { key: 'deliveryTerms', label: 'Условия поставки', value: form.deliveryTerms }
-      : null,
-    isAdditionalInfoVisible('vehicleNumber') && form.vehicleNumber
-      ? { key: 'vehicleNumber', label: 'Номер автотранспорта', value: form.vehicleNumber, copyText: form.vehicleNumber }
-      : null,
-    isAdditionalInfoVisible('customsAddress') && form.customsAddress
-      ? { key: 'customsAddress', label: 'Место там. очистки', value: form.customsAddress }
-      : null,
-    // Урожай va xodim qo'shgan maydonlar jadval ostida (`InvoiceGoodsInfo`)
-    ...shipmentFieldOrder(additionalFieldsOrder).map(rowByKey),
-    // Упаковочный лист maydonlari — faqat shu tabda
-    ...(viewTab === 'packing'
-      ? packingCustomFields.map((field): InfoRow | null =>
-          isAdditionalInfoVisible(`packing_${field.id}`) && field.value
-            ? { key: `packing_${field.id}`, label: field.label, value: field.value }
-            : null
-        )
-      : []),
-  ].filter((row): row is InfoRow => row !== null);
-
   const copyAddress = async () => {
     const parts: string[] = [];
     if (selectedContract) {
@@ -166,15 +101,7 @@ export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplay
               <dt className="text-xs leading-snug text-[#5B6178] sm:w-[300px] sm:shrink-0 sm:text-sm">{row.label}:</dt>
               <dd className="m-0 flex min-w-0 flex-1 items-center gap-2.5 text-sm font-medium leading-snug text-[#151827] sm:text-[15px]">
                 <span className="min-w-0 break-words">{row.value}</span>
-                {row.copyText && (
-                  <span className="no-screenshot">
-                    <CopyIconButton
-                      textToCopy={row.copyText}
-                      toastMessage="Avtomobil raqami nusxalandi"
-                      className="!h-7 !w-7 !rounded-lg !bg-indigo-600 !p-0 !text-white hover:!bg-indigo-700"
-                    />
-                  </span>
-                )}
+                {row.key === 'vehicleNumber' && <CopyVehicleNumber value={row.value} />}
               </dd>
             </div>
           ))}

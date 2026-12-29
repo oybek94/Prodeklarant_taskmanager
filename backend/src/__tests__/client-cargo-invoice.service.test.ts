@@ -4,6 +4,7 @@ const m = vi.hoisted(() => ({
   contractFindFirst: vi.fn(),
   branchFindUnique: vi.fn(),
   invoiceFindFirst: vi.fn(),
+  invoiceFindMany: vi.fn(),
   invoiceItemFindMany: vi.fn(),
   tnvedFindMany: vi.fn(),
   packagingFindMany: vi.fn(),
@@ -15,7 +16,7 @@ vi.mock('../prisma', () => ({
   prisma: {
     contract: { findFirst: m.contractFindFirst },
     branch: { findUnique: m.branchFindUnique },
-    invoice: { findFirst: m.invoiceFindFirst },
+    invoice: { findFirst: m.invoiceFindFirst, findMany: m.invoiceFindMany },
     invoiceItem: { findMany: m.invoiceItemFindMany },
     tnvedProduct: { findMany: m.tnvedFindMany },
     packagingType: { findMany: m.packagingFindMany },
@@ -49,6 +50,7 @@ beforeEach(() => {
   m.contractFindFirst.mockResolvedValue({ id: 5, contractNumber: 'K-1', contractCurrency: 'USD', gln: null, specification: null });
   m.branchFindUnique.mockResolvedValue({ name: 'Filial', regionText: null, defaultRegionCode: null });
   m.invoiceFindFirst.mockResolvedValue(null);
+  m.invoiceFindMany.mockResolvedValue([]);
   m.invoiceItemFindMany.mockResolvedValue([]);
   m.tnvedFindMany.mockResolvedValue([]);
   m.packagingFindMany.mockResolvedValue([]);
@@ -57,6 +59,14 @@ beforeEach(() => {
 });
 
 describe('prepareCargoInvoice', () => {
+  it("maydonlar joylashuvi shartnomada oxirgi belgilanganidan, qolgani oxirgi invoysdan", async () => {
+    m.invoiceFindFirst.mockImplementation(async (args: { where?: { invoiceNumber?: string } }) =>
+      args.where?.invoiceNumber ? null : { additionalInfo: { manufacturer: 'Завод', additionalFieldsOrder: ['origin'] } });
+    m.invoiceFindMany.mockResolvedValue([{ additionalInfo: { fieldLayoutAt: '2026-02-01T00:00:00.000Z', fieldPlacement: { gln: 'row' }, additionalFieldsOrder: ['gln'] } }]);
+    const result = await prepare();
+    expect(result.ok && result.plan.input.additionalInfo).toMatchObject({ manufacturer: 'Завод', fieldPlacement: { gln: 'row' }, additionalFieldsOrder: ['gln'] });
+  });
+
   it("reja: PSR yo'q vazifa, muallif — Telegram hisobi mos xodim", async () => {
     const result = await prepare();
     expect(result.ok).toBe(true);

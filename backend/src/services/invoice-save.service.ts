@@ -7,6 +7,7 @@ import { checkItemsTare, TareWarning } from './packaging-tare';
 import { socketEmitter } from './socketEmitter';
 import { tashkentDateKey } from '../utils/tashkent-time';
 import { appendInvoiceChanges, diffInvoice, InvoiceChange } from './invoice-change-log';
+import { fieldLayoutStamp } from './invoice-field-layout';
 
 /**
  * Invoysni saqlash (yaratish yoki vazifaga bog'langan mavjudini yangilash) — POST /invoices.
@@ -100,6 +101,10 @@ export const invoiceSchema = z.object({
     columnLabels: z.record(z.string(), z.string().max(200)).optional(),
     visibleAdditionalInfoFields: z.record(z.string(), z.boolean()).optional(),
     additionalFieldsOrder: z.array(z.string()).optional(),
+    // Maydon qayerda chiqadi: jadval tepasida / ostida katakda / ostida butun qatorda (frontend fieldLayout.ts)
+    fieldPlacement: z.record(z.string().max(250), z.enum(['top', 'cell', 'row']))
+      .refine((placement) => Object.keys(placement).length <= MAX_INFO_KEYS, { message: 'Maydonlar soni ruxsat etilganidan katta' })
+      .optional(),
     // PDF bo'limlari uchun qo'lda belgilangan shrift o'lchamlari (pt).
     // Oraliq frontend'dagi PDF_FONT_MIN/PDF_FONT_MAX bilan bir xil.
     // Har bir kalit ALOHIDA ixtiyoriy: frontend'da tip Partial<Record<...>> va
@@ -285,7 +290,9 @@ export async function insertInvoiceInTx(
       clientId: task.clientId,
       branchId: task.branchId,
       date: input.date ? new Date(input.date) : new Date(),
-      additionalInfo: input.additionalInfo ? (input.additionalInfo as Prisma.InputJsonValue) : undefined,
+      additionalInfo: input.additionalInfo
+        ? ({ ...input.additionalInfo, ...fieldLayoutStamp({}, input.additionalInfo) } as Prisma.InputJsonValue)
+        : undefined,
     },
     select: { id: true, taskId: true, invoiceNumber: true },
   });
@@ -327,7 +334,8 @@ export async function saveInvoice(input: InvoiceInput, actor: { id: number; name
   const { taskId, clientId, invoiceNumber, contractNumber, contractId, date, currency, totalAmount, notes, items } = input;
   // O'zgarishlar tarixini faqat server yozadi: brauzerdan kelgani tarixni soxtalashtirishi yoki o'chirishi mumkin edi
   // Tarjima keshini ham: u mijozning boshqa invoyslariga ko'chadi (invoice-translation.service.ts)
-  const { changeLog: _ignored, translatedRequisitesEn: _cache, ...additionalInfo } = input.additionalInfo ?? {};
+  // Joylashuv belgisini ham (invoice-field-layout.ts)
+  const { changeLog: _ignored, translatedRequisitesEn: _cache, fieldLayoutAt: _stamp, ...additionalInfo } = input.additionalInfo ?? {};
 
   if (items && items.length > 0) {
     const weightError = validateItemWeights(items);
@@ -430,7 +438,7 @@ export async function saveInvoice(input: InvoiceInput, actor: { id: number; name
         data: {
           ...common,
           date: date ? new Date(date) : undefined,
-          additionalInfo: { ...existingAi, ...additionalInfo, ...(changeLog.length > 0 && { changeLog }) } as Prisma.InputJsonValue,
+          additionalInfo: { ...existingAi, ...additionalInfo, ...fieldLayoutStamp(existingAi, { ...existingAi, ...additionalInfo }), ...(changeLog.length > 0 && { changeLog }) } as Prisma.InputJsonValue,
         },
         select: { id: true },
       });
@@ -443,7 +451,7 @@ export async function saveInvoice(input: InvoiceInput, actor: { id: number; name
           clientId: task!.clientId,
           branchId: task!.branchId,
           date: date ? new Date(date) : new Date(),
-          additionalInfo: input.additionalInfo ? (additionalInfo as Prisma.InputJsonValue) : undefined,
+          additionalInfo: input.additionalInfo ? ({ ...additionalInfo, ...fieldLayoutStamp({}, additionalInfo) } as Prisma.InputJsonValue) : undefined,
         },
         select: { id: true },
       });

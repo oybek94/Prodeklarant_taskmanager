@@ -3,6 +3,7 @@ import { act, createElement as h, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_COLUMN_ORDER, DEFAULT_INVOICE_FORM_STATE, DEFAULT_VISIBLE_COLUMNS } from '../types';
+import { DEFAULT_FIELD_LAYOUT } from '../fieldLayout';
 import { useInvoiceSnapshot } from './useInvoiceSnapshot';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -27,7 +28,7 @@ function Harness({ editable, report }: { editable: boolean; report: (next: Probe
   const [additionalInfoVisible, updateHidden] = useState<Record<string, boolean>>({});
   const result = useInvoiceSnapshot({
     form: { ...DEFAULT_INVOICE_FORM_STATE, notes }, items: [], selectedContractId: '', customFields: [], specCustomFields: [], packingCustomFields: [],
-    layout: { visibleColumns: DEFAULT_VISIBLE_COLUMNS, columnLabels: {}, columnOrder: DEFAULT_COLUMN_ORDER, additionalInfoVisible, additionalFieldsOrder: [], pdfFontSizes: {} },
+    layout: { visibleColumns: DEFAULT_VISIBLE_COLUMNS, columnLabels: {}, columnOrder: DEFAULT_COLUMN_ORDER, additionalInfoVisible, fieldLayout: DEFAULT_FIELD_LAYOUT, pdfFontSizes: {} },
     loading, editable,
   });
   useEffect(() => report({ result, setNotes: updateNotes, setLoading: updateLoading, setHidden: updateHidden }));

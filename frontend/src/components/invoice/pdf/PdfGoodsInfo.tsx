@@ -2,14 +2,12 @@ import React from 'react';
 import { Text, View } from '@react-pdf/renderer';
 import { sectionFont } from './pdfFontSizes';
 import { scaleFont } from './pdfScale';
-import { HARVEST_FIELD, goodsInfoCells, goodsInfoRows } from './pdfGoodsFields';
-import { createPdfI18n, type PdfI18n } from './pdfI18n';
+import { goodsInfoRows, type LayoutField } from '../fieldLayout';
+import { createPdfI18n, translateField, type PdfI18n } from './pdfI18n';
 
 interface PdfGoodsInfoProps {
-  form: { harvestYear?: string };
-  customFields: { id: string; label: string; value: string }[];
-  isAdditionalInfoVisible: (key: string) => boolean;
-  additionalFieldsOrder?: string[];
+  /** Jadval ostida chiqadigan maydonlar (`documentFields().cells`) */
+  fields: LayoutField[];
   scale?: number;
   /** Qo'lda belgilangan shrift (pt); berilmasa masshtabdan hisoblanadi */
   fontSize?: number;
@@ -25,17 +23,10 @@ const BORDER = '#9ca3af';
  * O'lchamlar qo'shnilaridan olingan: nomi — "Сумма прописью" kabi (7pt), qiymati
  * — hujjat matni kabi (9pt), ramka — Примечания ramkasi kabi.
  */
-export const PdfGoodsInfo: React.FC<PdfGoodsInfoProps> = ({
-  form, customFields, isAdditionalInfoVisible, additionalFieldsOrder, scale = 1, fontSize, i18n,
-}) => {
+export const PdfGoodsInfo: React.FC<PdfGoodsInfoProps> = ({ fields, scale = 1, fontSize, i18n = createPdfI18n() }) => {
   const sc = (v: number) => Math.round(v * scale);
-  const { L, t } = i18n ?? createPdfI18n();
-
-  const cells = goodsInfoCells(form.harvestYear, customFields, isAdditionalInfoVisible, additionalFieldsOrder)
-    .map(({ key, label, value }) => key === HARVEST_FIELD
-      ? { key, label: L.harvestYear, value: t(key, value) }
-      : { key, label: t(key.replace('custom_', 'custom_label_'), label), value: t(key.replace('custom_', 'custom_value_'), value) });
-  if (cells.length === 0) return null;
+  if (fields.length === 0) return null;
+  const cells = fields.map((field) => ({ ...field, ...translateField(i18n, field) }));
 
   const valueFont = sectionFont(fontSize, 9, scale);
   const labelFont = Math.min(valueFont, scaleFont(7, scale));

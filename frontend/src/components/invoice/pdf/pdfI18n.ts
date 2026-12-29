@@ -17,6 +17,7 @@
 
 import { numberToWordsRu, numberToWordsEn } from '../invoiceUtils';
 import { fixedTranslation } from './pdfFixedTranslations';
+import type { BaseFieldKey } from '../fieldLayout';
 
 export type PdfLang = 'ru' | 'en';
 
@@ -245,4 +246,17 @@ export const createPdfI18n = (
     t: (key, source) => fixedTranslation(key, source) ?? (translations?.[key]?.trim() || source),
     numberToWords: numberToWordsEn,
   };
+};
+
+/** Kod va raqamlar: tarjima qilinmaydi */
+const UNTRANSLATED_FIELDS = ['vehicleNumber', 'orderNumber', 'gln'];
+
+/** Qo'shimcha maydonning hujjat tilidagi nomi va qiymati. Xodim maydonida nomi ham tarjimadan (`custom_label_<id>`) */
+export const translateField = (
+  { L, t }: PdfI18n,
+  { key, label, value }: { key: string; label: string; value: string },
+): { label: string; value: string } => {
+  const own = /^(custom|packing)_(.*)$/s.exec(key);
+  if (own) return { label: t(`${own[1]}_label_${own[2]}`, label), value: t(`${own[1]}_value_${own[2]}`, value) };
+  return { label: L[key as BaseFieldKey], value: UNTRANSLATED_FIELDS.includes(key) ? value : t(key, value) };
 };

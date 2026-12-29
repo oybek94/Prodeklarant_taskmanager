@@ -41,7 +41,8 @@ import { InvoiceHeader } from '../components/invoice/InvoiceHeader';
 import { InvoiceItemsTable } from '../components/invoice/InvoiceItemsTable';
 import { InvoiceBottomActions } from '../components/invoice/InvoiceBottomActions';
 import { InvoiceNotes } from '../components/invoice/InvoiceNotes';
-import { goodsInfoCells } from '../components/invoice/pdf/pdfGoodsFields';
+import { documentFields } from '../components/invoice/fieldLayout';
+import { useContractFieldLayout } from '../components/invoice/hooks/useContractFieldLayout';
 import { InvoiceConflictWarning } from '../components/invoice/InvoiceConflictWarning';
 import { InvoiceErrorReport } from '../components/invoice/InvoiceErrorReport';
 import { InvoiceLockedNotice } from '../components/invoice/InvoiceLockedNotice';
@@ -239,7 +240,7 @@ const Invoice = () => {
     fssFilePrefix, setFssFilePrefix,
     fssAutoDownload, setFssAutoDownload,
     addressCopySuccess, setAddressCopySuccess,
-    additionalFieldsOrder, setAdditionalFieldsOrder,
+    fieldLayout, setFieldLayout,
     showPdfFontSizeModal, setShowPdfFontSizeModal,
     pdfFontSizes, setPdfFontSizes,
   } = useInvoiceModalsState();
@@ -315,7 +316,7 @@ const Invoice = () => {
 
   const { setMarkSnapshotAfterSave, isDirty, templatesDisabled } = useInvoiceSnapshot({
     form, items, selectedContractId, customFields, specCustomFields, packingCustomFields,
-    layout: { visibleColumns, columnLabels, columnOrder, additionalInfoVisible, additionalFieldsOrder, pdfFontSizes },
+    layout: { visibleColumns, columnLabels, columnOrder, additionalInfoVisible, fieldLayout, pdfFontSizes },
     editable: canEditEffective,
     saving, loading,
   });
@@ -406,7 +407,7 @@ const Invoice = () => {
     setColumnOrder,
     setCustomColumns,
     setAdditionalInfoVisible,
-    setAdditionalFieldsOrder,
+    setFieldLayout,
     setPdfFontSizes,
     setContractDeliveryTerms,
     setDeliveryTermsOptions,
@@ -421,6 +422,13 @@ const Invoice = () => {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId, clientId, contractIdFromQuery]);
+
+  useContractFieldLayout({
+    contractId: selectedContractId,
+    enabled: !loading && !invoice && canEditEffective,
+    layout: fieldLayout,
+    setLayout: setFieldLayout,
+  });
 
   const showProblem = useFirstErrorFocus({ formRef, viewTab, setViewTab, columnLabels });
 
@@ -451,7 +459,7 @@ const Invoice = () => {
     columnLabels,
     columnOrder,
     customColumns,
-    additionalFieldsOrder,
+    fieldLayout,
     pdfFontSizes,
     packagingTypes,
     canEditEffective,
@@ -525,9 +533,9 @@ const Invoice = () => {
   }, []);
 
 
-  const goodsInfo = useMemo(
-    () => goodsInfoCells(form.harvestYear, customFields, isAdditionalInfoVisible, additionalFieldsOrder),
-    [form.harvestYear, customFields, isAdditionalInfoVisible, additionalFieldsOrder]
+  const { top: infoRows, cells: goodsInfo } = useMemo(
+    () => documentFields({ form, viewTab, customFields, packingCustomFields, isVisible: isAdditionalInfoVisible, layout: fieldLayout }),
+    [form, viewTab, customFields, packingCustomFields, isAdditionalInfoVisible, fieldLayout]
   );
 
   const orderedVisibleColumns = useMemo(
@@ -660,7 +668,7 @@ const Invoice = () => {
         customFields,
         specCustomFields,
         packingCustomFields,
-        additionalFieldsOrder,
+        fieldLayout,
         items,
         orderedVisibleColumns,
         columnLabels,
@@ -720,7 +728,7 @@ const Invoice = () => {
     }
   }, [
     viewTab, form, invoice, selectedContract, contracts, task, isSellerShipper, isBuyerConsignee,
-    isAdditionalInfoVisible, customFields, specCustomFields, additionalFieldsOrder, items,
+    isAdditionalInfoVisible, customFields, specCustomFields, packingCustomFields, fieldLayout, items,
     orderedVisibleColumns, columnLabels, totalColumnLabel, invoiceCurrency, pdfFontSizes,
     loadPdfTranslations
   ]);
@@ -955,17 +963,12 @@ const Invoice = () => {
                 <div id="invoice-screenshot-area" className="bg-white">
                   {/* Дополнительная информация */}
                   <InvoiceAdditionalInfoDisplay
-                    form={form}
-                    viewTab={viewTab}
+                    rows={infoRows}
                     selectedContract={selectedContract}
                     isBuyerConsignee={isBuyerConsignee}
-                    isAdditionalInfoVisible={isAdditionalInfoVisible}
-                    specCustomFields={specCustomFields}
-                    packingCustomFields={packingCustomFields}
                     addressCopySuccess={addressCopySuccess}
                     setAddressCopySuccess={setAddressCopySuccess}
                     setShowAdditionalInfoModal={setShowAdditionalInfoModal}
-                    additionalFieldsOrder={additionalFieldsOrder}
                   />
 
                   {/* Ajratuvchi chiziq */}
@@ -1107,8 +1110,8 @@ const Invoice = () => {
         toggleAdditionalInfoVisible={toggleAdditionalInfoVisible}
         isAdditionalInfoVisible={isAdditionalInfoVisible}
         addDeliveryTermOption={addDeliveryTermOption}
-        additionalFieldsOrder={additionalFieldsOrder}
-        setAdditionalFieldsOrder={setAdditionalFieldsOrder}
+        fieldLayout={fieldLayout}
+        setFieldLayout={setFieldLayout}
         showPdfFontSizeModal={showPdfFontSizeModal}
         setShowPdfFontSizeModal={setShowPdfFontSizeModal}
         pdfFontSizes={pdfFontSizes}

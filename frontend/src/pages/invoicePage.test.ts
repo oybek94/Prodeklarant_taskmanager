@@ -26,6 +26,8 @@ let created: boolean;
 /** Serverdagi invoysga qo'shimcha (test o'zgartiradi) */
 let saved: Record<string, unknown>;
 let packaging: Record<string, unknown>;
+/** Shartnomada eslab qolingan maydonlar joylashuvi */
+let contractLayout: Record<string, unknown> | null;
 
 let root: Root;
 let host: HTMLDivElement;
@@ -37,7 +39,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value), removeItem: (key: string) => void storage.delete(key) });
   Element.prototype.checkVisibility ??= () => true;
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
-  stages = [{ name: 'Invoys', status: 'BOSHLANMAGAN' }]; errors = []; created = true; saved = {}; packaging = { id: 'k', name: 'Коробка' };
+  stages = [{ name: 'Invoys', status: 'BOSHLANMAGAN' }]; errors = []; created = true; saved = {}; packaging = { id: 'k', name: 'Коробка' }; contractLayout = null;
   Element.prototype.scrollIntoView ??= () => {};
   vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
     if (url === '/tasks/7/stages') return { data: stages.map((s, i) => ({ id: i + 1, ...s })) };
@@ -46,6 +48,7 @@ beforeEach(() => {
     if (url.startsWith('/contracts/client/')) return { data: [contract] };
     if (url.startsWith('/contracts/3')) return { data: contract };
     if (url.startsWith('/invoices/task/7')) return { data: created ? { ...invoice, ...saved } : null };
+    if (url === '/invoices/field-layout') return { data: { layout: contractLayout } };
     if (url.startsWith('/invoices/check-number')) return { data: { available: true } };
     if (url.includes('packaging')) return { data: [packaging] };
     return { data: [] };
@@ -496,6 +499,39 @@ describe('Jadval qatorlari va menyular', () => {
     const card = document.querySelector('.invoice-additional-info-card')!.textContent;
     expect(card).toContain('Температура');
     expect(card).not.toMatch(/Урожай|Калибр/);
+  });
+
+  it("maydon joyi o'zgartirilsa sahifada darrov ko'rinadi va invoys bilan saqlanadi", async () => {
+    saved = { additionalInfo: { ...invoice.additionalInfo, harvestYear: '2026', temperature: '+2' } };
+    contractLayout = { fieldPlacement: { harvestYear: 'top' }, additionalFieldsOrder: [] };
+    await open();
+    const cells = () => [...document.querySelectorAll('.invoice-goods-info dt')].map((el) => el.textContent);
+    // Saqlangan invoysga shartnomaniki qo'yilmaydi
+    expect(cells()).toEqual(['Урожай']);
+    await click('Tahrirlash');
+    for (const name of ['Температура: pastga', 'Номер автотранспорта: pastga', 'Урожай: butun qator']) {
+      await act(async () => document.querySelector<HTMLElement>(`button[aria-label="${name}"]`)!.click());
+    }
+    await click('Yopish');
+    await wait(400);
+    expect(cells()).toEqual(['Урожай', 'Температура', 'Номер автотранспорта']);
+    expect(document.querySelector('.invoice-additional-info-card')!.textContent).not.toMatch(/Температура|Номер автотранспорта/);
+    expect(document.querySelector('.invoice-goods-info')!.children).toHaveLength(2);
+    await click('Bekor qilish');
+    await click('Saqlash va chiqish');
+    expect(vi.mocked(apiClient.post).mock.calls[0][1]).toMatchObject({
+      additionalInfo: { fieldPlacement: { harvestYear: 'row', temperature: 'cell', vehicleNumber: 'cell' } },
+    });
+  });
+
+  it("yangi invoys shartnomada belgilangan joylashuv bilan ochiladi va bu saqlanmagan o'zgarish emas", async () => {
+    contractLayout = { fieldPlacement: { origin: 'row', deliveryTerms: 'cell' }, additionalFieldsOrder: ['origin', 'deliveryTerms'] };
+    await open('/invoices/client/2/contract/3');
+    expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith('/invoices/field-layout', { params: { contractId: '3' } });
+    expect([...document.querySelectorAll('.invoice-goods-info dt')].map((el) => el.textContent)).toEqual(['Происхождение товара', 'Условия поставки']);
+    expect(document.querySelector('.invoice-additional-info-card')!.textContent).not.toMatch(/Происхождение|Условия поставки/);
+    await click('Bekor qilish');
+    expect(asks()).toBe(false);
   });
 
   it("inglizcha PDF: tarjima qilinmagan matn aytiladi, tarjima xizmati ishlamasa PDF yuklanmaydi", async () => {

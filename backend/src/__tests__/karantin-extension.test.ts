@@ -12,11 +12,14 @@ const KEY = 'karantinSnapshot:123456789';
 const LIST = 'https://efito.uz/applicant/local-fss/list/';
 const OFFERS = 'https://efito.uz/applicant/invoice/list/';
 
-const application = (n: number, approved = true) => ({
+/** Sayt ko'rinishidagi vaqt: Toshkent bo'yicha, mintaqasiz */
+const siteTime = (hoursAgo: number) => new Date(Date.now() + (5 - hoursAgo) * 3600_000).toISOString().replace('Z', '000');
+
+const application = (n: number, approved = true, hoursAgo = 20) => ({
   local_fss_number: approved ? String(26120000000 + n) : '',
   transport_number: `4000${n}AAA/40000${n}BA`,
-  added_at: '2026-12-28T18:32:34.971383',
-  status_steps: [{ added_at: '2026-12-28T18:32:34.974717' }, { added_at: '2026-12-28T20:17:40.686048' }],
+  added_at: siteTime(hoursAgo),
+  status_steps: [{ added_at: siteTime(hoursAgo) }, { added_at: siteTime(hoursAgo - 2) }],
   applicant_phone: '900000000',
   applicant_responsible_name: 'Shaxsiy',
 });
@@ -74,7 +77,9 @@ describe('karantin-sync.js', () => {
     const parsed = snapshotSchema.parse(snapshot);
     expect(parsed.offers.map((o) => o.balance)).toEqual(['600.00', '-3580.50']);
     // Rad etilgan ariza tushmaydi, sana — tasdiqlangan payt (Toshkent)
-    expect(parsed.certificates).toEqual([{ number: '26120000001', transportNumber: '40001AAA/400001BA', issuedAt: new Date('2026-12-28T15:17:40Z') }]);
+    expect(parsed.certificates).toHaveLength(1);
+    expect(parsed.certificates[0]).toMatchObject({ number: '26120000001', transportNumber: '40001AAA/400001BA' });
+    expect(Math.abs(Date.now() - 18 * 3600_000 - parsed.certificates[0].issuedAt.getTime())).toBeLessThan(5000);
     expect(JSON.stringify(stored)).not.toMatch(/SIR|900000000|Shaxsiy/);
   });
 
@@ -85,6 +90,14 @@ describe('karantin-sync.js', () => {
     await start();
     expect(stored[KEY].snapshot.certificates).toHaveLength(10);
     expect(requests.filter((r) => r.url.startsWith(LIST))).toHaveLength(2);
+  });
+
+  it("3 kundan eskisi olinmaydi va eski sahifalar so'ralmaydi", async () => {
+    responses[LIST] = { next: `${LIST}?limit=10&offset=10`, results: [application(1, true, 5), application(2, true, 73), application(3, true, 75), application(4, true, 200)] };
+    await start();
+    // 2-ariza 73 soat oldin berilgan, lekin 71 soat oldin tasdiqlangan — tasdiqlangan payt hisoblanadi
+    expect(stored[KEY].snapshot.certificates.map((c) => c.number)).toEqual(['26120000001', '26120000002']);
+    expect(requests.filter((r) => r.url.startsWith(LIST))).toHaveLength(1);
   });
 
   it('keyingi sahifa begona manzilda boʻlsa token yuborilmaydi', async () => {
@@ -162,12 +175,5 @@ describe('content.js: Singlewindow ichki sertifikat maydoni', () => {
       expect(result.warnings).toHaveLength(1);
       expect(result.warnings[0]).toContain('«Нет» yozildi');
     }
-  });
-
-  it("7 kundan eski sertifikat yoziladi, lekin tekshirish so'raladi", () => {
-    expect(fields({ LOCAL_FSS: { number: '1', date: localDate(7) } }).warnings).toEqual([]);
-    const old = fields({ LOCAL_FSS: { number: '1', date: localDate(8) } });
-    expect(old.number).toBe('1');
-    expect(old.warnings[0]).toContain('8 kun oldin');
   });
 });

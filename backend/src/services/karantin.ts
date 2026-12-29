@@ -6,6 +6,8 @@ import { tashkentDateKey, tashkentParts } from '../utils/tashkent-time';
 // Sof funksiyalar — tarmoq va bazaga bog'liq emas (baza: karantin.service.ts).
 
 export const CERTIFICATE_LIMIT = 10;
+/** Eskisi shu mashinaning oldingi qatnoviniki bo'ladi — arizaga yozilmaydi (kengaytmada ham shu muddat) */
+export const CERTIFICATE_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 const OFFER_LIMIT = 100;
 
 const text = (max: number) => z.string().trim().min(1).max(max);

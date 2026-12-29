@@ -1,6 +1,6 @@
 import { prisma } from '../prisma';
 import { tashkentDateKey } from '../utils/tashkent-time';
-import { clientsAllowedForTin, formatOfferMessages, normalizeTin, pickCertificate, type KarantinSnapshot } from './karantin';
+import { CERTIFICATE_MAX_AGE_MS, clientsAllowedForTin, formatOfferMessages, normalizeTin, pickCertificate, type KarantinSnapshot } from './karantin';
 
 /**
  * Korxonaning oxirgi holatini to'liq almashtiradi. Saqlangani yangiroq yoki shu paytniki bo'lsa
@@ -28,12 +28,13 @@ export async function saveSnapshot(input: KarantinSnapshot, userId: number, now:
   });
 }
 
-/** Invoysdagi eksportyor va mashinaga mos ichki sertifikat; sana — tasdiqlangan kun (Toshkent) */
-export async function findCertificate(inn: string, vehicle: string): Promise<{ number: string; date: string } | null> {
+/** Invoysdagi eksportyor va mashinaga mos, oxirgi 3 kunda olingan ichki sertifikat; sana — tasdiqlangan kun (Toshkent) */
+export async function findCertificate(inn: string, vehicle: string, now: Date = new Date()): Promise<{ number: string; date: string } | null> {
   const tin = normalizeTin(inn);
   if (!tin) return null;
   const certificates = await prisma.karantinCertificate.findMany({
-    where: { company: { tin } },
+    // Saytga bir necha kun kirilmagan bo'lsa, saqlangani ham eskirgan bo'ladi
+    where: { company: { tin }, issuedAt: { gte: new Date(now.getTime() - CERTIFICATE_MAX_AGE_MS) } },
     select: { number: true, transportNumber: true, issuedAt: true },
   });
   const best = pickCertificate(certificates, vehicle);

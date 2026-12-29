@@ -11,7 +11,7 @@ Sana: 2026-12-29. Holat: foydalanuvchi tasdiqlagan.
 ## Qanday ishlaydi
 
 1. Xodim cabinet.karantin.uz ga kirganda kengaytma korxona (INN, nom), ofertalar
-   qoldig'i va avtomobilga olingan oxirgi 10 ta ichki sertifikatni o'qiydi.
+   qoldig'i va avtomobilga oxirgi 3 kunda olingan ichki sertifikatlarni (ko'pi bilan 10 ta) o'qiydi.
    Sahifa ochiq tursa vaqti-vaqti bilan yangilaydi; korxona almashsa darhol qayta o'qiydi.
 2. Ma'lumot kengaytma xotirasida turadi va ochiq Prodeklarant sahifasi orqali
    bazaga yoziladi. Prodeklarant yopiq bo'lsa, keyingi ochilishda yuboriladi.
@@ -25,8 +25,10 @@ Sana: 2026-12-29. Holat: foydalanuvchi tasdiqlagan.
 
 - Mos sertifikat topilmasa `EXP_L_CERT_NO` ga "Нет", sanaga bugungi kun yoziladi va
   kengaytma ogohlantiradi (foydalanuvchi qarori).
+- Sertifikat faqat oxirgi 3 kun (72 soat, tasdiqlangan paytdan) ichida olingan bo'lsa ishlatiladi;
+  eskisi o'qilmaydi va serverda ham berilmaydi (foydalanuvchi qarori).
 - Rad etilgan arizada sertifikat raqami yo'q — tashlab ketiladi; 10 ta yig'ilguncha
-  keyingi sahifa o'qiladi (ko'pi bilan 3 sahifa).
+  yoki 3 kundan eski arizagacha keyingi sahifa o'qiladi (ko'pi bilan 3 sahifa).
 - Mashina raqami solishtirishda faqat harf va raqam qoladi, kirill/lotin o'xshash
   harflar tenglashtiriladi. Birinchi qism (tyagach) mos kelishi kifoya; tirkama ham
   mos kelgani ustun.

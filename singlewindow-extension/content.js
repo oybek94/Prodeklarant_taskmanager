@@ -332,11 +332,8 @@ function singlewindowResolveImporterCountry(value) {
     return partial.length === 1 ? partial[0].value : null;
 }
 
-// Bundan eski sertifikat shu mashinaning OLDINGI qatnoviniki bo'lishi mumkin
-const LOCAL_CERT_STALE_DAYS = 7;
-
 // "Внутренний фитосанитарный сертификат" bo'limi. LOCAL_FSS ni Prodeklarant beradi: karantin
-// kabinetidan eslab qolingan oxirgi sertifikatlardan shu korxona va mashinaga mosi.
+// kabinetidan eslab qolingan, oxirgi 3 kunda olinganlardan shu korxona va mashinaga mosi.
 // Topilmasa "Нет" va bugungi sana yoziladi, xodim esa ogohlantiriladi.
 function localCertificateFields(data, warnings) {
     const cert = data.LOCAL_FSS;
@@ -345,18 +342,13 @@ function localCertificateFields(data, warnings) {
         const reason = data.LOCAL_FSS_FAILED
             ? "ichki sertifikatni Prodeklarantdan olib bo'lmadi"
             : vehicle
-                ? `${vehicle} uchun ichki sertifikat topilmadi`
+                ? `${vehicle} uchun oxirgi 3 kunda olingan ichki sertifikat topilmadi`
                 : "invoysda mashina raqami yo'q, ichki sertifikat topilmadi";
         warnings.push(`${reason} — «Нет» yozildi`);
         return { number: "Нет", date: getTodayDate(), note: '' };
     }
     const [year, month, day] = cert.date.split('-');
-    const label = `Ichki sertifikat № ${cert.number} (${day}.${month}.${year})`;
-    const ageDays = Math.round((Date.parse(getTodayDate()) - Date.parse(cert.date)) / 86400000);
-    if (ageDays > LOCAL_CERT_STALE_DAYS) {
-        warnings.push(`ichki sertifikat ${ageDays} kun oldin olingan — shu yuknikimi, tekshiring`);
-    }
-    return { number: cert.number, date: cert.date, note: label };
+    return { number: cert.number, date: cert.date, note: `Ichki sertifikat № ${cert.number} (${day}.${month}.${year})` };
 }
 
 function fillForm(data) {

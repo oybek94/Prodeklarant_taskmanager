@@ -1,4 +1,4 @@
-// cabinet.karantin.uz — korxona, ofertalar qoldig'i va oxirgi ichki sertifikatlarni eslab qoladi.
+// cabinet.karantin.uz — korxona, ofertalar qoldig'i va oxirgi 3 kundagi ichki sertifikatlarni eslab qoladi.
 // ---------------------------------------------------------------------------
 // Sayt ma'lumotni o'zining efito.uz API sidan oladi; bu yerda ham AYNAN sahifa qiladigan ikkita
 // o'qish so'rovi yuboriladi. Token faqat shu so'rovlarda ishlatiladi: saqlanmaydi va hech qayerga
@@ -8,6 +8,8 @@
     const API = 'https://efito.uz';
     const SNAPSHOT_PREFIX = 'karantinSnapshot:';
     const CERTIFICATE_LIMIT = 10;
+    // Eskisi shu mashinaning oldingi qatnoviniki bo'ladi (server ham shu muddatni tekshiradi)
+    const CERTIFICATE_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
     const MAX_PAGES = 3;
     const REFRESH_MS = 5 * 60 * 1000;
     // Tab almashganda ham yangilanadi, lekin bundan tez-tez emas
@@ -57,13 +59,19 @@
         return { number, transportNumber, issuedAt: `${approvedAt}+05:00` };
     }
 
+    // Sayt vaqti Toshkent bo'yicha, mintaqasiz
+    const isRecent = (siteTime) => Date.now() - Date.parse(`${String(siteTime || '').slice(0, 19)}+05:00`) <= CERTIFICATE_MAX_AGE_MS;
+
     async function readCertificates(token) {
         const found = [];
         let url = `${API}/applicant/local-fss/list/`;
         for (let page = 0; page < MAX_PAGES && url && found.length < CERTIFICATE_LIMIT; page++) {
             const body = await getJson(url, token);
             if (!Array.isArray(body && body.results)) throw new Error("ichki FSS ro'yxati kutilgan ko'rinishda emas");
-            found.push(...body.results.map(toCertificate).filter(Boolean));
+            found.push(...body.results.map(toCertificate).filter((certificate) => certificate && isRecent(certificate.issuedAt)));
+            // Ro'yxat yangidan eskiga: oxirgi ariza eski bo'lsa, keyingi sahifadagilar ham eski
+            const oldest = body.results[body.results.length - 1];
+            if (!oldest || !isRecent(oldest.added_at)) break;
             // Token begona manzilga ketib qolmasin
             url = typeof body.next === 'string' && body.next.startsWith(`${API}/`) ? body.next : null;
         }

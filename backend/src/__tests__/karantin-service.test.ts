@@ -55,10 +55,10 @@ describe('karantin.service', () => {
     expect(m.upsert.mock.calls[0][0].create.capturedAt).toEqual(NOW);
   });
 
-  it("sertifikat sanasi Toshkent kuni bo'yicha", async () => {
+  it("sertifikat faqat oxirgi 3 kundan olinadi, sanasi Toshkent kuni bo'yicha", async () => {
     m.certFind.mockResolvedValue(input('2026-12-29T11:00:00Z').certificates);
-    expect(await findCertificate('123 456 789', '40001AAA/400002BA')).toEqual({ number: '26120000001', date: '2026-12-29' });
-    expect(m.certFind.mock.calls[0][0].where).toEqual({ company: { tin: '123456789' } });
+    expect(await findCertificate('123 456 789', '40001AAA/400002BA', NOW)).toEqual({ number: '26120000001', date: '2026-12-29' });
+    expect(m.certFind.mock.calls[0][0].where).toEqual({ company: { tin: '123456789' }, issuedAt: { gte: new Date('2026-12-26T12:00:00Z') } });
     expect(await findCertificate('', '40001AAA')).toBeNull();
     expect(m.certFind).toHaveBeenCalledTimes(1);
   });

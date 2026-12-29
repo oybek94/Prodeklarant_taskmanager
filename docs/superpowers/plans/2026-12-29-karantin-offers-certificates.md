@@ -44,7 +44,7 @@ Files: `client-cargo-bot-commands.ts`, `client-cargo-bot.service.ts`, mavjud men
 Files: `singlewindow-extension/karantin-sync.js`, `prodeklarant-sync.js`, `manifest.json` (2.2), `content.js`, `popup.js`; test `backend/src/__tests__/karantin-extension.test.ts`.
 
 - Yangilash: kirganda, har 5 daqiqada, tab almashganda, korxona almashganda. O'zgarish bo'lmasa 30 daqiqada bir marta yuboriladi (jurnal to'lib ketmasin).
-- Yozilgan sertifikat raqami popup'da ko'rsatiladi; 7 kundan eski bo'lsa ogohlantiriladi.
+- Yozilgan sertifikat raqami popup'da ko'rsatiladi; 3 kundan eski sertifikat umuman olinmaydi.
 
 ### Task 4: Ilova
 

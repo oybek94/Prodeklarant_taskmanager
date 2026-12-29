@@ -63,8 +63,7 @@ export default defineConfig(({ mode }) => {
             { name: 'vendor-react', test: /node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//, priority: 100 },
             // Og'ir/sahifaga-xos kutubxonalar — faqat kerak bo'lganda yuklanadi.
             { name: 'vendor-pdf', test: /node_modules\/(@react-pdf|jspdf|html2canvas)/, priority: 50 },
-            // Grafiklar alohida: dashboard faqat chart.js ishlatadi, ApexCharts/Recharts'ni yuklamasin.
-            { name: 'vendor-apexcharts', test: /node_modules\/(apexcharts|react-apexcharts)\//, priority: 40 },
+            // Grafiklar alohida: dashboard faqat chart.js ishlatadi, Recharts'ni yuklamasin.
             { name: 'vendor-recharts', test: /node_modules\/(recharts|victory-vendor|d3-[^/]+)\//, priority: 40 },
             { name: 'vendor-charts', test: /node_modules\/(chart\.js|chartjs-[^/]+|react-chartjs-2)\//, priority: 40 },
             { name: 'vendor-editor', test: /node_modules\/(@tiptap|tinymce)/, priority: 30 },

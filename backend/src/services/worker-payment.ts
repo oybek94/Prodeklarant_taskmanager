@@ -5,6 +5,9 @@ import { getExchangeRate } from './exchange-rate';
 export const SEASON_SPLIT_DATE = new Date('2026-02-14T19:00:00.000Z'); // 15 February 2026 00:00 UZT
 
 export interface DateRange { startDate?: Date; endDate?: Date }
+type Client = PrismaClient | Prisma.TransactionClient;
+/** Bitta xodim yoki butun ro'yxat: shartlar bir xil */
+type WorkerIds = number | { in: number[] };
 
 const within = (range?: DateRange): Prisma.DateTimeFilter | undefined =>
   range?.startDate || range?.endDate
@@ -16,9 +19,9 @@ const within = (range?: DateRange): Prisma.DateTimeFilter | undefined =>
  * ro'yxati ham shu shartlardan olinadi, shuning uchun ular doim mos keladi. Musbat bo'lmagan yozuvlar kirmaydi:
  * xatolar alohida hisoblanadi, oylik sifat mukofoti (amount = 0) esa medal bonusi orqali beriladi.
  */
-export const stageEarningsWhere = (workerId: number, range?: DateRange): Prisma.KpiLogWhereInput =>
+export const stageEarningsWhere = (workerId: WorkerIds, range?: DateRange): Prisma.KpiLogWhereInput =>
   ({ userId: workerId, amount: { gt: 0 }, createdAt: within(range) });
-export const noteEarningsWhere = (workerId: number, range?: DateRange): Prisma.DashboardNoteWhereInput =>
+export const noteEarningsWhere = (workerId: WorkerIds, range?: DateRange): Prisma.DashboardNoteWhereInput =>
   ({ completedById: workerId, isCompleted: true, bountyReward: { not: null }, completedAt: within(range) });
 
 type KpiAmounts = Partial<Record<'amount' | 'amount_original' | 'amount_uzs' | 'convertedUzsAmount', Decimal | null>>;
@@ -30,6 +33,23 @@ export function kpiLogIn(log: KpiAmounts, currency: Currency): number {
   return Number(log.amount_uzs || log.convertedUzsAmount || 0) || (original < 1000 ? original * 12000 : original);
 }
 
+/** Bosqich haqlari va topshiriq mukofotlari jami. Mukofot so'mda yoziladi: dollar kerak bo'lsa o'sha kunning kursi */
+export async function sumEarned(
+  logs: KpiAmounts[],
+  notes: { bountyReward: Decimal | null; completedAt: Date | null }[],
+  currency: Currency,
+  client?: Client
+): Promise<Decimal> {
+  let total = new Decimal(0);
+  for (const log of logs) total = total.plus(kpiLogIn(log, currency));
+  for (const note of notes) {
+    const amountUzs = new Decimal(note.bountyReward ?? 0);
+    const rate = currency === 'UZS' ? 1 : await getExchangeRate(note.completedAt || new Date(), 'USD', 'UZS', client).catch(() => 12000);
+    total = total.plus(amountUzs.div(rate));
+  }
+  return total;
+}
+
 /**
  * Calculate total earned in a specific currency for a worker
  */
@@ -37,33 +57,14 @@ export async function calculateTotalEarned(
   workerId: number,
   currency: Currency,
   dateRange?: DateRange,
-  tx?: PrismaClient | Prisma.TransactionClient
+  tx?: Client
 ): Promise<Decimal> {
   const client = tx || (await import('../prisma')).prisma;
   const [kpiLogs, notes] = await Promise.all([
     client.kpiLog.findMany({ where: stageEarningsWhere(workerId, dateRange) }),
     client.dashboardNote.findMany({ where: noteEarningsWhere(workerId, dateRange) }),
   ]);
-
-  let total = new Decimal(0);
-  for (const log of kpiLogs) total = total.plus(kpiLogIn(log, currency));
-
-  for (const note of notes) {
-    const amountUzs = Number(note.bountyReward || 0);
-    if (currency === 'UZS') {
-      total = total.plus(new Decimal(amountUzs));
-    } else {
-      let rate = new Decimal(12000);
-      try {
-        rate = await getExchangeRate(note.completedAt || new Date(), 'USD', 'UZS', client);
-      } catch {
-        // use fallback 12000
-      }
-      total = total.plus(new Decimal(amountUzs).div(rate));
-    }
-  }
-
-  return total;
+  return sumEarned(kpiLogs, notes, currency, client);
 }
 
 /**
@@ -94,6 +95,9 @@ export function getPaidAmountIn(
   return currency === 'UZS' ? source.times(rate) : source.div(rate);
 }
 
+export const sumPaid = (payments: Parameters<typeof getPaidAmountIn>[0][], currency: Currency): Decimal =>
+  payments.reduce((total, payment) => total.plus(getPaidAmountIn(payment, currency)), new Decimal(0));
+
 /**
  * Get total paid in a specific currency for a worker
  */
@@ -101,44 +105,17 @@ export async function calculateTotalPaid(
   workerId: number,
   currency: Currency,
   isLegacyPayment: boolean,
-  dateRange?: { startDate?: Date; endDate?: Date },
-  tx?: PrismaClient | Prisma.TransactionClient
+  dateRange?: DateRange,
+  tx?: Client
 ): Promise<Decimal> {
   const client = tx || (await import('../prisma')).prisma;
-
-  const where: any = {
-    workerId,
-    isLegacyPayment,
-  };
-
-  if (dateRange) {
-    if (dateRange.startDate || dateRange.endDate) {
-      where.paymentDate = {};
-      if (dateRange.startDate) {
-        where.paymentDate.gte = dateRange.startDate;
-      }
-      if (dateRange.endDate) {
-        where.paymentDate.lte = dateRange.endDate;
-      }
-    }
-  }
-
-  const payments = await (client as any).workerPayment.findMany({ where });
-
-  let total = new Decimal(0);
-  for (const payment of payments) {
-    total = total.plus(getPaidAmountIn(payment, currency));
-  }
-
-  return total;
+  return sumPaid(await client.workerPayment.findMany({ where: { workerId, isLegacyPayment, paymentDate: within(dateRange) } }), currency);
 }
 
+interface ErrorAmount { amount: Decimal; currency: Currency | null; exchangeRate: Decimal | null; date: Date }
+
 /** Jarima summasi berilgan valyutada: yozuvda saqlangan kurs, bo'lmasa o'sha kunning kursi */
-export async function taskErrorIn(
-  error: { amount: Decimal; currency: Currency | null; exchangeRate: Decimal | null; date: Date },
-  target: Currency,
-  client?: PrismaClient | Prisma.TransactionClient
-): Promise<Decimal> {
+export async function taskErrorIn(error: ErrorAmount, target: Currency, client?: Client): Promise<Decimal> {
   const amount = new Decimal(error.amount);
   if ((error.currency || 'USD') === target) return amount;
   let rate = error.exchangeRate ? new Decimal(error.exchangeRate) : null;
@@ -152,6 +129,12 @@ export async function taskErrorIn(
   return target === 'USD' ? amount.div(rate) : amount.times(rate);
 }
 
+export async function sumErrors(errors: ErrorAmount[], target: Currency, client?: Client): Promise<Decimal> {
+  let total = new Decimal(0);
+  for (const error of errors) total = total.plus(await taskErrorIn(error, target, client));
+  return total;
+}
+
 /**
  * Calculate total errors in a specific currency for a worker
  */
@@ -160,18 +143,14 @@ export async function calculateTotalErrors(
   targetCurrency: Currency,
   isLegacy: boolean,
   dateRange?: DateRange,
-  tx?: PrismaClient | Prisma.TransactionClient
+  tx?: Client
 ): Promise<Decimal> {
   const client = tx || (await import('../prisma')).prisma;
   const dates: Prisma.DateTimeFilter[] = [isLegacy ? { lt: SEASON_SPLIT_DATE } : { gte: SEASON_SPLIT_DATE }];
   if (dateRange?.startDate) dates.push({ gte: dateRange.startDate });
   if (dateRange?.endDate) dates.push({ lte: dateRange.endDate });
 
-  const errors = await client.taskError.findMany({ where: { workerId, AND: dates.map((date) => ({ date })) } });
-
-  let total = new Decimal(0);
-  for (const error of errors) total = total.plus(await taskErrorIn(error, targetCurrency, client));
-  return total;
+  return sumErrors(await client.taskError.findMany({ where: { workerId, AND: dates.map((date) => ({ date })) } }), targetCurrency, client);
 }
 
 /**
@@ -185,7 +164,7 @@ export async function createWorkerPayment(
     exchangeRate?: Decimal | number | string;
     paymentDate?: Date;
     comment?: string;
-    tx?: PrismaClient | Prisma.TransactionClient;
+    tx?: Client;
     /** Faqat tahrirda: o'rniga yaratilayotgan eski mavsum to'lovining belgisini saqlash */
     preserveLegacyFlag?: boolean;
   }
@@ -270,7 +249,7 @@ export async function createWorkerPayment(
 export async function getWorkerPaymentReport(
   workerId: number,
   dateRange?: { startDate?: Date; endDate?: Date },
-  tx?: PrismaClient | Prisma.TransactionClient
+  tx?: Client
 ) {
   const client = tx || (await import('../prisma')).prisma;
 

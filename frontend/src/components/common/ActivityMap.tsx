@@ -1,6 +1,7 @@
-import { useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { formatCount } from '../../lib/formatCount';
 import { buildHeatmap, dayLabel, type HeatmapDay } from './heatmap';
+import { usePicked } from './usePicked';
 
 const WEEKDAYS = ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Yak'];
 /** Pog'onalar index.css dagi --heat-* ranglaridan (kunduzgi va qorong'i rejim alohida) */
@@ -15,37 +16,18 @@ export function ActivityMap({ activity, unit }: {
   unit: string;
 }) {
   const [now] = useState(() => Date.now());
-  const [chosen, setChosen] = useState<string | null>(null);
   const map = useMemo(() => buildHeatmap(activity, now), [activity, now]);
   const days = useMemo(() => map.weeks.flat(), [map]);
-  const index = chosen ? days.findIndex(({ date }) => date === chosen) : -1;
+  const { index, slider } = usePicked(days.map(({ date }) => date), STEP);
   const dayText = ({ date, count }: HeatmapDay) => `${dayLabel(date)}: ${count === 0 ? "ish yo'q" : `${count} ta ${unit}`}`;
   const summary = `Jami ${formatCount(map.total)} ta ${unit}${map.busiest ? `, eng ko'pi ${dayLabel(map.busiest.date)}: ${map.busiest.count} ta` : ''}`;
-
-  const move = (event: KeyboardEvent) => {
-    const last = days.length - 1;
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? last : event.key in STEP ? (index < 0 ? last : index + STEP[event.key]) : null;
-    if (next === null) return;
-    event.preventDefault();
-    if (next >= 0 && next <= last) setChosen(days[next].date);
-  };
-  const pick = (event: MouseEvent) => {
-    const { date } = (event.target as HTMLElement).dataset;
-    if (date) setChosen(date === chosen ? null : date);
-  };
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-4">
       <div
-        role="slider"
-        tabIndex={0}
+        {...slider}
         aria-label="Kun"
-        aria-valuemin={1}
-        aria-valuemax={days.length}
-        aria-valuenow={(index < 0 ? days.length - 1 : index) + 1}
         aria-valuetext={index < 0 ? `So'nggi 6 oy. ${summary}` : dayText(days[index])}
-        onKeyDown={move}
-        onClick={pick}
         className="grid cursor-pointer gap-[3px] rounded text-[11px] text-gray-500 dark:text-gray-400 sm:gap-1"
         style={{ gridTemplateColumns: `auto repeat(${map.weeks.length}, minmax(0, 1fr))` }}
       >
@@ -58,9 +40,9 @@ export function ActivityMap({ activity, unit }: {
         {map.weeks.map((week, column) => week.map((day, row) => (
           <span
             key={day.date}
-            data-date={day.date}
+            data-key={day.date}
             title={dayText(day)}
-            className={`aspect-square w-full rounded-[3px] ${day.date === chosen ? 'ring-2 ring-[#151A22] dark:ring-white' : ''}`}
+            className={`aspect-square w-full rounded-[3px] ${day.date === days[index]?.date ? 'ring-2 ring-[#151A22] dark:ring-white' : ''}`}
             style={{ gridRow: row + 2, gridColumn: column + 2, backgroundColor: `var(--heat-${level(day.count)})` }}
           />
         )))}

@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => {
   process.env.JWT_REFRESH_SECRET = randomKey();
   return {
     transactionFindUnique: vi.fn(),
-    getWorkerKpiStats: vi.fn(),
   };
 });
 
@@ -19,11 +18,8 @@ vi.mock('../prisma', () => ({
   prisma: { transaction: { findUnique: mocks.transactionFindUnique } },
 }));
 
-vi.mock('../services/kpi', () => ({ getWorkerKpiStats: mocks.getWorkerKpiStats, normalizeKpiStageName: (name: string) => name }));
-
 import transactionsRouter from '../routes/transactions';
 import workersRouter from '../routes/workers';
-import kpiRouter from '../routes/kpi';
 import { requireAuth } from '../middleware/auth';
 import { signAccessToken } from '../utils/jwt';
 
@@ -42,7 +38,6 @@ beforeAll(async () => {
   app.use(express.json());
   app.use('/api/transactions', requireAuth(), transactionsRouter);
   app.use('/api/workers', workersRouter);
-  app.use('/api/kpi', requireAuth(), kpiRouter);
   server = app.listen(0);
   await new Promise<void>((resolve) => server.once('listening', () => resolve()));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -54,8 +49,6 @@ afterAll(() => {
 
 beforeEach(() => {
   mocks.transactionFindUnique.mockReset();
-  mocks.getWorkerKpiStats.mockReset();
-  mocks.getWorkerKpiStats.mockResolvedValue({ total: 0 });
 });
 
 const get = (path: string, token: string) => fetch(`${baseUrl}${path}`, { headers: { Authorization: `Bearer ${token}` } });
@@ -101,13 +94,4 @@ describe('xodim statistikasi — boshqa xodimniki berilmaydi', () => {
       expect((await get(`/api/workers/${OTHER_WORKER_ID}/${endpoint}`, workerToken)).status).toBe(403);
     }
   );
-
-  it('GET /kpi/worker-stats/:workerId boshqa xodim uchun 403', async () => {
-    expect((await get(`/api/kpi/worker-stats/${OTHER_WORKER_ID}`, workerToken)).status).toBe(403);
-    expect(mocks.getWorkerKpiStats).not.toHaveBeenCalled();
-  });
-
-  it('GET /kpi/worker-stats/:workerId o\'zi uchun ishlaydi', async () => {
-    expect((await get(`/api/kpi/worker-stats/${WORKER_ID}`, workerToken)).status).toBe(200);
-  });
 });

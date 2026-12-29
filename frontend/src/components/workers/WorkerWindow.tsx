@@ -1,3 +1,4 @@
+import { useAuth } from '../../contexts/AuthContext';
 import apiClient from '../../lib/api';
 import { groupMoney, parseMoney } from '../clients/clientMoney';
 import { Field } from '../common/formFields';
@@ -40,6 +41,8 @@ const validateFor = (worker?: EditableWorker) => (form: WorkerForm): FormErrors<
 
 /** Xodim qo'shish va tahrirlash: Xodimlar sahifasida ham, profilda ham shu bitta forma */
 export function WorkerWindow({ worker, onClose, onSaved }: { worker?: EditableWorker; onClose: () => void; onSaved: () => void }) {
+  const { user } = useAuth();
+  const own = worker !== undefined && worker.id === user?.id;
   const branches = useResource<{ id: number; name: string }[]>('/branches');
   const state = useForm<WorkerForm>({
     name: worker?.name ?? '',
@@ -99,9 +102,9 @@ export function WorkerWindow({ worker, onClose, onSaved }: { worker?: EditableWo
         {(ids) => <input {...ids} {...text('googleEmail')} type="email" autoComplete="off" placeholder="xodim@gmail.com" className={INPUT} />}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Rol" required>
+        <Field label="Rol" required hint={own ? "O'z rolingizni o'zgartirib bo'lmaydi" : undefined}>
           {(ids) => (
-            <select {...ids} value={form.role} onChange={(e) => setRole(e.target.value)} className={INPUT}>
+            <select {...ids} disabled={own} value={form.role} onChange={(e) => setRole(e.target.value)} className={INPUT}>
               {Object.entries(ROLE_META).map(([role, { label }]) => <option key={role} value={role}>{label}</option>)}
               {!(form.role in ROLE_META) && <option value={form.role}>{form.role}</option>}
             </select>

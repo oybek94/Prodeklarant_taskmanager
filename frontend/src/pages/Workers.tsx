@@ -1,245 +1,128 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import apiClient from '../lib/api';
-import { useIsMobile } from '../utils/useIsMobile';
-import { usePresence } from '../hooks/usePresence';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '@iconify/react';
-import CurrencyDisplay from '../components/CurrencyDisplay';
-import { ROLE_META } from '../components/workers/roles';
-import WorkerRow, { WORKER_GRID_COLS, type WorkerRowData } from '../components/workers/WorkerRow';
+import { ResourceBody } from '../components/common/ResourceCard';
+import { CARD, choice, DANGER, FIELD, MUTED, PRIMARY, SECONDARY } from '../components/common/ui';
+import { useResource } from '../components/common/useResource';
+import { ROLE_META, roleLabel } from '../components/workers/roles';
+import { findWorkers, loadView, payables, saveView, SORTS, sortWorkers, type WorkerRow, type WorkerSort, type WorkerView } from '../components/workers/workerList';
+import { changeWorkerActive, deleteWorker } from '../components/workers/workerStatus';
+import { WorkerTable } from '../components/workers/WorkerTable';
 import { WorkerWindow } from '../components/workers/WorkerWindow';
-import { changeWorkerActive } from '../components/workers/workerStatus';
-import toast from 'react-hot-toast';
-import { confirmAction } from '../lib/confirmAction';
-import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { useAuth } from '../contexts/AuthContext';
+import { usePresence } from '../hooks/usePresence';
 
-const Workers = () => {
-  const [workers, setWorkers] = useState<WorkerRowData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { onlineUsers } = usePresence();
-  const [editing, setEditing] = useState<WorkerRowData | 'new' | null>(null);
-  const [roleFilter, setRoleFilter] = useState<string>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
-  const isMobile = useIsMobile();
-
-  const loadWorkers = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await apiClient.get('/workers');
-      if (Array.isArray(response.data)) {
-        setWorkers(response.data);
-      } else {
-        console.error('Invalid response format:', response.data);
-        setWorkers([]);
-      }
-    } catch (error: any) {
-      console.error('Error loading workers:', error);
-      setWorkers([]);
-      if (error.response?.status !== 403) {
-        console.warn('Failed to load workers:', error.response?.data || error.message);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void loadWorkers(); }, [loadWorkers]);
-
-  const handleDelete = useCallback(async (workerId: number) => {
-    if (!(await confirmAction({ title: "Xodim o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi. Ishdan chiqqan xodim uchun arxivlashdan foydalaning.", confirmLabel: "O'chirish" }))) return;
-
-    try {
-      await apiClient.delete(`/users/${workerId}`);
-      await loadWorkers();
-    } catch (error: any) {
-      console.error('Error deleting worker:', error);
-      toast.error(apiErrorMessage(error, "Xodim o'chirilmadi"));
-    }
-  }, [loadWorkers]);
-
-  const setWorkerActive = useCallback(async (worker: WorkerRowData, active: boolean) => {
-    if (await changeWorkerActive(worker, active)) await loadWorkers();
-  }, [loadWorkers]);
-
-  const isOnline = (id: number) => onlineUsers.some((u) => u.id === id);
-  const activeWorkers = workers.filter((w) => w.active !== false);
-  const archivedWorkers = workers.filter((w) => w.active === false);
-  const scopeWorkers = showArchived ? archivedWorkers : activeWorkers;
-  const onlineCount = activeWorkers.filter((w) => isOnline(w.id)).length;
-  const debtors = activeWorkers.filter((w) => (w.currentDebt ?? 0) > 0);
-  const debtUzs = debtors.filter((w) => (w.salaryCurrency || 'UZS') === 'UZS').reduce((sum, w) => sum + (w.currentDebt ?? 0), 0);
-  const debtUsd = debtors.filter((w) => w.salaryCurrency === 'USD').reduce((sum, w) => sum + (w.currentDebt ?? 0), 0);
-
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const visibleWorkers = scopeWorkers.filter(
-    (w) =>
-      (roleFilter === 'ALL' || w.role === roleFilter) &&
-      (!normalizedQuery || `${w.name} ${w.branch?.name ?? ''}`.toLowerCase().includes(normalizedQuery))
+/** Sahifaning asosiy javobi: jami qancha to'lash kerak va kimga */
+function Summary({ workers, online }: { workers: WorkerRow[]; online: number | null }) {
+  const { total, count, archived, overpaid, unknown } = payables(workers);
+  return (
+    <section aria-label="Umumiy" className={`${CARD} flex flex-wrap justify-between gap-x-12 gap-y-4`}>
+      <div className="min-w-0 text-sm tabular-nums">
+        <h2 className={`m-0 text-[13px] font-normal ${MUTED}`}>To'lanishi kerak, mavsum boshidan</h2>
+        <p className="m-0 mt-0.5 flex flex-wrap items-baseline gap-x-2">
+          <span className="text-[28px] leading-9 font-bold tracking-tight">{total}</span>
+          {count > 0 && <span className={MUTED}>{count} kishiga</span>}
+        </p>
+        {archived && <p className="m-0 mt-1">Shundan {archived.total} arxivdagi {archived.count} kishiga</p>}
+        {overpaid && <p className={`m-0 mt-1 ${MUTED}`}>Ortiqcha to'langan: {overpaid.total}, {overpaid.count} kishi. Jamidan ayrilmagan</p>}
+        {unknown > 0 && <p className={`m-0 mt-1 font-medium ${DANGER}`}>{unknown} kishining haqi hisoblanmadi, jamiga kirmagan</p>}
+      </div>
+      {online !== null && (
+        <div className="text-sm">
+          <h2 className={`m-0 text-[13px] font-normal ${MUTED}`}>Hozir onlayn</h2>
+          <p className="m-0 mt-0.5 text-lg leading-9 font-bold tabular-nums">{online} kishi</p>
+        </div>
+      )}
+    </section>
   );
+}
 
-  const summaryItems: { label: string; node: React.ReactNode; tone: string }[] = [
-    { label: 'Jami xodimlar', node: <>{activeWorkers.length}</>, tone: 'text-gray-900 dark:text-gray-100' },
-    {
-      label: 'Hozir onlayn',
-      node: (
-        <span className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-          {onlineCount}
-        </span>
-      ),
-      tone: 'text-emerald-800 dark:text-emerald-300',
-    },
-    { label: 'Qarzi borlar', node: <>{debtors.length}</>, tone: 'text-orange-800 dark:text-orange-300' },
-    {
-      label: 'Jami qarz',
-      node: (
-        <>
-          <CurrencyDisplay amount={debtUzs} originalCurrency="UZS" />
-          {debtUsd > 0 && (
-            <div className="text-base font-bold mt-0.5">
-              <CurrencyDisplay amount={debtUsd} originalCurrency="USD" />
-            </div>
-          )}
-        </>
-      ),
-      tone: 'text-orange-800 dark:text-orange-300',
-    },
-  ];
+export default function Workers() {
+  const { user } = useAuth();
+  const { onlineUsers } = usePresence();
+  // Sahifani ochgan odamning o'zi ham ro'yxatda bo'ladi: bo'sh bo'lsa, ulanish hali kelmagan
+  const onlineIds = useMemo(() => (onlineUsers.length > 0 ? new Set(onlineUsers.map(({ id }) => id)) : null), [onlineUsers]);
+  const resource = useResource<WorkerRow[]>('/workers');
+  const [view, setView] = useState<WorkerView>(loadView);
+  const [editing, setEditing] = useState<WorkerRow | 'new' | null>(null);
+  const update = (patch: Partial<WorkerView>) => setView((prev) => ({ ...prev, ...patch }));
+  useEffect(() => saveView(view), [view]);
 
-  const roleTabs = [
-    { id: 'ALL', label: 'Hammasi', count: scopeWorkers.length },
-    ...Object.entries(ROLE_META).map(([id, meta]) => ({
-      id,
-      label: meta.label,
-      count: scopeWorkers.filter((w) => w.role === id).length,
-    })),
-  ];
+  const archive = async (worker: WorkerRow, active: boolean) => { if (await changeWorkerActive(worker, active)) resource.reload(); };
+  const remove = async (worker: WorkerRow) => { if (await deleteWorker(worker)) resource.reload(); };
+
+  const empty = (workers: WorkerRow[]): ReactNode => {
+    const filtered = Boolean(view.search.trim() || view.role);
+    const elsewhere = filtered ? findWorkers(workers, { ...view, archived: !view.archived }).length : 0;
+    return (
+      <div className="flex flex-col items-center gap-1.5 px-4 py-14 text-center">
+        <Icon icon={filtered ? 'solar:magnifer-bold-duotone' : 'solar:users-group-rounded-bold-duotone'} className={`h-10 w-10 ${MUTED}`} aria-hidden="true" />
+        <p className="m-0 text-[15px] font-semibold">{filtered ? 'Mos xodim topilmadi' : view.archived ? "Arxivda xodim yo'q" : "Faol xodim yo'q"}</p>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          {elsewhere > 0 && <button type="button" onClick={() => update({ archived: !view.archived })} className={SECONDARY}>{view.archived ? 'Faol xodimlarda' : 'Arxivda'} {elsewhere} ta bor, ko'rsatish</button>}
+          {filtered && <button type="button" onClick={() => update({ search: '', role: '' })} className={SECONDARY}>Filtrni tozalash</button>}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className={`max-w-7xl mx-auto space-y-6 ${isMobile ? 'pb-32 px-4' : ''}`}>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[13px] font-semibold text-gray-500 dark:text-gray-400">Jamoa</div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100">Xodimlar</h1>
-        </div>
-        <button
-          onClick={() => setEditing('new')}
-          className="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-2"
-        >
-          <Icon icon="solar:add-circle-bold-duotone" className="w-5 h-5" />
-          Yangi xodim
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 text-[#151A22] dark:text-gray-100">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 text-[26px] leading-8 font-bold tracking-tight">Xodimlar</h1>
+        <button type="button" onClick={() => setEditing('new')} className={PRIMARY}>
+          <Icon icon="solar:add-circle-bold-duotone" className="h-5 w-5" aria-hidden="true" />
+          Xodim qo'shish
         </button>
       </div>
 
-      {!loading && (
-        <div className="flex flex-wrap bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl overflow-hidden">
-          {summaryItems.map((item) => (
-            <div
-              key={item.label}
-              className="flex-1 basis-[220px] min-w-0 px-6 py-5 border-r border-b sm:border-b-0 border-gray-100 dark:border-slate-700/60 last:border-r-0"
-            >
-              <div className="text-[13px] font-semibold text-gray-500 dark:text-gray-400 mb-1.5">{item.label}</div>
-              <div className={`text-[26px] font-extrabold tracking-tight tabular-nums leading-tight ${item.tone}`}>{item.node}</div>
-            </div>
-          ))}
-        </div>
-      )}
+      <ResourceBody title="Xodimlar" resource={resource}>
+        {(workers) => {
+          const found = sortWorkers(findWorkers(workers, view), view.sort);
+          const roles = Object.keys(ROLE_META).filter((role) => role === view.role || workers.some((w) => w.role === role));
+          return (
+            <div className="flex flex-col gap-4">
+              <Summary workers={workers} online={onlineIds && workers.filter(({ id, active }) => active && onlineIds.has(id)).length} />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex-1 min-w-[260px] max-w-sm h-11 px-3.5 flex items-center gap-2.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl">
-          <Icon icon="solar:magnifer-bold-duotone" className="w-[18px] h-[18px] text-gray-400 shrink-0" />
-          <input
-            type="text"
-            aria-label="Qidiruv"
-            placeholder="Ism yoki filial..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm text-gray-900 dark:text-gray-200"
-          />
-        </label>
-        <div className="flex gap-1 p-1 rounded-xl bg-gray-200/70 dark:bg-slate-800" role="group" aria-label="Holat">
-          {([
-            { archived: false, label: 'Faol', count: activeWorkers.length },
-            { archived: true, label: 'Arxiv', count: archivedWorkers.length },
-          ] as const).map((tab) => (
-            <button
-              key={tab.label}
-              onClick={() => { setShowArchived(tab.archived); setRoleFilter('ALL'); }}
-              className={`h-9 px-4 rounded-[9px] text-[13px] font-bold transition-colors ${showArchived === tab.archived
-                ? 'bg-white dark:bg-slate-600 text-gray-900 dark:text-gray-100 shadow-sm'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'}`}
-            >
-              {tab.label} <span className="font-semibold opacity-70">{tab.count}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-gray-200/70 dark:bg-slate-800">
-          {roleTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setRoleFilter(tab.id)}
-              className={`h-9 px-4 rounded-[9px] text-[13px] font-bold transition-colors ${roleFilter === tab.id
-                ? 'bg-white dark:bg-slate-600 text-gray-900 dark:text-gray-100 shadow-sm'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'}`}
-            >
-              {tab.label} <span className="font-semibold opacity-70">{tab.count}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <div className="min-w-[900px]">
-            <div className={`grid ${WORKER_GRID_COLS} gap-4 px-6 py-3.5 bg-gray-50 dark:bg-slate-900/50 border-b border-gray-200 dark:border-slate-700 text-xs font-bold tracking-wide text-gray-500 dark:text-gray-400`}>
-              <div>Xodim</div>
-              <div>Lavozim</div>
-              <div>Filial</div>
-              <div>Tajriba</div>
-              <div className="text-right">Joriy qarz</div>
-              <div />
-            </div>
-
-            {loading ? (
-              [1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="animate-pulse h-[73px] border-b border-gray-100 dark:border-slate-700/60 bg-gray-50/60 dark:bg-slate-800/60" />
-              ))
-            ) : visibleWorkers.length === 0 ? (
-              <div className="py-16 flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
-                <Icon icon="solar:users-group-rounded-bold-duotone" className="w-16 h-16 mb-4 opacity-30" />
-                <p className="text-lg font-medium">{showArchived ? "Arxivda xodim yo'q" : "Xodim topilmadi"}</p>
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                <div className="relative min-w-0 sm:min-w-60 sm:flex-1">
+                  <Icon icon="solar:magnifer-bold-duotone" className={`absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 ${MUTED}`} aria-hidden="true" />
+                  <input type="search" aria-label="Xodim qidirish" placeholder="Ism, telefon yoki filial" value={view.search} onChange={(e) => update({ search: e.target.value })} className={`${FIELD} pl-10`} />
+                </div>
+                <div role="group" aria-label="Holati" className="flex gap-2">
+                  {[false, true].map((archived) => (
+                    <button key={String(archived)} type="button" aria-pressed={view.archived === archived} onClick={() => update({ archived })} className={`${choice(view.archived === archived)} max-sm:flex-1`}>
+                      {archived ? 'Arxiv' : 'Faol'} <span className="font-normal tabular-nums">{workers.filter(({ active }) => active !== archived).length}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2.5">
+                  <select aria-label="Rol" value={view.role} onChange={(e) => update({ role: e.target.value })} className={`${FIELD} min-w-0 sm:w-48`}>
+                    <option value="">Barcha rollar</option>
+                    {roles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+                  </select>
+                  <select aria-label="Tartib" value={view.sort} onChange={(e) => update({ sort: e.target.value as WorkerSort })} className={`${FIELD} min-w-0 sm:hidden`}>
+                    {SORTS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </div>
               </div>
-            ) : (
-              visibleWorkers.map((worker) => (
-                <WorkerRow
-                  key={worker.id}
-                  worker={worker}
-                  isOnline={isOnline(worker.id)}
-                  handleEdit={setEditing}
-                  handleDelete={handleDelete}
-                  handleArchive={(w) => setWorkerActive(w, false)}
-                  handleRestore={(w) => setWorkerActive(w, true)}
-                />
-              ))
-            )}
-          </div>
-        </div>
-        {!loading && scopeWorkers.length > 0 && (
-          <div className="px-6 py-3.5 text-[13px] text-gray-500 dark:text-gray-400">
-            {visibleWorkers.length} / {scopeWorkers.length} xodim ko'rsatilmoqda
-          </div>
-        )}
-      </div>
+
+              <div className="overflow-hidden rounded-2xl border border-[#E3E6EB] bg-white dark:border-gray-700 dark:bg-gray-800">
+                {found.length === 0 ? empty(workers) : (
+                  <WorkerTable workers={found} sort={view.sort} onSort={(sort) => update({ sort })} onlineIds={onlineIds} ownId={user?.id} onEdit={setEditing} onArchive={(w, active) => void archive(w, active)} onDelete={(w) => void remove(w)} />
+                )}
+              </div>
+            </div>
+          );
+        }}
+      </ResourceBody>
 
       {editing && (
         <WorkerWindow
           worker={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); void loadWorkers(); }}
+          onSaved={() => { setEditing(null); resource.reload(); }}
         />
       )}
     </div>
   );
-};
-
-export default Workers;
+}

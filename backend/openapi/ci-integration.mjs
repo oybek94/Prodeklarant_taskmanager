@@ -95,8 +95,9 @@ expectJson('savol yuborish', await api('savol yuborish', '/faq/questions', { que
 const { id: me } = await api('profil', '/auth/me');
 const { currency, left, payments } = await api('qolgan haq', `/workers/${me}/balance`);
 expectJson('yangi xodimda qarz yo\'q', [currency, left, payments], ['UZS', 0, []]);
-const { tasks, stages, rows, errors } = await api('davrdagi ish', `/workers/${me}/work?period=week`);
-expectJson('ish hali yo\'q', [tasks, stages, rows, errors], [0, 0, [], []]);
+expectJson('xodimlar ro\'yxatidagi haq', (await api('xodimlar', '/workers')).filter(({ id }) => id === me).map((w) => [w.left, w.salaryCurrency]), [[0, 'UZS']]);
+const { tasks, stages, rows, days, errors } = await api('davrdagi ish', `/workers/${me}/work?period=week`);
+expectJson('ish hali yo\'q', [tasks, stages, rows, days, errors], [0, 0, [], [], []]);
 for (const list of ['earnings?period=year', 'stages', 'activity']) expectJson(`ro'yxat: ${list}`, await api(list, `/workers/${me}/${list}`), []);
 expectJson('yillik maqsad', (await api('yillik maqsad', '/yearly-goal-config')).length, 1);
 

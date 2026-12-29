@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 const m = vi.hoisted(() => ({
   userId: 7,
   db: {
-    user: { findUnique: vi.fn() },
+    user: { findUnique: vi.fn(), findMany: vi.fn() },
     kpiLog: { findMany: vi.fn() },
     dashboardNote: { findMany: vi.fn() },
     taskError: { findMany: vi.fn() },
@@ -20,7 +20,7 @@ const m = vi.hoisted(() => ({
 vi.mock('../prisma', () => ({ prisma: m.db }));
 vi.mock('../services/exchange-rate', () => ({ getExchangeRate: m.rate }));
 vi.mock('../middleware/auth', () => ({
-  requireAuth: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+  requireAuth: () => (req: express.Request & { user?: object }, _res: unknown, next: () => void) => { req.user = { id: 1, role: 'ADMIN' }; next(); },
   requireSelfOrAdmin: () => (req: express.Request, res: express.Response, next: () => void) => {
     if (Number(req.params.id) === m.userId) next(); else res.status(403).json({ error: "Ruxsat yo'q" });
   },
@@ -109,6 +109,39 @@ describe('qolgan haq', () => {
   });
 });
 
+describe("xodimlar ro'yxatidagi qolgan haq", () => {
+  const user = (id: number, salaryCurrency = 'UZS') => ({ id, name: `X${id}`, salaryCurrency });
+  const list = async () => (await (await fetch(`${base}/workers`)).json()) as { id: number; left: number | null }[];
+  beforeEach(() => {
+    m.db.user.findMany.mockResolvedValue([user(7), user(8, 'USD'), user(9)]);
+    m.db.kpiLog.findMany.mockResolvedValue([log(1, 'Invoys', 10_000_000, { userId: 7 }), log(2, 'Invoys', null, { userId: 8, amount: D(300) })]);
+    m.db.dashboardNote.findMany.mockResolvedValue([{ completedById: 7, bountyReward: D(50_000), completedAt: at('2026-12-02') }, { completedById: 8, bountyReward: D(125_000), completedAt: at('2026-12-02') }]);
+    m.db.workerPayment.findMany.mockResolvedValue([payment({ workerId: 7 }), payment({ workerId: 9 })]);
+    m.db.taskError.findMany.mockResolvedValue([{ workerId: 7, amount: D(1_000_000), currency: 'UZS', exchangeRate: null, date: at('2026-12-02') }]);
+  });
+
+  it("har kim o'z yozuvlari va valyutasi bilan; xodim ko'paysa ham so'rov ko'paymaydi", async () => {
+    expect((await list()).map(({ left }) => left)).toEqual([3_050_000, 310, -6_000_000]);
+    for (const table of [m.db.kpiLog, m.db.dashboardNote, m.db.workerPayment, m.db.taskError]) expect(table.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('profildagi qolgan haq bilan bir xil', async () => {
+    const [{ left }] = await list();
+    m.db.kpiLog.findMany.mockResolvedValue([log(1, 'Invoys', 10_000_000)]);
+    m.db.dashboardNote.findMany.mockResolvedValue([{ bountyReward: D(50_000), completedAt: at('2026-12-02') }]);
+    m.db.workerPayment.findMany.mockResolvedValue([payment()]);
+    expect((await get('balance')).body).toMatchObject({ left });
+  });
+
+  it("hisoblanmasa 0 emas, null: ro'yxat esa ochilaveradi", async () => {
+    m.db.taskError.findMany.mockRejectedValue(new Error('baza'));
+    expect((await list()).map(({ left }) => left)).toEqual([null, null, null]);
+    m.db.taskError.findMany.mockResolvedValue([]);
+    m.db.kpiLog.findMany.mockResolvedValue([{ userId: 7, get amount() { throw new Error('buzuq yozuv'); } }]);
+    expect((await list()).map(({ left }) => left)).toEqual([null, 10, -6_000_000]);
+  });
+});
+
 describe('davrdagi ish', () => {
   beforeEach(() => {
     const stage = (id: number, taskId: number, name: string) => ({ id, taskId, name, completedAt: at('2026-12-20T06:00:00Z'), task: { title: 'AB-1' } });
@@ -122,6 +155,7 @@ describe('davrdagi ish', () => {
   it("vazifa va bosqich alohida sanaladi, jadval yig'indisi jamiga teng, topshiriq mukofoti ham kiradi", async () => {
     const { body } = await get('work?period=month');
     expect(body).toMatchObject({ tasks: 2, stages: 4, earnedUzs: 115_000 });
+    expect(body.days).toEqual([{ date: '2026-12-20', amountUzs: 65_000 }, { date: '2026-12-21', amountUzs: 50_000 }]);
     expect(body.rows).toEqual([
       { stage: 'Invoys', count: 2, earnedUzs: 40_000, priceUzs: 40_000 },
       { stage: 'Tekshirish', count: 2, earnedUzs: 25_000, priceUzs: 25_000 }, // 2 $ hozirgi kursda

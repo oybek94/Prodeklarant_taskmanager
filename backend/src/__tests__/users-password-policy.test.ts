@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => {
     userFindMany: vi.fn(),
     userCreate: vi.fn(),
     userUpdate: vi.fn(),
+    userDelete: vi.fn(),
+    count: vi.fn(),
     branchFindFirst: vi.fn(),
   };
 });
@@ -28,7 +30,9 @@ vi.mock('../prisma', () => ({
       findMany: mocks.userFindMany,
       create: mocks.userCreate,
       update: mocks.userUpdate,
+      delete: mocks.userDelete,
     },
+    ...Object.fromEntries(['task', 'taskStage', 'taskError', 'taskVersion', 'kpiLog', 'transaction', 'taskDocument', 'archiveDocument', 'workerPayment', 'previousYearWorkerDebt'].map((table) => [table, { count: mocks.count }])),
     branch: { findFirst: mocks.branchFindFirst },
   },
 }));
@@ -48,7 +52,7 @@ const adminPassword = randomBytes(9).toString('base64url');
 let adminHash: string;
 
 // Admin o'z parolini tasdiqlaydi (currentPassword); `currentPassword: undefined` — tasdiqsiz so'rov
-const send = (method: 'POST' | 'PUT', path: string, body: unknown) =>
+const send = (method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown) =>
   fetch(`${baseUrl}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
@@ -74,6 +78,7 @@ beforeEach(() => {
   mocks.userFindUnique.mockResolvedValue({ id: 10, role: 'DEKLARANT', branchId: 1, active: true, phone: '+998901234567', email: 'a@b.test', passwordHash: adminHash });
   mocks.userFindFirst.mockResolvedValue(null);
   mocks.userFindMany.mockResolvedValue([]);
+  mocks.count.mockResolvedValue(0);
   mocks.branchFindFirst.mockResolvedValue({ id: 1 });
   mocks.userCreate.mockResolvedValue({ id: 10, name: 'Yangi', email: 'a@b.test', role: 'DEKLARANT', branchId: 1 });
   mocks.userUpdate.mockResolvedValue({ id: 10, name: 'Yangi', email: 'a@b.test', role: 'DEKLARANT', branchId: 1, active: true });
@@ -206,5 +211,47 @@ describe('xodim paroli — minimal uzunlik (8 belgi)', () => {
       await send('PUT', '/api/users/10', { name: 'Yangi ism', role: 'DEKLARANT', branchId: 1, active: true, password: '' });
       expect(sentData()).not.toHaveProperty('tokenVersion');
     });
+  });
+});
+
+describe("admin o'zini yopib qo'ymaydi: tizimda doim faol admin qoladi", () => {
+  const admin = { id: 1, role: 'ADMIN', branchId: 1, active: true, phone: '+998901234567', email: 'a@b.test' };
+  beforeEach(() => mocks.userFindUnique.mockResolvedValue({ ...admin, passwordHash: adminHash }));
+
+  it.each([
+    ['arxivlash', 'PUT', { active: false }, "O'zingizni arxivlab bo'lmaydi"],
+    ['rolini almashtirish', 'PUT', { role: 'DEKLARANT' }, "O'z rolingizni o'zgartirib bo'lmaydi"],
+    ["o'chirish", 'DELETE', {}, "O'zingizni o'chirib bo'lmaydi"],
+  ] as const)('%s', async (_name, method, body, error) => {
+    const response = await send(method, '/api/users/1', body);
+    expect([response.status, await response.json()]).toEqual([400, { error }]);
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+    expect(mocks.userDelete).not.toHaveBeenCalled();
+  });
+
+  it("o'z ismini esa o'zgartiradi (forma rolni ham yuboradi)", async () => {
+    expect((await send('PUT', '/api/users/1', { name: 'Yangi ism', role: 'ADMIN' })).status).toBe(200);
+  });
+});
+
+describe("xodimni o'chirish", () => {
+  it("ish tarixi bor xodim o'chmaydi va indamay arxivlanmaydi: sababi aytiladi", async () => {
+    mocks.count.mockResolvedValueOnce(3);
+    const response = await send('DELETE', '/api/users/10', {});
+    expect(response.status).toBe(409);
+    expect(((await response.json()) as { error: string }).error).toContain('ish tarixi bor');
+    expect(mocks.userDelete).not.toHaveBeenCalled();
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+  });
+
+  it("boshqa bog'lanishi bor xodim ham xuddi shunday", async () => {
+    mocks.userDelete.mockRejectedValue(Object.assign(new Error('fk'), { code: 'P2003' }));
+    expect((await send('DELETE', '/api/users/10', {})).status).toBe(409);
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+  });
+
+  it("tarixi yo'q xodim o'chadi", async () => {
+    expect((await send('DELETE', '/api/users/10', {})).status).toBe(204);
+    expect(mocks.userDelete).toHaveBeenCalledWith({ where: { id: 10 } });
   });
 });

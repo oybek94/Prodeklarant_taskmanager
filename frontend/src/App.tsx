@@ -18,7 +18,6 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transactions = lazy(() => import('./pages/Transactions'));
 const Clients = lazy(() => import('./pages/Clients'));
 const Workers = lazy(() => import('./pages/Workers'));
-const WorkerReport = lazy(() => import('./pages/WorkerReport'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Training = lazy(() => import('./pages/Training'));
@@ -302,7 +301,8 @@ const AppRoutes = () => {
           }
         />
         <Route path="/workers/:id" element={<Profile />} />
-        <Route path="/workers/:id/report" element={<ProtectedRoute allowedRoles={['ADMIN']}><WorkerReport /></ProtectedRoute>} />
+        {/* Hisobot sahifasi profilga qo'shilgan: eski havolalar ishlayversin */}
+        <Route path="/workers/:id/report" element={<Navigate to=".." relative="path" replace />} />
         <Route
           path="/settings/*"
           element={

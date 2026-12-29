@@ -1,3 +1,4 @@
+import { dayLabel, MONTHS, MONTHS_FULL } from '../common/heatmap';
 import { amountText, dayKey, timeOf } from '../transactions/format';
 
 export type Currency = 'USD' | 'UZS';
@@ -32,7 +33,9 @@ export interface Balance {
 export interface WorkError { id: number; title: string; stage: string; comment: string | null; date: string; amountUzs: number }
 /** stage = null: bajarilgan topshiriq mukofotlari */
 export interface WorkRow { stage: string | null; count: number; earnedUzs: number; priceUzs: number | null }
-export interface Work { since: string; tasks: number; stages: number; earnedUzs: number; rows: WorkRow[]; errors: WorkError[] }
+/** Faqat pul ishlangan kunlar */
+export interface DayEarning { date: string; amountUzs: number }
+export interface Work { since: string; tasks: number; stages: number; earnedUzs: number; rows: WorkRow[]; days: DayEarning[]; errors: WorkError[] }
 export interface Earning { key: string; title: string; stage: string | null; date: string; amountUzs: number }
 export interface DoneStage { id: number; taskId: number; title: string; stage: string; date: string }
 
@@ -65,3 +68,31 @@ export const greeting = (hour: number): string =>
 
 /** Email berilmagan xodimga server o'zi yasagan manzil: hech kimga kerak emas, ko'rsatilmaydi */
 export const realEmail = (email?: string | null): string => (email && !email.endsWith('@local.test') ? email : '');
+
+export interface Bar { key: string; label: string; tick: string; amountUzs: number }
+const DAY_MS = 86_400_000;
+/** Shundan uzun davr oylarga yig'iladi: yil bo'yi kunlik ustunlar telefonda ko'rinmas edi */
+const MAX_DAILY_BARS = 31;
+
+/** Davr boshidan bugungacha bo'sh kun (yoki oy) ham o'z ustuni bilan: tanaffus ko'rinib turadi */
+export function earningBars(days: DayEarning[], since: string, now: Date = new Date()): { unit: 'kun' | 'oy'; bars: Bar[] } {
+  const [first, today] = [dayKey(since), dayKey(now.toISOString())];
+  const span = Math.round((Date.parse(today) - Date.parse(first)) / DAY_MS) + 1;
+  if (span <= MAX_DAILY_BARS) {
+    const amounts = new Map(days.map(({ date, amountUzs }) => [date, amountUzs]));
+    const bars = Array.from({ length: Math.max(span, 0) }, (_, i) => {
+      const key = new Date(Date.parse(first) + i * DAY_MS).toISOString().slice(0, 10);
+      return { key, label: dayLabel(key), tick: String(Number(key.slice(8))), amountUzs: amounts.get(key) ?? 0 };
+    });
+    return { unit: 'kun', bars };
+  }
+  const bars: Bar[] = [];
+  for (let [year, month] = first.split('-').map(Number); ; month += 1) {
+    if (month > 12) { month = 1; year += 1; }
+    const key = `${year}-${String(month).padStart(2, '0')}`;
+    if (key > today.slice(0, 7)) break;
+    const amountUzs = days.reduce((sum, day) => (day.date.startsWith(key) ? sum + day.amountUzs : sum), 0);
+    bars.push({ key, label: `${year}-yil ${MONTHS_FULL[month - 1]}`, tick: MONTHS[month - 1], amountUzs });
+  }
+  return { unit: 'oy', bars };
+}

@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import toast from 'react-hot-toast';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dateText, givenText, greeting, money, rangeText, realEmail, type Balance, type Work } from '../components/profile/profileText';
+import { dateText, earningBars, givenText, greeting, money, rangeText, realEmail, type Balance, type Work } from '../components/profile/profileText';
 import apiClient from '../lib/api';
 import { setConfirmHandler, type ConfirmRequest } from '../lib/confirmAction';
 import { controlName, unnamedControls } from '../test-controls';
@@ -45,6 +45,7 @@ beforeEach(() => {
   work = {
     since: SEASON, tasks: 25, stages: 70, earnedUzs: 10_000_000,
     rows: [{ stage: 'Invoys', count: 40, earnedUzs: 9_000_000, priceUzs: 40_000 }, { stage: 'Zayavka', count: 30, earnedUzs: 950_000, priceUzs: null }, { stage: null, count: 1, earnedUzs: 50_000, priceUzs: null }],
+    days: [{ date: '2026-03-10', amountUzs: 4_000_000 }, { date: '2026-03-11', amountUzs: 1_000_000 }, { date: '2026-04-02', amountUzs: 5_000_000 }],
     errors: [{ id: 1, title: 'AB-7', stage: 'Invoys', comment: "Og'irlik xato", date: '2026-12-02T00:00:00Z', amountUzs: 1_000_000 }],
   };
   worker = { id: 5, name: 'Sardor Bek', email: 'user_1@local.test', phone: '+998901234567', googleEmail: 's@gmail.com', role: 'SELLER', branch: { id: 3, name: 'Oltiariq' }, active: true, salary: '500000' };
@@ -236,6 +237,35 @@ describe('admin xodim sahifasida', () => {
   });
 });
 
+describe('ishlangan pul grafigi', () => {
+  const chart = () => card('Bajarilgan ish').querySelector<HTMLElement>('figure [role="slider"]');
+  it("ustun bosilsa summasi yozuv bo'lib chiqadi, klaviatura bilan ham", async () => {
+    await open();
+    expect(textOf(card('Bajarilgan ish'))).toContain("Ishlangan pul, oylar bo'yichaEng ko'pi 2026-yil mart: 5 000 000 so'm");
+    await act(async () => chart()!.querySelector<HTMLElement>('[data-key="2026-04"]')!.click());
+    expect(textOf(card('Bajarilgan ish').querySelector('figcaption'))).toContain("2026-yil aprel: 5 000 000 so'm");
+    await act(async () => { chart()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
+    expect(chart()!.getAttribute('aria-valuetext')).toBe('2026-yil may: pul ishlanmagan');
+  });
+
+  it("bir kunlik yoki puli yo'q davrda chizilmaydi", async () => {
+    work = { ...work, since: new Date().toISOString() };
+    await open('/profile?davr=bugun');
+    expect(chart()).toBeNull();
+  });
+
+  it("qisqa davr kunlarga, uzuni oylarga bo'linadi, bo'sh kun ham ko'rinadi, yig'indi o'zgarmaydi", () => {
+    const now = new Date('2026-12-28T20:30:00Z'); // Toshkentda 29-dekabr
+    const week = earningBars([{ date: '2026-12-24', amountUzs: 10 }, { date: '2026-12-29', amountUzs: 5 }], '2026-12-22T19:00:00Z', now);
+    expect(week.unit).toBe('kun');
+    expect(week.bars.map(({ tick, amountUzs }) => [tick, amountUzs])).toEqual([['23', 0], ['24', 10], ['25', 0], ['26', 0], ['27', 0], ['28', 0], ['29', 5]]);
+    const season = earningBars(work.days, SEASON, now);
+    expect([season.unit, season.bars.length, season.bars[0].label, season.bars.at(-1)!.tick]).toEqual(['oy', 11, '2026-yil fevral', 'Dek']);
+    expect(season.bars.reduce((sum, bar) => sum + bar.amountUzs, 0)).toBe(10_000_000);
+    expect(earningBars([], '2026-12-14T19:00:00Z', new Date('2027-02-03T06:00:00Z')).bars.map(({ key }) => key)).toEqual(['2026-12', '2027-01', '2027-02']);
+  });
+});
+
 it('faollik xaritasi klaviatura va bosish bilan ham gapiradi', async () => {
   await open();
   const map = card('Faollik').querySelector<HTMLElement>('[role="slider"]')!;
@@ -244,7 +274,7 @@ it('faollik xaritasi klaviatura va bosish bilan ham gapiradi', async () => {
   expect(map.getAttribute('aria-valuetext')).toContain('4 ta bosqich');
   await press('ArrowUp');
   expect(map.getAttribute('aria-valuetext')).toContain("ish yo'q");
-  const today = [...map.querySelectorAll<HTMLElement>('[data-date]')].at(-1)!;
+  const today = [...map.querySelectorAll<HTMLElement>('[data-key]')].at(-1)!;
   await act(async () => today.click());
   expect(textOf(card('Faollik'))).toContain(': 4 ta bosqich');
 });

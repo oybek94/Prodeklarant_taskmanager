@@ -10,6 +10,7 @@ import { BonusCard } from '../components/profile/BonusCard';
 import { MedalsCard } from '../components/profile/MedalsCard';
 import { greeting, realEmail } from '../components/profile/profileText';
 import { WorkCard } from '../components/profile/WorkCard';
+import { OnlineMark } from '../components/workers/OnlineMark';
 import { initials, ROLE_META, roleLabel } from '../components/workers/roles';
 import { WorkerWindow, type EditableWorker } from '../components/workers/WorkerWindow';
 import { changeWorkerActive } from '../components/workers/workerStatus';
@@ -90,8 +91,8 @@ function OwnProfile() {
 /** Admin xodimning sahifasini ko'radi */
 function WorkerProfile({ workerId }: { workerId: number }) {
   const resource = useResource<EditableWorker & { active: boolean }>(`/users/${workerId}`);
+  const { user } = useAuth();
   const { onlineUsers } = usePresence();
-  const online = onlineUsers.some(({ id }) => id === workerId);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -117,7 +118,7 @@ function WorkerProfile({ workerId }: { workerId: number }) {
                 archived={!worker.active}
                 details={(
                   <>
-                    {worker.active && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${online ? 'bg-emerald-600 dark:bg-emerald-400' : 'border-2 border-[#5B6472] dark:border-gray-400'}`} />{online ? 'Onlayn' : 'Oflayn'}</span>}
+                    {worker.active && onlineUsers.length > 0 && <OnlineMark online={onlineUsers.some(({ id }) => id === workerId)} />}
                     {worker.branch && <Detail icon="solar:map-point-bold-duotone">{worker.branch.name}</Detail>}
                     {worker.phone && <Detail icon="solar:phone-bold-duotone">{worker.phone}</Detail>}
                     {email && <Detail icon="solar:letter-bold-duotone">{email}</Detail>}
@@ -126,10 +127,13 @@ function WorkerProfile({ workerId }: { workerId: number }) {
                 actions={(
                   <>
                     <button type="button" onClick={() => setEditing(true)} className={SECONDARY}><Icon icon="solar:pen-bold-duotone" className="h-[18px] w-[18px]" aria-hidden="true" />Tahrirlash</button>
-                    <button type="button" disabled={busy} onClick={() => void setActive(worker, !worker.active)} className={SECONDARY}>
-                      <Icon icon={worker.active ? 'solar:archive-down-bold-duotone' : 'solar:restart-bold-duotone'} className="h-[18px] w-[18px]" aria-hidden="true" />
-                      {worker.active ? 'Arxivlash' : 'Arxivdan qaytarish'}
-                    </button>
+                    {/* Admin o'zini arxivlay olmaydi: tizim ochilmay qolardi */}
+                    {workerId !== user?.id && (
+                      <button type="button" disabled={busy} onClick={() => void setActive(worker, !worker.active)} className={SECONDARY}>
+                        <Icon icon={worker.active ? 'solar:archive-down-bold-duotone' : 'solar:restart-bold-duotone'} className="h-[18px] w-[18px]" aria-hidden="true" />
+                        {worker.active ? 'Arxivlash' : 'Arxivdan qaytarish'}
+                      </button>
+                    )}
                   </>
                 )}
               />

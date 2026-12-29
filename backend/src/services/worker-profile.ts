@@ -1,9 +1,10 @@
+import type { Currency } from '@prisma/client';
 import type { Decimal } from '@prisma/client/runtime/library';
 import { prisma } from '../prisma';
 import { addDays, tashkentDate, tashkentDateKey, tashkentParts } from '../utils/tashkent-time';
 import { getExchangeRate } from './exchange-rate';
 import { normalizeKpiStageName } from './kpi';
-import { getPaidAmountIn, getWorkerPaymentReport, kpiLogIn, noteEarningsWhere, SEASON_SPLIT_DATE, stageEarningsWhere, taskErrorIn } from './worker-payment';
+import { getPaidAmountIn, getWorkerPaymentReport, kpiLogIn, noteEarningsWhere, SEASON_SPLIT_DATE, stageEarningsWhere, sumEarned, sumErrors, sumPaid, taskErrorIn } from './worker-payment';
 
 export const WORKER_PERIODS = ['day', 'week', 'month', 'year', 'season'] as const;
 export type WorkerPeriod = (typeof WORKER_PERIODS)[number];
@@ -54,6 +55,48 @@ export async function getWorkerBalance(workerId: number) {
       }),
     })),
   };
+}
+
+const groupBy = <T>(items: T[], idOf: (item: T) => number | null): Map<number, T[]> => {
+  const groups = new Map<number, T[]>();
+  for (const item of items) {
+    const id = idOf(item);
+    if (id === null) continue;
+    const group = groups.get(id);
+    if (group) group.push(item); else groups.set(id, [item]);
+  }
+  return groups;
+};
+
+/**
+ * Hamma xodimning qolgan haqi, har biri o'z valyutasida: `getWorkerBalance` dagi `left` bilan bir xil hisob,
+ * lekin xodim soni qancha bo'lsa ham bazaga 4 ta so'rov ketadi. Hisoblab bo'lmagan xodim natijada bo'lmaydi.
+ */
+export async function getWorkersLeft(workers: { id: number; salaryCurrency: Currency }[]): Promise<Map<number, number>> {
+  const ids = { in: workers.map(({ id }) => id) };
+  const season = { startDate: SEASON_SPLIT_DATE };
+  const [logs, notes, payments, errors] = await Promise.all([
+    prisma.kpiLog.findMany({ where: stageEarningsWhere(ids, season), select: { userId: true, amount: true, amount_original: true, amount_uzs: true, convertedUzsAmount: true } }),
+    prisma.dashboardNote.findMany({ where: noteEarningsWhere(ids, season), select: { completedById: true, bountyReward: true, completedAt: true } }),
+    prisma.workerPayment.findMany({ where: { workerId: ids, isLegacyPayment: false, paymentDate: { gte: SEASON_SPLIT_DATE } }, select: { workerId: true, paidAmountUsd: true, paidAmountUzs: true, exchangeRate: true } }),
+    prisma.taskError.findMany({ where: { workerId: ids, date: { gte: SEASON_SPLIT_DATE } }, select: { workerId: true, amount: true, currency: true, exchangeRate: true, date: true } }),
+  ]);
+  const logsOf = groupBy(logs, ({ userId }) => userId);
+  const notesOf = groupBy(notes, ({ completedById }) => completedById);
+  const paymentsOf = groupBy(payments, ({ workerId }) => workerId);
+  const errorsOf = groupBy(errors, ({ workerId }) => workerId);
+
+  const left = new Map<number, number>();
+  for (const { id, salaryCurrency } of workers) {
+    try {
+      const earned = await sumEarned(logsOf.get(id) ?? [], notesOf.get(id) ?? [], salaryCurrency);
+      const fines = await sumErrors(errorsOf.get(id) ?? [], salaryCurrency);
+      left.set(id, Number(earned.minus(sumPaid(paymentsOf.get(id) ?? [], salaryCurrency)).minus(fines).toDecimalPlaces(2)));
+    } catch (error) {
+      console.error(`Xodim ${id}: qolgan haq hisoblanmadi`, error);
+    }
+  }
+  return left;
 }
 
 /** Davrda ishlangan pul, har bir yozuvi bilan. Jami `calculateTotalEarned` bilan bir xil shartdan olinadi */
@@ -123,11 +166,19 @@ export async function getWorkerWork(workerId: number, period: WorkerPeriod) {
     amountUzs: Number(await taskErrorIn(e, 'UZS')),
   })));
 
+  const days = new Map<string, number>();
+  for (const { date, amountUzs } of earnings) {
+    const day = tashkentDateKey(date);
+    days.set(day, (days.get(day) ?? 0) + amountUzs);
+  }
+
   return {
     since,
     tasks: new Set(stages.map(({ taskId }) => taskId)).size,
     stages: stages.length,
     earnedUzs: earnings.reduce((sum, { amountUzs }) => sum + amountUzs, 0),
+    /** Pul ishlangan kunlar (Toshkent kuni), eskisidan yangisiga */
+    days: [...days].map(([date, amountUzs]) => ({ date, amountUzs })).sort((a, b) => a.date.localeCompare(b.date)),
     rows: [...rows.values()].sort((a, b) => Number(a.stage === null) - Number(b.stage === null) || b.count - a.count),
     errors: errorItems,
   };

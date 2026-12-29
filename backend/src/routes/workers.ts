@@ -3,9 +3,8 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../prisma';
 import { requireAuth, requireSelfOrAdmin, AuthRequest } from '../middleware/auth';
-import { getWorkerPaymentReport } from '../services/worker-payment';
 import { computeClientAssignmentBonusBreakdown, getClientBonusBalance } from '../services/client-assignment-bonus';
-import { getWorkerActivity, getWorkerBalance, getWorkerEarnings, getWorkerStages, getWorkerWork, periodStart, WORKER_PERIODS, type WorkerPeriod } from '../services/worker-profile';
+import { getWorkerActivity, getWorkerBalance, getWorkerEarnings, getWorkersLeft, getWorkerStages, getWorkerWork, periodStart, WORKER_PERIODS, type WorkerPeriod } from '../services/worker-profile';
 
 const router = Router();
 
@@ -41,6 +40,7 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
         position: true,
         // Oylik ro'yxat (dropdown) javobida hech kimga qaytarilmaydi — u yerda faqat ism kerak
         salary: !isDropdown,
+        salaryCurrency: !isDropdown,
         active: true,
         branch: {
           select: {
@@ -58,27 +58,12 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
       return res.json(workers);
     }
 
-    const workersWithBalance = await Promise.all(
-      workers.map(async (worker) => {
-        try {
-          const paymentReport = await getWorkerPaymentReport(worker.id);
-          return {
-            ...worker,
-            currentDebt: Number(paymentReport.current.difference),
-            salaryCurrency: paymentReport.salaryCurrency,
-          };
-        } catch (e) {
-          // Fallback in case of error for a specific worker
-          return {
-            ...worker,
-            currentDebt: 0,
-            salaryCurrency: 'UZS',
-          };
-        }
-      })
-    );
-
-    res.json(workersWithBalance);
+    // Hisoblanmasa null: ro'yxatda "0" yoki "qarz yo'q" bo'lib ko'rinmasin
+    const left = await getWorkersLeft(workers).catch((error) => {
+      console.error("Xodimlarning qolgan haqi hisoblanmadi:", error);
+      return new Map<number, number>();
+    });
+    res.json(workers.map((worker) => ({ ...worker, left: left.get(worker.id) ?? null })));
   } catch (error: any) {
     console.error('Error fetching workers:', error);
     res.status(500).json({ error: error.message || 'Xatolik yuz berdi' });

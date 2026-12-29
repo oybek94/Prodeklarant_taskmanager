@@ -4,6 +4,7 @@ import { formatCount } from '../../lib/formatCount';
 import { ResourceCard } from '../common/ResourceCard';
 import { LINK, MUTED } from '../common/ui';
 import { useResource } from '../common/useResource';
+import { EarningsChart } from './EarningsChart';
 import { RecordsWindow } from './RecordsWindow';
 import { dateText, joined, money, PERIODS, rangeText, type DoneStage, type Earning, type Period, type Work, type WorkError, type WorkRow } from './profileText';
 
@@ -127,7 +128,7 @@ export function WorkCard({ workerId }: { workerId: number }) {
     <>
       <PeriodSwitch value={period.value} onChange={(slug) => setParams({ davr: slug }, { replace: true })} />
       <ResourceCard title="Bajarilgan ish" hint={resource.data && resource.status === 'ready' ? rangeText(resource.data.since) : period.title} resource={resource}>
-        {({ tasks, stages, earnedUzs, rows, errors }) => (
+        {({ since, tasks, stages, earnedUzs, rows, days, errors }) => (
           <>
             <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
               <Stat label="Vazifalar" value={formatCount(tasks)} />
@@ -135,6 +136,7 @@ export function WorkCard({ workerId }: { workerId: number }) {
               <Stat label="Ishlangan" value={money(earnedUzs)} onOpen={earnedUzs > 0 ? () => setOpen('earnings') : undefined} />
               <Stat label="Xatolar" value={`${errors.length} ta`} hint={errors.length > 0 ? fines(errors) : undefined} onOpen={errors.length > 0 ? () => setOpen('errors') : undefined} />
             </div>
+            {earnedUzs > 0 && <EarningsChart key={since} days={days} since={since} />}
             {rows.length > 0 ? <StageTable rows={rows} earnedUzs={earnedUzs} /> : <p className={`m-0 mt-5 text-sm ${MUTED}`}>Bu davrda tugatilgan bosqich yo'q.</p>}
           </>
         )}

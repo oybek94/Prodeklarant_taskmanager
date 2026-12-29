@@ -124,6 +124,7 @@ router.get('/:id', requireAuth('ADMIN'), async (req, res) => {
   }
 });
 
+const HAS_HISTORY = "Bu xodimning ish tarixi bor, shuning uchun o'chirib bo'lmaydi. Ishdan chiqqan bo'lsa, u arxivda turadi";
 const STAFF_ROLES = ['ADMIN', 'MANAGER', 'DEKLARANT', 'SELLER', 'CERTIFICATE_WORKER'] as const;
 const nameField = z.string().trim().min(2, "Ism kamida 2 ta harfdan iborat bo'lsin");
 const emailField = z.string().email("Email noto'g'ri yozilgan");
@@ -315,6 +316,10 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   }
 
   const targetId = parseInt(req.params.id);
+  // Shu tufayli tizimda doim kamida bitta faol admin qoladi: amalni bajarayotgan adminning o'zi
+  if (targetId === req.user!.id && (data.active === false || (data.role !== undefined && data.role !== req.user!.role))) {
+    return res.status(400).json({ error: data.active === false ? "O'zingizni arxivlab bo'lmaydi" : "O'z rolingizni o'zgartirib bo'lmaydi" });
+  }
 
   // Kirish huquqiga ta'sir qiluvchi o'zgarish (parol, rol, filial, bloklash) bo'lsa xodimning
   // eski tokenlari bekor qilinadi. Forma har safar o'zgarmagan rol/filialni ham yuboradi,
@@ -365,9 +370,10 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   res.json(user);
 });
 
-router.delete('/:id', requireAuth('ADMIN'), async (req, res) => {
+router.delete('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   try {
     const userId = parseInt(req.params.id);
+    if (userId === req.user!.id) return res.status(400).json({ error: "O'zingizni o'chirib bo'lmaydi" });
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -412,33 +418,16 @@ router.delete('/:id', requireAuth('ADMIN'), async (req, res) => {
       workerPaymentCount > 0 ||
       previousYearDebtCount > 0;
 
-    if (hasParticipation) {
-      if (user.active) {
-        await prisma.user.update({
-          where: { id: userId },
-          data: { active: false, tokenVersion: { increment: 1 } },
-        });
-        invalidateStaffSession(userId);
-      }
-      return res.status(204).send();
-    }
+    // Indamay arxivlab qo'yilmaydi: admin xodim o'chdi deb o'ylardi
+    if (hasParticipation) return res.status(409).json({ error: HAS_HISTORY });
 
     try {
       await prisma.user.delete({ where: { id: userId } });
       invalidateStaffSession(userId);
       res.status(204).send();
     } catch (dbError: any) {
-      // If it fails due to a foreign key constraint, just deactivate instead
-      if (dbError.code === 'P2003') {
-        if (user.active) {
-          await prisma.user.update({
-            where: { id: userId },
-            data: { active: false, tokenVersion: { increment: 1 } },
-          });
-          invalidateStaffSession(userId);
-        }
-        return res.status(204).send();
-      }
+      // Yuqorida sanalmagan bog'lanish (lid, eslatma, bonus...)
+      if (dbError.code === 'P2003') return res.status(409).json({ error: HAS_HISTORY });
       throw dbError;
     }
   } catch (error: any) {

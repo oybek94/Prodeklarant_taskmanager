@@ -124,17 +124,22 @@ router.get('/:id', requireAuth('ADMIN'), async (req, res) => {
   }
 });
 
+const STAFF_ROLES = ['ADMIN', 'MANAGER', 'DEKLARANT', 'SELLER', 'CERTIFICATE_WORKER'] as const;
+const nameField = z.string().trim().min(2, "Ism kamida 2 ta harfdan iborat bo'lsin");
+const emailField = z.string().email("Email noto'g'ri yozilgan");
+const salaryField = z.number().nonnegative("Oylik manfiy bo'lmaydi");
+
 const createUserSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email().optional(),
+  name: nameField,
+  email: emailField.optional(),
   password: z.string().min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE),
-  role: z.enum(['ADMIN', 'MANAGER', 'DEKLARANT', 'SELLER']),
+  role: z.enum(STAFF_ROLES),
   googleEmail: googleEmailField,
   // Telefon — tizimga kirish logini; har bir xodimda bo'lishi va takrorlanmasligi shart
   phone: z.string(),
   branchId: z.number().optional(),
   position: z.string().optional(),
-  salary: z.number().optional(),
+  salary: salaryField.optional(),
 });
 
 router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
@@ -142,7 +147,7 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
     const parsed = createUserSchema.safeParse(req.body);
     if (!parsed.success) {
       console.error('Validation error:', parsed.error);
-      return res.status(400).json({ error: parsed.error.flatten() });
+      return res.status(400).json({ error: parsed.error.issues[0].message });
     }
 
     const phone = normalizeStaffPhone(parsed.data.phone);
@@ -243,16 +248,16 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
 });
 
 const updateUserSchema = z.object({
-  name: z.string().min(2).optional(),
-  email: z.string().email().optional(),
+  name: nameField.optional(),
+  email: emailField.optional(),
   googleEmail: googleEmailField,
   // Bo'sh satr — "parolni o'zgartirma" (forma maydoni bo'sh qoldirilgan)
   password: z.string().min(MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE).optional().or(z.literal('')),
-  role: z.enum(['ADMIN', 'MANAGER', 'DEKLARANT', 'SELLER', 'CERTIFICATE_WORKER']).optional(),
+  role: z.enum(STAFF_ROLES).optional(),
   phone: z.string().optional(),
   branchId: z.union([z.number(), z.null()]).optional(),
   position: z.string().optional(),
-  salary: z.number().optional(),
+  salary: salaryField.nullable().optional(), // null: yozilgani o'chiriladi
   active: z.boolean().optional(),
 });
 
@@ -260,7 +265,7 @@ router.put('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   const parsed = updateUserSchema.safeParse(req.body);
   if (!parsed.success) {
     console.error('Validation error:', parsed.error);
-    return res.status(400).json({ error: parsed.error.flatten() });
+    return res.status(400).json({ error: parsed.error.issues[0].message });
   }
   const data: any = { ...parsed.data };
 

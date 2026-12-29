@@ -7,7 +7,7 @@ import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { Field } from '../common/formFields';
 import { DANGER, FIELD, ICON_BUTTON, INPUT, LINK, MUTED, PRIMARY } from '../common/ui';
 import { FormWindow } from '../common/FormWindow';
-import { SettingsCard } from './SettingsCard';
+import { ResourceCard } from '../common/ResourceCard';
 import { useForm, type FormErrors } from '../common/useForm';
 import type { Resource } from '../common/useResource';
 
@@ -74,7 +74,7 @@ export function RecordsCard<T extends RecordItem>({ config, resource, isAdmin, o
   };
 
   return (
-    <SettingsCard title={title} hint={hint} resource={resource} action={<button type="button" onClick={() => setEditing('new')} aria-label={`${noun} qo'shish`} className={PRIMARY}>Qo'shish</button>}>
+    <ResourceCard title={title} hint={hint} resource={resource} action={<button type="button" onClick={() => setEditing('new')} aria-label={`${noun} qo'shish`} className={PRIMARY}>Qo'shish</button>}>
       {(list) => {
         const words = search.trim().toLowerCase();
         const found = words ? list.filter((item) => `${item.name} ${meta(item)}`.toLowerCase().includes(words)) : list;
@@ -113,7 +113,7 @@ export function RecordsCard<T extends RecordItem>({ config, resource, isAdmin, o
           </>
         );
       }}
-    </SettingsCard>
+    </ResourceCard>
   );
 }
 

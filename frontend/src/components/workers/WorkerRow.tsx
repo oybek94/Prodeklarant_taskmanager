@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '@iconify/react';
 import { Link, useNavigate } from 'react-router-dom';
 import CurrencyDisplay from '../CurrencyDisplay';
+import { initials, ROLE_META } from './roles';
 
 export interface WorkerRowData {
   id: number;
@@ -13,6 +14,7 @@ export interface WorkerRowData {
   branch?: { id: number; name: string };
   createdAt?: string;
   phone?: string;
+  googleEmail?: string | null;
   currentDebt?: number;
   salaryCurrency?: 'USD' | 'UZS';
   active?: boolean;
@@ -21,25 +23,14 @@ export interface WorkerRowData {
 interface WorkerRowProps {
   worker: WorkerRowData;
   isOnline: boolean;
-  isMobile: boolean;
   handleEdit: (worker: WorkerRowData) => void;
   handleDelete: (id: number) => void;
   handleArchive: (worker: WorkerRowData) => void;
   handleRestore: (worker: WorkerRowData) => void;
 }
 
-export const ROLE_META: Record<string, { label: string; chip: string }> = {
-  ADMIN: { label: 'Admin', chip: 'bg-purple-100 text-purple-900 dark:bg-purple-500/15 dark:text-purple-300' },
-  MANAGER: { label: 'Menejer', chip: 'bg-orange-100 text-orange-900 dark:bg-orange-500/15 dark:text-orange-300' },
-  DEKLARANT: { label: 'Deklarant', chip: 'bg-teal-100 text-teal-900 dark:bg-teal-500/15 dark:text-teal-300' },
-  SELLER: { label: 'Sotuvchi', chip: 'bg-pink-100 text-pink-900 dark:bg-pink-500/15 dark:text-pink-300' },
-};
-
 export const WORKER_GRID_COLS =
   'grid-cols-[minmax(0,2.6fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_168px]';
-
-const getInitials = (name: string): string =>
-  name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 const getExperience = (createdAt?: string): string => {
   if (!createdAt) return '—';
@@ -47,7 +38,7 @@ const getExperience = (createdAt?: string): string => {
   return months < 12 ? `${months} oy` : `${Math.floor(months / 12)} yil`;
 };
 
-const WorkerRow = React.memo(({ worker, isOnline, isMobile, handleEdit, handleDelete, handleArchive, handleRestore }: WorkerRowProps) => {
+const WorkerRow = React.memo(({ worker, isOnline, handleEdit, handleDelete, handleArchive, handleRestore }: WorkerRowProps) => {
   const navigate = useNavigate();
   const archived = worker.active === false;
   const role = ROLE_META[worker.role] ?? { label: worker.role, chip: 'bg-gray-100 text-gray-800' };
@@ -61,7 +52,7 @@ const WorkerRow = React.memo(({ worker, isOnline, isMobile, handleEdit, handleDe
       <Link to={`/workers/${worker.id}`} className="flex items-center gap-3.5 min-w-0">
         <span className="relative shrink-0 w-11 h-11">
           <span className="w-11 h-11 rounded-[14px] flex items-center justify-center text-[15px] font-extrabold bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-gray-200">
-            {getInitials(worker.name)}
+            {initials(worker.name)}
           </span>
           <span
             title={isOnline ? 'Onlayn' : 'Oflayn'}
@@ -120,7 +111,7 @@ const WorkerRow = React.memo(({ worker, isOnline, isMobile, handleEdit, handleDe
               type="button"
               aria-label="Tahrirlash"
               title="Tahrirlash"
-              onClick={() => (isMobile ? navigate(`/workers/${worker.id}/edit`) : handleEdit(worker))}
+              onClick={() => handleEdit(worker)}
               className={iconBtn}
             >
               <Icon icon="solar:pen-bold-duotone" className="w-[18px] h-[18px]" />

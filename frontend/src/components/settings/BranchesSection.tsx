@@ -9,7 +9,7 @@ import { Choices, Field } from '../common/formFields';
 import { DANGER, ICON_BUTTON, INPUT, MUTED, PRIMARY } from '../common/ui';
 import { FormWindow } from '../common/FormWindow';
 import { RecordsCard, type RecordsConfig } from './RecordsCard';
-import { SettingsCard } from './SettingsCard';
+import { ResourceCard } from '../common/ResourceCard';
 import { useForm } from '../common/useForm';
 import { useResource, type Resource } from '../common/useResource';
 
@@ -68,7 +68,7 @@ function BranchesCard({ branches, regions }: { branches: Resource<Branch[]>; reg
   };
 
   return (
-    <SettingsCard title="Filiallar" hint="Filialning tumani belgilansa, invoysda uni qo'lda tanlash shart emas" resource={branches} action={<button type="button" onClick={() => setEditing('new')} aria-label="Filial qo'shish" className={PRIMARY}>Qo'shish</button>}>
+    <ResourceCard title="Filiallar" hint="Filialning tumani belgilansa, invoysda uni qo'lda tanlash shart emas" resource={branches} action={<button type="button" onClick={() => setEditing('new')} aria-label="Filial qo'shish" className={PRIMARY}>Qo'shish</button>}>
       {(list) => (
         <>
           {list.length === 0 && <p className={`m-0 text-sm ${MUTED}`}>Hali filial yo'q.</p>}
@@ -91,7 +91,7 @@ function BranchesCard({ branches, regions }: { branches: Resource<Branch[]>; reg
           {editing && <BranchWindow branch={editing === 'new' ? null : editing} regions={regions.data} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); branches.reload(); }} />}
         </>
       )}
-    </SettingsCard>
+    </ResourceCard>
   );
 }
 

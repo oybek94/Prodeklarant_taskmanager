@@ -15,9 +15,8 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 /**
  * Dashboard diagrammalari uchun umumiy chart.js sozlamasi: ranglar, o'q va izoh yozuvlari bitta joyda.
  *
- * DIQQAT: Profile.tsx datalabels plugin'ini GLOBAL ro'yxatdan o'tkazadi — o'sha sahifa
- * ochilgandan keyin u barcha grafiklarga yoqiladi. Shuning uchun har grafikda
- * `datalabels.display` aniq beriladi.
+ * datalabels plugin'i GLOBAL ro'yxatdan o'tkazilmaydi: raqam yozuvi kerak bo'lgan grafik uni
+ * o'zi oladi (`plugins={[ChartDataLabels]}`).
  */
 ChartJS.register(ArcElement, BarElement, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler);
 

@@ -19,7 +19,7 @@ vi.mock('../prisma', () => ({
   prisma: { transaction: { findUnique: mocks.transactionFindUnique } },
 }));
 
-vi.mock('../services/kpi', () => ({ getWorkerKpiStats: mocks.getWorkerKpiStats }));
+vi.mock('../services/kpi', () => ({ getWorkerKpiStats: mocks.getWorkerKpiStats, normalizeKpiStageName: (name: string) => name }));
 
 import transactionsRouter from '../routes/transactions';
 import workersRouter from '../routes/workers';
@@ -95,7 +95,7 @@ describe('GET /transactions/:id — xodim faqat o\'z yozuvini ko\'radi', () => {
 });
 
 describe('xodim statistikasi — boshqa xodimniki berilmaydi', () => {
-  it.each(['stats', 'stage-stats', 'error-stats', 'current-earnings', 'participations', 'contributions'])(
+  it.each(['balance', 'work', 'earnings', 'stages', 'activity', 'client-bonuses'])(
     'GET /workers/:id/%s',
     async (endpoint) => {
       expect((await get(`/api/workers/${OTHER_WORKER_ID}/${endpoint}`, workerToken)).status).toBe(403);

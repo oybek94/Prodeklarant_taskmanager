@@ -11,7 +11,7 @@ import { FormWindow } from '../common/FormWindow';
 import { MoneyField, SinceFields } from './priceFields';
 import { effectiveIso, isUsdPay, moneyError, payText, sinceText, today } from './priceFormat';
 import { stageRates, type StageRate } from './payRates';
-import { SettingsCard } from './SettingsCard';
+import { ResourceCard } from '../common/ResourceCard';
 import { useForm } from '../common/useForm';
 import { useResource } from '../common/useResource';
 
@@ -37,7 +37,7 @@ export default function PayRatesSection({ isAdmin }: { isAdmin: boolean }) {
   };
 
   return (
-    <SettingsCard
+    <ResourceCard
       title="Bosqich uchun to'lov"
       hint="Xodim bosqichni tugatganda shu summa ish haqiga yoziladi. Yangi narx oldin tugatilgan ishlarga ta'sir qilmaydi"
       resource={history}
@@ -78,7 +78,7 @@ export default function PayRatesSection({ isAdmin }: { isAdmin: boolean }) {
           {editing && <RatesWindow rates={rates} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); history.reload(); }} />}
         </>
       )}
-    </SettingsCard>
+    </ResourceCard>
   );
 }
 

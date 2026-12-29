@@ -380,7 +380,7 @@ const Layout = () => {
     ...((user?.role !== 'SELLER') ? [{ path: '/transactions', label: 'Tranzaksiyalar', icon: 'solar:bill-list-bold-duotone', group: 'Moliya' }] : []),
 
     // Jamoa va O'quv
-    ...(user?.role === 'ADMIN' ? [{ path: '/workers', label: 'Ishchilar', icon: 'solar:user-id-bold-duotone', group: 'Jamoa va O\'quv' }] : []),
+    ...(user?.role === 'ADMIN' ? [{ path: '/workers', label: 'Xodimlar', icon: 'solar:user-id-bold-duotone', group: 'Jamoa va O\'quv' }] : []),
     { path: '/training', label: 'O\'qitish', icon: 'solar:square-academic-cap-2-bold-duotone', group: 'Jamoa va O\'quv' },
     ...(user?.role === 'ADMIN' ? [{ path: '/training/manage', label: 'O\'qitish Boshqaruvi', icon: 'solar:book-bookmark-bold-duotone', group: 'Jamoa va O\'quv' }] : []),
 

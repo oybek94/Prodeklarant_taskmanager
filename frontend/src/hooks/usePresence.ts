@@ -15,7 +15,7 @@ const PAGE_LABELS: Record<string, string> = {
   '/clients': 'Mijozlar',
   '/transactions': 'Tranzaksiyalar',
   '/invoices': 'Invoyslar',
-  '/workers': 'Ishchilar',
+  '/workers': 'Xodimlar',
   '/settings': 'Sozlamalar',
   '/training': "Ta'lim",
   '/leads': 'Lidlar',
@@ -32,6 +32,7 @@ export function getPageLabel(path?: string): string {
   if (path.startsWith('/invoices/')) return 'Invoys tahrirlash';
   if (path.startsWith('/transactions/')) return PAGE_LABELS['/transactions'];
   if (path.startsWith('/settings/')) return PAGE_LABELS['/settings'];
+  if (path.startsWith('/workers/')) return PAGE_LABELS['/workers'];
   // Client ko'rish
   if (path.match(/^\/clients\/\d+/)) return 'Mijoz ko\'rish';
   return path;

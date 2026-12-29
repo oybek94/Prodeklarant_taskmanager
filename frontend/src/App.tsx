@@ -301,24 +301,8 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/workers/new"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <Workers />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/workers/:id/edit"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <Workers />
-            </ProtectedRoute>
-          }
-        />
         <Route path="/workers/:id" element={<Profile />} />
-        <Route path="/workers/:id/report" element={<WorkerReport />} />
+        <Route path="/workers/:id/report" element={<ProtectedRoute allowedRoles={['ADMIN']}><WorkerReport /></ProtectedRoute>} />
         <Route
           path="/settings/*"
           element={

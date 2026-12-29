@@ -91,6 +91,13 @@ await api('savollar tartibi', '/faq/order', { ids: [...faqIds].reverse() }, 'PUT
 await api('savolni tahrirlash', `/faq/${faqIds[0]}`, { question: 'CI birinchi', answer: 'Yangi javob' }, 'PUT');
 expectJson('savollar', (await api('savollar', '/faq')).map(({ id, answer, topic }) => [id, answer, topic]), [[faqIds[1], 'Javob', null], [faqIds[0], 'Yangi javob', null]]);
 expectJson('savol yuborish', await api('savol yuborish', '/faq/questions', { question: 'Invoys raqami qayerda?' }), { sent: true });
+// Profil: qolgan haq, davr ko'rsatkichlari va ro'yxatlar bo'sh bazada ham ochiladi
+const { id: me } = await api('profil', '/auth/me');
+const { currency, left, payments } = await api('qolgan haq', `/workers/${me}/balance`);
+expectJson('yangi xodimda qarz yo\'q', [currency, left, payments], ['UZS', 0, []]);
+const { tasks, stages, rows, errors } = await api('davrdagi ish', `/workers/${me}/work?period=week`);
+expectJson('ish hali yo\'q', [tasks, stages, rows, errors], [0, 0, [], []]);
+for (const list of ['earnings?period=year', 'stages', 'activity']) expectJson(`ro'yxat: ${list}`, await api(list, `/workers/${me}/${list}`), []);
 expectJson('yillik maqsad', (await api('yillik maqsad', '/yearly-goal-config')).length, 1);
 
 const result = spawnSync(

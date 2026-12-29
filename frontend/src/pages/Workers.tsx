@@ -1,65 +1,33 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
 import apiClient from '../lib/api';
 import { useIsMobile } from '../utils/useIsMobile';
 import { usePresence } from '../hooks/usePresence';
 import { Icon } from '@iconify/react';
 import CurrencyDisplay from '../components/CurrencyDisplay';
-import WorkerRow, { ROLE_META, WORKER_GRID_COLS } from '../components/workers/WorkerRow';
-import WorkerFormModal from '../components/workers/WorkerFormModal';
+import { ROLE_META } from '../components/workers/roles';
+import WorkerRow, { WORKER_GRID_COLS, type WorkerRowData } from '../components/workers/WorkerRow';
+import { WorkerWindow } from '../components/workers/WorkerWindow';
+import { changeWorkerActive } from '../components/workers/workerStatus';
 import toast from 'react-hot-toast';
 import { confirmAction } from '../lib/confirmAction';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 
-interface Worker {
-  id: number;
-  name: string;
-  email: string;
-  role: string;
-  position?: string;
-  salary?: number;
-  branch?: { id: number; name: string };
-  createdAt?: string;
-  phone?: string;
-  googleEmail?: string | null;
-  currentDebt?: number;
-  salaryCurrency?: 'USD' | 'UZS';
-  active?: boolean;
-}
-
 const Workers = () => {
-  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [workers, setWorkers] = useState<WorkerRowData[]>([]);
   const [loading, setLoading] = useState(true);
   const { onlineUsers } = usePresence();
-  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<WorkerRowData | 'new' | null>(null);
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
-  const [editingWorker, setEditingWorker] = useState<Worker | null>(null);
-  const navigate = useNavigate();
-  const location = useLocation();
   const isMobile = useIsMobile();
-  const isNewWorkerRoute = location.pathname === '/workers/new';
-  const editMatch = location.pathname.match(/^\/workers\/(\d+)\/edit$/);
-  const editWorkerId = editMatch ? Number(editMatch[1]) : null;
-  const showWorkerForm = showForm || (isMobile && isNewWorkerRoute);
-  const [branches, setBranches] = useState<{ id: number; name: string }[]>([]);
-  const [form, setForm] = useState({
-    name: '',
-    phone: '',
-    googleEmail: '',
-    password: '',
-    role: 'DEKLARANT' as 'ADMIN' | 'MANAGER' | 'DEKLARANT' | 'SELLER',
-    branchId: '',
-    salary: '',
-  });
 
   const loadWorkers = useCallback(async () => {
     try {
       setLoading(true);
       const response = await apiClient.get('/workers');
       if (Array.isArray(response.data)) {
-        setWorkers(response.data.filter((w: any) => ['DEKLARANT', 'MANAGER', 'SELLER', 'ADMIN'].includes(w.role)));
+        setWorkers(response.data);
       } else {
         console.error('Invalid response format:', response.data);
         setWorkers([]);
@@ -75,128 +43,22 @@ const Workers = () => {
     }
   }, []);
 
-  const loadBranches = useCallback(async () => {
-    try {
-      const response = await apiClient.get('/branches');
-      setBranches(response.data);
-    } catch (error) {
-      console.error('Error loading branches:', error);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadWorkers();
-    loadBranches();
-  }, [loadWorkers, loadBranches]);
-
-  const handleCloseForm = useCallback(() => {
-    if (isMobile && (isNewWorkerRoute || editWorkerId)) {
-      navigate('/workers');
-    } else {
-      setShowForm(false);
-    }
-    setEditingWorker(null);
-    setForm({
-      name: '',
-      phone: '',
-      googleEmail: '',
-      password: '',
-      role: 'DEKLARANT',
-      branchId: '',
-      salary: '',
-    });
-  }, [isMobile, isNewWorkerRoute, editWorkerId, navigate]);
-
-  const handleSubmit = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      if (editingWorker) {
-        // Update existing worker
-        const updateData: any = {
-          name: form.name,
-          ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
-          googleEmail: form.googleEmail.trim(),
-          // Bo'sh qoldirilsa parol o'zgarmaydi
-          ...(form.password ? { password: form.password } : {}),
-          role: form.role,
-          salary: form.salary ? parseFloat(form.salary) : undefined,
-        };
-        if (form.branchId) {
-          updateData.branchId = parseInt(form.branchId);
-        } else if (form.role === 'MANAGER') {
-          updateData.branchId = null;
-        }
-        await apiClient.put(`/users/${editingWorker.id}`, updateData);
-      } else {
-        // Create new worker
-        await apiClient.post('/users', {
-          name: form.name,
-          phone: form.phone.trim(),
-          googleEmail: form.googleEmail.trim(),
-          password: form.password,
-          role: form.role,
-          branchId: form.branchId ? parseInt(form.branchId) : undefined,
-          salary: form.salary ? parseFloat(form.salary) : undefined,
-        });
-      }
-      handleCloseForm();
-      await loadWorkers();
-    } catch (error: any) {
-      console.error('Error saving worker:', error);
-      toast.error(apiErrorMessage(error, "Ishchi ma'lumotlari saqlanmadi"));
-    }
-  }, [editingWorker, form, handleCloseForm, loadWorkers]);
-
-  const handleEdit = useCallback((worker: Worker) => {
-    setEditingWorker(worker);
-    setForm({
-      name: worker.name,
-      phone: worker.phone ?? '',
-      googleEmail: worker.googleEmail ?? '',
-      password: '',
-      role: worker.role as 'ADMIN' | 'MANAGER' | 'DEKLARANT' | 'SELLER',
-      branchId: worker.branch?.id ? worker.branch.id.toString() : '',
-      salary: worker.salary ? Number(worker.salary).toString() : '',
-    });
-    setShowForm(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isMobile || !editWorkerId) return;
-    const worker = workers.find((w) => w.id === editWorkerId);
-    if (worker) {
-      handleEdit(worker);
-    }
-  }, [isMobile, editWorkerId, workers, handleEdit]);
+  useEffect(() => { void loadWorkers(); }, [loadWorkers]);
 
   const handleDelete = useCallback(async (workerId: number) => {
-    if (!(await confirmAction({ title: "Ishchi o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi. Ishdan chiqqan xodim uchun arxivlashdan foydalaning.", confirmLabel: "O'chirish" }))) return;
+    if (!(await confirmAction({ title: "Xodim o'chirilsinmi?", message: "Uni qayta tiklab bo'lmaydi. Ishdan chiqqan xodim uchun arxivlashdan foydalaning.", confirmLabel: "O'chirish" }))) return;
 
     try {
       await apiClient.delete(`/users/${workerId}`);
       await loadWorkers();
     } catch (error: any) {
       console.error('Error deleting worker:', error);
-      toast.error(apiErrorMessage(error, "Ishchi o'chirilmadi"));
+      toast.error(apiErrorMessage(error, "Xodim o'chirilmadi"));
     }
   }, [loadWorkers]);
 
-  const setWorkerActive = useCallback(async (worker: Worker, active: boolean) => {
-    const confirmed = await confirmAction(active
-      ? { title: `${worker.name} arxivdan qaytarilsinmi?`, message: 'U tizimga qayta kira oladi.', confirmLabel: 'Qaytarish', tone: 'primary' }
-      : {
-          title: `${worker.name} arxivlansinmi?`,
-          message: "U ishdan chiqqan deb belgilanadi, tizimga kira olmaydi va asosiy ro'yxatda ko'rinmaydi. Ma'lumotlari saqlanadi.",
-          confirmLabel: 'Arxivlash',
-        });
-    if (!confirmed) return;
-    try {
-      await apiClient.put(`/users/${worker.id}`, { active });
-      await loadWorkers();
-    } catch (error: any) {
-      console.error('Error updating worker status:', error);
-      toast.error(apiErrorMessage(error, "Ishchi holati o'zgarmadi"));
-    }
+  const setWorkerActive = useCallback(async (worker: WorkerRowData, active: boolean) => {
+    if (await changeWorkerActive(worker, active)) await loadWorkers();
   }, [loadWorkers]);
 
   const isOnline = (id: number) => onlineUsers.some((u) => u.id === id);
@@ -261,13 +123,7 @@ const Workers = () => {
           <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100">Xodimlar</h1>
         </div>
         <button
-          onClick={() => {
-            if (isMobile) {
-              navigate('/workers/new');
-            } else {
-              setShowForm(true);
-            }
-          }}
+          onClick={() => setEditing('new')}
           className="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-2"
         >
           <Icon icon="solar:add-circle-bold-duotone" className="w-5 h-5" />
@@ -351,7 +207,7 @@ const Workers = () => {
             ) : visibleWorkers.length === 0 ? (
               <div className="py-16 flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
                 <Icon icon="solar:users-group-rounded-bold-duotone" className="w-16 h-16 mb-4 opacity-30" />
-                <p className="text-lg font-medium">{showArchived ? "Arxivda xodim yo'q" : "Ishchilar topilmadi"}</p>
+                <p className="text-lg font-medium">{showArchived ? "Arxivda xodim yo'q" : "Xodim topilmadi"}</p>
               </div>
             ) : (
               visibleWorkers.map((worker) => (
@@ -359,8 +215,7 @@ const Workers = () => {
                   key={worker.id}
                   worker={worker}
                   isOnline={isOnline(worker.id)}
-                  isMobile={isMobile}
-                  handleEdit={handleEdit}
+                  handleEdit={setEditing}
                   handleDelete={handleDelete}
                   handleArchive={(w) => setWorkerActive(w, false)}
                   handleRestore={(w) => setWorkerActive(w, true)}
@@ -376,19 +231,13 @@ const Workers = () => {
         )}
       </div>
 
-      {/* Add/Edit Worker Modal */}
-      <WorkerFormModal
-        showForm={showForm}
-        isMobile={isMobile}
-        isNewWorkerRoute={isNewWorkerRoute}
-        editWorkerId={editWorkerId}
-        editingWorker={editingWorker}
-        form={form}
-        setForm={setForm}
-        branches={branches}
-        handleSubmit={handleSubmit}
-        handleClose={handleCloseForm}
-      />
+      {editing && (
+        <WorkerWindow
+          worker={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); void loadWorkers(); }}
+        />
+      )}
     </div>
   );
 };

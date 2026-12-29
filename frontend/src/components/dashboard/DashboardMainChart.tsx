@@ -186,7 +186,6 @@ export const DashboardMainChart: React.FC<DashboardMainChartProps> = ({ chartDat
                   maintainAspectRatio: false,
                   interaction: { mode: 'index', intersect: false },
                   plugins: {
-                    // Profile.tsx datalabels'ni global yoqadi — aks holda har nuqtada raqam chiqadi
                     datalabels: { display: false },
                     legend: { position: 'top', align: 'start', labels: { color: theme.legend, font: LABEL_FONT, usePointStyle: true, pointStyle: 'line', boxWidth: 24, padding: 16 } },
                     tooltip: { ...TOOLTIP_STYLE, mode: 'index', intersect: false },

@@ -401,8 +401,8 @@ describe('o‘qilishi va ekran o‘quvchi', () => {
     const canvases = [...document.querySelectorAll('canvas')];
     expect(canvases.length).toBeGreaterThan(6);
     expect(canvases.filter((c) => c.getAttribute('aria-hidden') !== 'true' && !/\d/.test(c.getAttribute('aria-label') ?? ''))).toEqual([]);
-    const heatmap = section('Umumiy faollik').querySelector('[role="img"]')!;
-    expect(heatmap.getAttribute('aria-label')).toContain('18');
+    const heatmap = section('Umumiy faollik').querySelector('[role="slider"]')!;
+    expect(heatmap.getAttribute('aria-valuetext')).toContain('18');
   });
 
   it('nomsiz tugma yoki maydon yo‘q', async () => {

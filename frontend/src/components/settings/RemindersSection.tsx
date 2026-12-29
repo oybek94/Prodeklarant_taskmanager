@@ -5,7 +5,7 @@ import { Field } from '../common/formFields';
 import { INPUT, MUTED, SECONDARY } from '../common/ui';
 import { FormWindow } from '../common/FormWindow';
 import { PROCESS_LABELS, REMINDER_KEYS, durationText, reminderErrors, withDefaults } from './reminders';
-import { SettingsCard } from './SettingsCard';
+import { ResourceCard } from '../common/ResourceCard';
 import { useForm } from '../common/useForm';
 import { useResource } from '../common/useResource';
 
@@ -13,7 +13,7 @@ export default function RemindersSection() {
   const settings = useResource<ProcessSetting[]>('/process/settings');
   const [editing, setEditing] = useState<ProcessSetting | null>(null);
   return (
-    <SettingsCard title="Jarayon eslatmalari" hint="Xodim shablonni yuklab olgach, bosqich tugamaguncha unga uch marta eslatma boradi. Vaqt shablon yuklab olingan paytdan sanaladi" resource={settings}>
+    <ResourceCard title="Jarayon eslatmalari" hint="Xodim shablonni yuklab olgach, bosqich tugamaguncha unga uch marta eslatma boradi. Vaqt shablon yuklab olingan paytdan sanaladi" resource={settings}>
       {(saved) => (
         <>
           <ul className="m-0 list-none p-0">
@@ -33,7 +33,7 @@ export default function RemindersSection() {
           {editing && <ReminderWindow item={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); settings.reload(); }} />}
         </>
       )}
-    </SettingsCard>
+    </ResourceCard>
   );
 }
 

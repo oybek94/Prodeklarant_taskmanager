@@ -5,7 +5,7 @@ import { formatSom } from '../transactions/format';
 import { Field } from '../common/formFields';
 import { INPUT, MUTED, SECONDARY } from '../common/ui';
 import { FormWindow } from '../common/FormWindow';
-import { SettingsCard } from './SettingsCard';
+import { ResourceCard } from '../common/ResourceCard';
 import { useForm, type FormErrors } from '../common/useForm';
 import { useResource } from '../common/useResource';
 
@@ -66,7 +66,7 @@ export default function CompanySection() {
 
   return (
     <>
-      <SettingsCard
+      <ResourceCard
         title="Kompaniya ma'lumotlari"
         hint="Shartnoma, invoys va ishonchnomalarga shu yerdan tushadi"
         resource={company}
@@ -89,9 +89,9 @@ export default function CompanySection() {
             ))}
           </div>
         )}
-      </SettingsCard>
+      </ResourceCard>
 
-      <SettingsCard title="Yillik maqsad" hint="Bosh sahifada yil davomida bajarilgan vazifalar shu songa solishtiriladi" resource={goals}>
+      <ResourceCard title="Yillik maqsad" hint="Bosh sahifada yil davomida bajarilgan vazifalar shu songa solishtiriladi" resource={goals}>
         {() => (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {[thisYear, thisYear + 1].map((year) => {
@@ -106,7 +106,7 @@ export default function CompanySection() {
             })}
           </ul>
         )}
-      </SettingsCard>
+      </ResourceCard>
 
       {editing && <CompanyWindow company={company.data ?? null} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); company.reload(); }} />}
       {goalYear && <GoalWindow year={goalYear} value={target(goalYear)} onClose={() => setGoalYear(null)} onSaved={() => { setGoalYear(null); goals.reload(); }} />}

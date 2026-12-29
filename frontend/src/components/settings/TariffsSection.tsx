@@ -11,7 +11,7 @@ import { FormWindow } from '../common/FormWindow';
 import { MoneyField, SinceFields } from './priceFields';
 import { effectiveIso, moneyError, sinceText, somText, splitByDate, today, usdText } from './priceFormat';
 import { PriceTimeline, type PriceRecord } from './PriceTimeline';
-import { SettingsCard } from './SettingsCard';
+import { ResourceCard } from '../common/ResourceCard';
 import { useForm } from '../common/useForm';
 import { useResource } from '../common/useResource';
 
@@ -44,14 +44,14 @@ const BXM_HINT = "Bazaviy hisoblash miqdori: deklaratsiya to'lovi shundan hisobl
 function CurrentBxm() {
   const bxm = useResource<BXMConfig>('/bxm/current');
   return (
-    <SettingsCard title={BXM_TITLE} hint={BXM_HINT} resource={bxm}>
+    <ResourceCard title={BXM_TITLE} hint={BXM_HINT} resource={bxm}>
       {({ amountUzs, amountUsd, effectiveFrom }) => (
         <>
           <p className="m-0 text-2xl font-bold tabular-nums">{somText(amountUzs)} <span className={`text-sm font-medium ${MUTED}`}>{usdText(amountUsd)}</span></p>
           <p className={`m-0 mt-0.5 text-[13px] ${MUTED}`}>Amalda, {sinceText(effectiveFrom)}</p>
         </>
       )}
-    </SettingsCard>
+    </ResourceCard>
   );
 }
 
@@ -70,7 +70,7 @@ function BxmCard() {
   );
 
   return (
-    <SettingsCard title={BXM_TITLE} hint={BXM_HINT} resource={bxm} action={<button type="button" onClick={() => setAdding(true)} aria-label="BXM: yangi qiymat" className={PRIMARY}>Yangi qiymat</button>}>
+    <ResourceCard title={BXM_TITLE} hint={BXM_HINT} resource={bxm} action={<button type="button" onClick={() => setAdding(true)} aria-label="BXM: yangi qiymat" className={PRIMARY}>Yangi qiymat</button>}>
       {(list) => (
         <>
           <PriceTimeline
@@ -87,7 +87,7 @@ function BxmCard() {
           {adding && <BxmWindow current={current} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); bxm.reload(); }} />}
         </>
       )}
-    </SettingsCard>
+    </ResourceCard>
   );
 }
 
@@ -147,7 +147,7 @@ function StatePaymentsCard() {
   };
 
   return (
-    <SettingsCard
+    <ResourceCard
       title="Davlat to'lovlari"
       hint="Bitta vazifaga to'g'ri keladigan to'lovlar. Yangi qiymat faqat keyin ochilgan vazifalarga qo'llanadi"
       resource={payments}
@@ -179,7 +179,7 @@ function StatePaymentsCard() {
           {adding && <StatePaymentWindow current={current} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); payments.reload(); }} />}
         </>
       )}
-    </SettingsCard>
+    </ResourceCard>
   );
 }
 
@@ -225,7 +225,7 @@ function CertifierFeesCard() {
   const fees = useResource<BranchCertifierFees[]>('/certifier-fee-config');
   const [editing, setEditing] = useState<BranchCertifierFees | null>(null);
   return (
-    <SettingsCard title="Sertifikatchi tariflari" hint="Har filialda o'z tarifi. Yangi qiymat keyin ochilgan vazifalarga qo'llanadi" resource={fees}>
+    <ResourceCard title="Sertifikatchi tariflari" hint="Har filialda o'z tarifi. Yangi qiymat keyin ochilgan vazifalarga qo'llanadi" resource={fees}>
       {(list) => (
         <div className="flex flex-col gap-5">
           {list.length === 0 && <p className={`m-0 text-sm ${MUTED}`}>Avval "Filial va hududlar" bo'limida filial qo'shing.</p>}
@@ -259,7 +259,7 @@ function CertifierFeesCard() {
           {editing && <CertifierFeesWindow item={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); fees.reload(); }} />}
         </div>
       )}
-    </SettingsCard>
+    </ResourceCard>
   );
 }
 

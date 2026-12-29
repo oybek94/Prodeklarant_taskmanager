@@ -123,6 +123,23 @@ describe('kirish huquqini berish admin parolini talab qiladi', () => {
   });
 });
 
+describe("xodim ma'lumotini tahrirlash", () => {
+  it("oylikni tozalash saqlanadi va parol so'ramaydi", async () => {
+    expect((await send('PUT', '/api/users/10', { salary: null, currentPassword: undefined })).status).toBe(200);
+    expect(mocks.userUpdate.mock.calls[0][0].data).toMatchObject({ salary: null });
+  });
+
+  it('sertifikat xodimi qo\'shiladi va shu rolda saqlanadi', async () => {
+    expect((await send('POST', '/api/users', { name: 'Yangi xodim', password: longPassword, role: 'CERTIFICATE_WORKER', branchId: 1, phone: '901234567' })).status).toBe(201);
+    expect((await send('PUT', '/api/users/10', { role: 'CERTIFICATE_WORKER' })).status).toBe(200);
+  });
+
+  it("xato matni o'zbekcha", async () => {
+    const res = await send('PUT', '/api/users/10', { name: 'A' });
+    expect([res.status, await res.json()]).toEqual([400, { error: "Ism kamida 2 ta harfdan iborat bo'lsin" }]);
+  });
+});
+
 describe('xodim paroli — minimal uzunlik (8 belgi)', () => {
   it('qisqa parol bilan xodim yaratilmaydi', async () => {
     const res = await send('POST', '/api/users', { name: 'Yangi xodim', password: shortPassword, role: 'DEKLARANT', branchId: 1, phone: '901234567' });

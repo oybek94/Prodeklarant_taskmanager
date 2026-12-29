@@ -3,10 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../lib/api';
 import { Icon } from '@iconify/react';
 import Chart from 'react-apexcharts';
-import ClientBonusDetailModal from '../components/profile/modals/ClientBonusDetailModal';
+import { BonusDetailWindow } from '../components/profile/BonusDetailWindow';
+import { dateText, givenText, money, type Balance } from '../components/profile/profileText';
 
 const fmt = (n: number) => new Intl.NumberFormat('en-US').format(Math.round(n)).replace(/,/g, ' ').replace(/\./g, ',');
-const fmtUsd = (n: number) => `$ ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(n))}`;
 
 export default function WorkerReport() {
   const { id } = useParams();
@@ -14,7 +14,7 @@ export default function WorkerReport() {
   const [loading, setLoading] = useState(true);
   const [workerName, setWorkerName] = useState('');
   const [kpiStats, setKpiStats] = useState<any>(null);
-  const [finStats, setFinStats] = useState<any>(null);
+  const [balance, setBalance] = useState<Balance | null>(null);
   const [clientBonuses, setClientBonuses] = useState<any>(null);
   const [dateRange, setDateRange] = useState('all');
   const [selectedBonusId, setSelectedBonusId] = useState<number | null>(null);
@@ -25,7 +25,7 @@ export default function WorkerReport() {
     try {
       setLoading(true);
       const userRes = await apiClient.get(`/users/${id}`);
-      setWorkerName(userRes.data?.name || 'Ishchi');
+      setWorkerName(userRes.data?.name || 'Xodim');
 
       let params: any = {};
       if (dateRange !== 'all') {
@@ -39,11 +39,11 @@ export default function WorkerReport() {
 
       const [kpi, fin, bonuses] = await Promise.all([
         apiClient.get(`/kpi/worker-stats/${id}`, { params }),
-        apiClient.get(`/workers/${id}/stats`, { params: { period: 'all' } }),
+        apiClient.get<Balance>(`/workers/${id}/balance`),
         apiClient.get(`/workers/${id}/client-bonuses`),
       ]);
       setKpiStats(kpi.data);
-      setFinStats(fin.data);
+      setBalance(fin.data);
       setClientBonuses(bonuses.data);
     } catch (e) {
       console.error('Error fetching stats', e);
@@ -55,15 +55,8 @@ export default function WorkerReport() {
   if (loading && !kpiStats) return <div className="p-8 text-center text-gray-500">Ma'lumotlar yuklanmoqda...</div>;
   if (!kpiStats) return <div className="p-8 text-center text-red-500">Xatolik yuz berdi.</div>;
 
-  const current = finStats ? {
-    earned: finStats.totalEarned || 0,
-    paid: finStats.totalPaid || 0,
-    errors: finStats.totalErrors || 0,
-    pending: finStats.pending || 0,
-    currency: finStats.salaryCurrency || 'UZS',
-  } : { earned: 0, paid: 0, errors: 0, pending: 0, currency: 'UZS' };
-
-  const currentPayments = finStats?.payments || [];
+  const current = { earned: balance?.earned ?? 0, paid: balance?.paid ?? 0, errors: balance?.fines ?? 0, pending: balance?.left ?? 0 };
+  const currentPayments = balance?.payments ?? [];
 
   // Charts
   const stageStats = kpiStats.stageStats || [];
@@ -124,7 +117,7 @@ export default function WorkerReport() {
           </button>
           <div>
             <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600">{workerName}</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Ishchi samaradorligi va moliyaviy hisobot</p>
+            <p className="text-sm text-gray-500 mt-0.5">Xodim samaradorligi va moliyaviy hisobot</p>
           </div>
         </div>
         <select value={dateRange} onChange={(e) => setDateRange(e.target.value)}
@@ -279,12 +272,12 @@ export default function WorkerReport() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100/80">
-                {currentPayments.map((p: any) => (
+                {currentPayments.map((p) => (
                   <tr key={p.id} className="hover:bg-gray-50/50">
-                    <td className="px-6 py-3 text-gray-600 whitespace-nowrap">{new Date(p.paymentDate).toLocaleDateString('en-US')}</td>
-                    <td className="px-6 py-3 text-gray-700">{p.comment || '-'}</td>
+                    <td className="px-6 py-3 text-gray-600 whitespace-nowrap">{dateText(p.date)}</td>
+                    <td className="px-6 py-3 text-gray-700">{[p.comment, givenText(p)].filter(Boolean).join(' · ') || '-'}</td>
                     <td className="px-6 py-3 text-right font-bold text-purple-600 whitespace-nowrap">
-                      {p.paidCurrency === 'UZS' ? `${fmt(p.paidAmountUzs)} so'm` : fmtUsd(p.paidAmountUsd)}
+                      {money(p.amount, balance?.currency)}
                     </td>
                   </tr>
                 ))}
@@ -336,7 +329,7 @@ export default function WorkerReport() {
       )}
 
       {selectedBonusId !== null && id && (
-        <ClientBonusDetailModal workerId={id} bonusId={selectedBonusId} onClose={() => setSelectedBonusId(null)} />
+        <BonusDetailWindow workerId={id} bonusId={selectedBonusId} onClose={() => setSelectedBonusId(null)} />
       )}
 
       {/* Task History Table */}

@@ -37,22 +37,25 @@ interface NotifyParams {
   taskId?: number;
   metadata?: Prisma.InputJsonObject;
   excludeUserId?: number; // bu foydalanuvchiga yubormaslik
+  /** Matnida "invoys" bor xabarlar odatda yuborilmaydi; xodimning o'zi yozgan savol esa yetib borishi shart */
+  evenIfInvoice?: boolean;
 }
 
 /**
  * Bildirishnoma yaratish va Socket orqali push yuborish.
  * - DB ga har bir qabul qiluvchi uchun yozadi
  * - Socket.io orqali real-time push yuboradi
+ * @returns yozilgan bo'lsa true (xato bo'lsa tashlamaydi, false qaytaradi)
  */
-export async function notify(params: NotifyParams): Promise<void> {
-  const { userIds, type, title, message, actionUrl, taskId, metadata, excludeUserId } = params;
+export async function notify(params: NotifyParams): Promise<boolean> {
+  const { userIds, type, title, message, actionUrl, taskId, metadata, excludeUserId, evenIfInvoice } = params;
 
   // excludeUserId ni chiqarib tashlash
   let recipients = excludeUserId
     ? userIds.filter(id => id !== excludeUserId)
     : userIds;
 
-  if (recipients.length === 0) return;
+  if (recipients.length === 0) return false;
 
   // Invoicelarga aloqador bildirishnomalarni butunlay o'chirish (Yangi invoys yaratilganda bildirishnoma yuborilmaydi)
   const isInvoiceRelated =
@@ -63,7 +66,7 @@ export async function notify(params: NotifyParams): Promise<void> {
     message.toLowerCase().includes('invoys') ||
     message.toLowerCase().includes('invoice');
 
-  if (isInvoiceRelated) return;
+  if (isInvoiceRelated && !evenIfInvoice) return false;
 
   const config = NOTIFICATION_CONFIG[type];
 
@@ -92,8 +95,10 @@ export async function notify(params: NotifyParams): Promise<void> {
         taskId,
       });
     }
+    return true;
   } catch (err) {
     console.error('[NotificationService] Error creating notifications:', err);
+    return false;
   }
 }
 

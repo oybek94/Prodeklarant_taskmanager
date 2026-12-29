@@ -1,7 +1,7 @@
 import type { PackagingTypeItem } from '../../types/settings';
 import type { TnvedProduct } from '../../utils/tnvedProducts';
 import { RecordsCard, type RecordsConfig } from './RecordsCard';
-import { useResource } from './useResource';
+import { useResource } from '../common/useResource';
 
 const PRODUCTS: RecordsConfig<TnvedProduct> = {
   url: '/tnved-products',

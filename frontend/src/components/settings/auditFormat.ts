@@ -17,7 +17,7 @@ const ENTITY_LABELS: Record<string, string> = {
   // Sozlamalar bo'limlari
   COMPANY_SETTINGS: 'Kompaniya sozlamalari', YEARLY_GOAL_CONFIG: 'Yillik maqsad', BXM: 'BXM', STATE_PAYMENTS: "Davlat to'lovlari", CERTIFIER_FEE_CONFIG: 'Sertifikatchi tariflari',
   KPI: 'Ish haqi narxlari', BRANCHES: 'Filial', REGION_CODES: 'Hudud kodi', TNVED_PRODUCTS: 'Mahsulot', PACKAGING_TYPES: 'Qadoq turi', PROCESS: 'Jarayon', SYSTEM: 'Baza zaxirasi',
-  DASHBOARD_NOTES: 'Bosh sahifadagi eslatma', FUMIGATION_REMINDERS: 'Fumigatsiya eslatmasi', RECOMMENDED_PRICES: 'Tavsiya narxi', MEDALS: 'Medal', FAQ: 'FAQ',
+  DASHBOARD_NOTES: 'Bosh sahifadagi eslatma', FUMIGATION_REMINDERS: 'Fumigatsiya eslatmasi', RECOMMENDED_PRICES: 'Tavsiya narxi', MEDALS: 'Medal', FAQ: 'Yordam (savol-javob)',
   TRAINING: "O'qitish", LESSONS: 'Dars', EXAMS: 'Imtihon', UPLOAD: 'Fayl yuklash', AI: 'AI yordamchi',
 };
 
@@ -32,6 +32,7 @@ const FIELD_LABELS: Record<string, string> = {
   year: 'Yil', targetTasks: 'Vazifalar soni', amountUzs: "So'mda", amountUsd: 'Dollarda', effectiveFrom: 'Qachondan', st1Payment: 'ST-1', fitoPayment: 'FITO', fumigationPayment: 'Fumigatsiya', internalCertPayment: 'Ichki sertifikat',
   branchId: 'Filial №', st1Rate: 'ST-1', fitoRate: 'FITO', aktRate: 'Ichki akt', fumigationRate: 'Fumigatsiya', hiredWorkerRate: 'Yollanma ishchi', serviceFeeTaxRatePercent: "Xizmat haqi solig'i, %",
   defaultRegionCodeId: 'Tuman №', regionText: 'Viloyat matni', isActive: 'Ishlayapti', clientId: 'Mijoz №', workerId: 'Xodim №', taskId: 'Vazifa №',
+  question: 'Savol', answer: 'Javob', topic: 'Mavzu', imageUrl: 'Fayl', imageDescription: 'Rasm izohi',
   amount: 'Summa', currency: 'Valyuta', date: 'Sana', type: 'Turi', status: 'Holati', comment: 'Izoh', note: 'Izoh', paymentMethod: "To'lov usuli", expenseCategory: 'Kategoriya',
 };
 

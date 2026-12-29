@@ -3,11 +3,11 @@ import apiClient from '../../lib/api';
 import type { ProcessSetting } from '../../types/settings';
 import { Field } from '../common/formFields';
 import { INPUT, MUTED, SECONDARY } from '../common/ui';
-import { FormWindow } from './FormWindow';
+import { FormWindow } from '../common/FormWindow';
 import { PROCESS_LABELS, REMINDER_KEYS, durationText, reminderErrors, withDefaults } from './reminders';
 import { SettingsCard } from './SettingsCard';
-import { useForm } from './useForm';
-import { useResource } from './useResource';
+import { useForm } from '../common/useForm';
+import { useResource } from '../common/useResource';
 
 export default function RemindersSection() {
   const settings = useResource<ProcessSetting[]>('/process/settings');

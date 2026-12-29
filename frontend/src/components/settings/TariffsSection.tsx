@@ -7,13 +7,13 @@ import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { groupMoney, parseMoney } from '../clients/clientMoney';
 import { MUTED, PRIMARY, SECONDARY } from '../common/ui';
 import { dayKey } from '../transactions/format';
-import { FormWindow } from './FormWindow';
+import { FormWindow } from '../common/FormWindow';
 import { MoneyField, SinceFields } from './priceFields';
 import { effectiveIso, moneyError, sinceText, somText, splitByDate, today, usdText } from './priceFormat';
 import { PriceTimeline, type PriceRecord } from './PriceTimeline';
 import { SettingsCard } from './SettingsCard';
-import { useForm } from './useForm';
-import { useResource } from './useResource';
+import { useForm } from '../common/useForm';
+import { useResource } from '../common/useResource';
 
 const removeRecord = async (url: string, title: string, message: string, done: string, failed: string, reload: () => void) => {
   if (!(await confirmAction({ title, message, confirmLabel: "O'chirish" }))) return;

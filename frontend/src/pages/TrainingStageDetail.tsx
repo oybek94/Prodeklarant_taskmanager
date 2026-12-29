@@ -7,6 +7,7 @@ import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { useAuth } from '../contexts/AuthContext';
 import { Icon } from '@iconify/react';
 import { SecureImage } from '../components/common/SecureImage';
+import { SecureMedia } from '../components/common/SecureMedia';
 import RichTextEditor from '../components/RichTextEditor';
 import QuestionsModal from '../components/QuestionsModal';
 import toast from 'react-hot-toast';
@@ -520,13 +521,13 @@ export default function TrainingStageDetail() {
 
                             <div className="bg-black/40">
                               {material.type === 'VIDEO' && material.fileUrl && (
-                                <video src={material.fileUrl} controls className="w-full aspect-video" />
+                                <SecureMedia src={material.fileUrl} type="video" title={material.title} className="aspect-video" />
                               )}
                               {material.type === 'IMAGE' && material.fileUrl && (
                                 <SecureImage src={convertGoogleDriveUrl(material.fileUrl)} alt={material.title} className="w-full object-contain max-h-[600px]" />
                               )}
                               {material.type === 'AUDIO' && material.fileUrl && (
-                                <div className="p-12"><audio src={material.fileUrl} controls className="w-full" /></div>
+                                <div className="p-12"><SecureMedia src={material.fileUrl} type="audio" title={material.title} /></div>
                               )}
                             </div>
                           </div>

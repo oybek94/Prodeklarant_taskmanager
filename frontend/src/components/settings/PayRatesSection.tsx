@@ -7,13 +7,13 @@ import type { KpiConfig } from '../../types/settings';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { groupMoney, parseMoney } from '../clients/clientMoney';
 import { DANGER, ICON_BUTTON, LINK, MUTED, PRIMARY } from '../common/ui';
-import { FormWindow } from './FormWindow';
+import { FormWindow } from '../common/FormWindow';
 import { MoneyField, SinceFields } from './priceFields';
 import { effectiveIso, isUsdPay, moneyError, payText, sinceText, today } from './priceFormat';
 import { stageRates, type StageRate } from './payRates';
 import { SettingsCard } from './SettingsCard';
-import { useForm } from './useForm';
-import { useResource } from './useResource';
+import { useForm } from '../common/useForm';
+import { useResource } from '../common/useResource';
 
 export default function PayRatesSection({ isAdmin }: { isAdmin: boolean }) {
   const history = useResource<KpiConfig[]>('/kpi/configs/history');

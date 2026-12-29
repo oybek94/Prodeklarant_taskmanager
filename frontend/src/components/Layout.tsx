@@ -387,7 +387,7 @@ const Layout = () => {
     // Tizim
     ...(user?.role === 'ADMIN' || user?.role === 'OWNER' ? [{ path: '/data-assistant', label: 'AI Tahlilchi', icon: 'solar:chat-round-dots-bold-duotone', group: 'Tizim' }] : []),
     ...(user?.role !== 'SELLER' ? [{ path: '/settings', label: 'Sozlamalar', icon: 'solar:settings-bold-duotone', group: 'Tizim' }] : []),
-    ...(user?.role !== 'SELLER' ? [{ path: '/faq', label: 'FAQ (Yordam)', icon: 'solar:question-circle-bold-duotone', group: 'Tizim' }] : []),
+    ...(user?.role !== 'SELLER' ? [{ path: '/faq', label: 'Yordam', icon: 'solar:question-circle-bold-duotone', group: 'Tizim' }] : []),
     { path: '/profile', label: 'Profil', icon: 'solar:user-bold-duotone', group: 'Tizim' },
   ], [user?.role]);
 

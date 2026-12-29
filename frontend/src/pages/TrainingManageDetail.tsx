@@ -152,6 +152,7 @@ export default function TrainingManageDetail() {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
+        timeout: 0, // katta video 60 soniyada uzilib qolmasin
       });
 
       // Backend'dan kelgan fileUrl'ni olish
@@ -1012,7 +1013,7 @@ export default function TrainingManageDetail() {
                             ✓ {selectedFile.name} tanlandi
                           </p>
                         )}
-                        {materialForm.fileUrl && materialForm.fileUrl.startsWith('http') && (
+                        {materialForm.fileUrl && !uploadingFile && (
                           <p className="text-sm text-green-600 mt-1">
                             ✓ Fayl muvaffaqiyatli yuklandi
                           </p>
@@ -1025,7 +1026,9 @@ export default function TrainingManageDetail() {
                           Yoki URL kiritish:
                         </label>
                         <input id="training-manage-detail-12"
-                          type="url"
+                          // type="url" emas: yuklangan faylning "/uploads/..." manzilini brauzer rad etib, formani yubormasdi
+                          type="text"
+                          inputMode="url"
                           value={materialForm.fileUrl}
                           onChange={(e) =>
                             setMaterialForm({

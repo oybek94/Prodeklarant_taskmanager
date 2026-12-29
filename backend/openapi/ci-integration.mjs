@@ -48,13 +48,13 @@ expectStatus('kirish', loggedIn, 200);
 const { accessToken } = await loggedIn.json();
 
 // Tranzaksiyalar: jamilar haqiqiy bazada hisoblanadi (kun, filtr, oy)
-const api = async (name, url, body) => {
+const api = async (name, url, body, method = body ? 'POST' : 'GET') => {
   const response = await fetch(`${baseUrl}${url}`, {
-    method: body ? 'POST' : 'GET',
+    method,
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body),
   });
-  expectStatus(name, response, body ? 201 : 200);
+  expectStatus(name, response, method === 'POST' ? 201 : 200);
   return response.json();
 };
 const expectJson = (name, actual, expected) => {
@@ -84,6 +84,13 @@ await api("hudud kodi qo'shish", '/region-codes', { name: 'CI', internalCode: '1
 const branch = await api("filial qo'shish", '/branches', { name: 'CI filial', regionText: 'CI viloyati' });
 await api('sertifikatchi tarifi', '/certifier-fee-config', { branchId: branch.id, st1Rate: 10 });
 expectJson('filial tarifi', (await api('sertifikatchi tariflari', '/certifier-fee-config')).filter((item) => item.branch.id === branch.id).map(({ current, previous }) => [current.st1Rate, previous]), [[10, null]]);
+// Yordam: tahrirlash savolning o'rnini o'zgartirmasin, tartib saqlansin, xodim savoli adminga yetib borsin
+const faqIds = [];
+for (const question of ['CI birinchi', 'CI ikkinchi']) faqIds.push((await api("savol qo'shish", '/faq', { question, answer: 'Javob', topic: '' })).id);
+await api('savollar tartibi', '/faq/order', { ids: [...faqIds].reverse() }, 'PUT');
+await api('savolni tahrirlash', `/faq/${faqIds[0]}`, { question: 'CI birinchi', answer: 'Yangi javob' }, 'PUT');
+expectJson('savollar', (await api('savollar', '/faq')).map(({ id, answer, topic }) => [id, answer, topic]), [[faqIds[1], 'Javob', null], [faqIds[0], 'Yangi javob', null]]);
+expectJson('savol yuborish', await api('savol yuborish', '/faq/questions', { question: 'Invoys raqami qayerda?' }), { sent: true });
 expectJson('yillik maqsad', (await api('yillik maqsad', '/yearly-goal-config')).length, 1);
 
 const result = spawnSync(

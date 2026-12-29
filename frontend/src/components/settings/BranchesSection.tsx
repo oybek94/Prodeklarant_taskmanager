@@ -7,11 +7,11 @@ import type { Branch, RegionCode } from '../../types/settings';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { Choices, Field } from '../common/formFields';
 import { DANGER, ICON_BUTTON, INPUT, MUTED, PRIMARY } from '../common/ui';
-import { FormWindow } from './FormWindow';
+import { FormWindow } from '../common/FormWindow';
 import { RecordsCard, type RecordsConfig } from './RecordsCard';
 import { SettingsCard } from './SettingsCard';
-import { useForm } from './useForm';
-import { useResource, type Resource } from './useResource';
+import { useForm } from '../common/useForm';
+import { useResource, type Resource } from '../common/useResource';
 
 const regionName = ({ name, internalCode, externalCode }: Omit<RegionCode, 'id'>) => `${name} (${internalCode}, ${externalCode})`;
 

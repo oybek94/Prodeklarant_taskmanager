@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Icon } from '@iconify/react';
 import { CARD, DANGER, MUTED, SECONDARY } from '../common/ui';
-import type { Resource } from './useResource';
+import type { Resource } from '../common/useResource';
 
 interface Props<T> {
   title: string;

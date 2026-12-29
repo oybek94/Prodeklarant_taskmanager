@@ -21,6 +21,7 @@ const PAGE_LABELS: Record<string, string> = {
   '/leads': 'Lidlar',
   '/crm': 'CRM',
   '/profile': 'Profil',
+  '/faq': 'Yordam',
 };
 
 export function getPageLabel(path?: string): string {

@@ -4,10 +4,10 @@ import type { CompanySettings, YearlyGoal } from '../../types/settings';
 import { formatSom } from '../transactions/format';
 import { Field } from '../common/formFields';
 import { INPUT, MUTED, SECONDARY } from '../common/ui';
-import { FormWindow } from './FormWindow';
+import { FormWindow } from '../common/FormWindow';
 import { SettingsCard } from './SettingsCard';
-import { useForm, type FormErrors } from './useForm';
-import { useResource } from './useResource';
+import { useForm, type FormErrors } from '../common/useForm';
+import { useResource } from '../common/useResource';
 
 type CompanyKey = Exclude<keyof CompanySettings, 'id'>;
 type CompanyForm = Record<CompanyKey, string>;

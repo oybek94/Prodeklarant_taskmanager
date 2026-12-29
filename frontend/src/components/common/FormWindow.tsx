@@ -3,8 +3,8 @@ import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { useLeaveGuard } from '../../utils/useLeaveGuard';
-import { Modal, ModalCancelButton } from '../common/Modal';
-import { PRIMARY } from '../common/ui';
+import { Modal, ModalCancelButton } from './Modal';
+import { PRIMARY } from './ui';
 import type { FormState } from './useForm';
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
   size?: 'md' | 'lg';
   state: Pick<FormState<object>, 'dirty' | 'check'>;
   submitLabel?: string;
+  /** Hali tugamagan ish bor (fayl yuklanmoqda): saqlab bo'lmaydi */
+  busy?: boolean;
   /** false qaytarsa saqlanmadi (tasdiqlanmagan), oyna ochiq qoladi */
   save: () => Promise<unknown>;
   /** "Saqlandi" va "saqlanmadi" xabarlari */
@@ -24,8 +26,8 @@ interface Props {
   children: ReactNode;
 }
 
-/** Sozlamalardagi hamma forma oynasi: xatoda ochiq qoladi, yozilgani yo'qolmaydi, yopishdan oldin so'raydi */
-export function FormWindow({ title, subtitle, icon, size, state, submitLabel = 'Saqlash', save, saved, failed, onClose, onSaved, children }: Props) {
+/** Forma oynasi: xatoda ochiq qoladi, yozilgani yo'qolmaydi, yopishdan oldin so'raydi */
+export function FormWindow({ title, subtitle, icon, size, state, submitLabel = 'Saqlash', busy = false, save, saved, failed, onClose, onSaved, children }: Props) {
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [saving, setSaving] = useState(false);
@@ -33,7 +35,7 @@ export function FormWindow({ title, subtitle, icon, size, state, submitLabel = '
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (saving || busy) return;
     if (!state.check()) {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
@@ -65,7 +67,7 @@ export function FormWindow({ title, subtitle, icon, size, state, submitLabel = '
       footer={(
         <>
           <ModalCancelButton disabled={saving} />
-          <button type="submit" form={id} disabled={saving} className={PRIMARY}>
+          <button type="submit" form={id} disabled={saving || busy} className={PRIMARY}>
             {saving && <Icon icon="solar:refresh-bold-duotone" className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {submitLabel}
           </button>

@@ -6,10 +6,10 @@ import { confirmAction } from '../../lib/confirmAction';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
 import { Field } from '../common/formFields';
 import { DANGER, FIELD, ICON_BUTTON, INPUT, LINK, MUTED, PRIMARY } from '../common/ui';
-import { FormWindow } from './FormWindow';
+import { FormWindow } from '../common/FormWindow';
 import { SettingsCard } from './SettingsCard';
-import { useForm, type FormErrors } from './useForm';
-import type { Resource } from './useResource';
+import { useForm, type FormErrors } from '../common/useForm';
+import type { Resource } from '../common/useResource';
 
 type RecordForm = Record<string, string>;
 interface RecordItem { id: number | string; name: string }

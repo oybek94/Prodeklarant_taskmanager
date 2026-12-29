@@ -38,9 +38,12 @@ const sameNumbers = (source: string, translated: string): boolean => {
   return runs(a) === runs(b) || digits(a) === digits(b);
 };
 
-/** Harfma-harf saqlanishi shart: email, harf-raqamli kod (IPJSUZ22), SWIFT/BIC dan keyingi kod */
+/**
+ * Harfma-harf saqlanishi shart: email, harf-raqamli kod (IPJSUZ22), SWIFT/BIC dan keyingi kod.
+ * Email qismlari uzunligi cheklangan: cheksiz `+` da uzun matn serverni soniyalab band qilardi.
+ */
 const identifiers = (text: string): string[] => [
-  ...(text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []),
+  ...(text.match(/(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g) ?? []),
   ...(text.match(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6,}\b/g) ?? []),
   ...[...text.matchAll(/(?:SWIFT|СВИФТ|BIC)[^A-Z0-9]{0,10}([A-Z0-9]{8,11})\b/g)].map((match) => match[1]),
 ];

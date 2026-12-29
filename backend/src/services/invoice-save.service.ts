@@ -326,7 +326,8 @@ export interface SaveInvoiceResult {
 export async function saveInvoice(input: InvoiceInput, actor: { id: number; name: string }): Promise<SaveInvoiceResult> {
   const { taskId, clientId, invoiceNumber, contractNumber, contractId, date, currency, totalAmount, notes, items } = input;
   // O'zgarishlar tarixini faqat server yozadi: brauzerdan kelgani tarixni soxtalashtirishi yoki o'chirishi mumkin edi
-  const { changeLog: _ignored, ...additionalInfo } = input.additionalInfo ?? {};
+  // Tarjima keshini ham: u mijozning boshqa invoyslariga ko'chadi (invoice-translation.service.ts)
+  const { changeLog: _ignored, translatedRequisitesEn: _cache, ...additionalInfo } = input.additionalInfo ?? {};
 
   if (items && items.length > 0) {
     const weightError = validateItemWeights(items);

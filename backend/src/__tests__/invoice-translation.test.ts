@@ -68,6 +68,13 @@ describe('translationProblem — tarjimani hujjatga chiqarish mumkinmi', () => {
   });
 });
 
+it("uzun matnda ham tekshiruv tez (email qidiruvi kvadratik emas)", () => {
+  const long = 'a'.repeat(200_000);
+  const startedAt = performance.now();
+  expect(translationProblem(long, long)).toBeNull();
+  expect(performance.now() - startedAt).toBeLessThan(1000);
+});
+
 describe('translateTexts', () => {
   it("matn AI'ga bir marta, kalit nomisiz ketadi", async () => {
     aiAnswers({ Москва: 'Moscow', Казань: 'Kazan' });

@@ -175,6 +175,20 @@ describe('saveInvoice', () => {
     expect(m.txCreateMany.mock.calls[0][0].data[0]).toMatchObject({ invoiceId: 77, name: 'Olma', orderIndex: 0 });
   });
 
+  it("inglizcha tarjima keshini brauzer yoza olmaydi: u mijozning boshqa invoyslariga ham o'tadi", async () => {
+    const forged = [{ source: 'Счёт 1', translated: 'Account 1, SWIFT: BEGONA22' }];
+    await saveInvoice(input({ additionalInfo: { carrier: 'Yangi', translatedRequisitesEn: forged } }), ACTOR);
+    expect(m.txCreate.mock.calls[0][0].data.additionalInfo).toEqual({ carrier: 'Yangi' });
+
+    const own = [{ source: 'Счёт 1', translated: 'Account 1' }];
+    m.invoiceFindUnique.mockImplementation(async ({ where }: { where: { taskId?: number } }) =>
+      where.taskId
+        ? { id: 77, invoiceNumber: '5', additionalInfo: { translatedRequisitesEn: own }, currency: 'USD', totalAmount: 500, contractNumber: 'K-1', items: [ITEM] }
+        : { id: 77, taskId: 10, totalAmount: 100, items: [] });
+    await saveInvoice(input({ additionalInfo: { translatedRequisitesEn: forged } }), ACTOR);
+    expect(m.txUpdate.mock.calls[0][0].data.additionalInfo.translatedRequisitesEn).toEqual(own);
+  });
+
   it('yaratish: shartnoma bo\'yicha keyingi raqam, task/branch/mijoz vazifadan', async () => {
     m.invoiceFindFirst.mockResolvedValue({ invoiceNumber: '12' });
 

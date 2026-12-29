@@ -48,11 +48,15 @@ export function WorkerWindow({ worker, onClose, onSaved }: { worker?: EditableWo
     email: realEmail(worker?.email),
     password: '',
     role: worker?.role ?? 'DEKLARANT',
-    branchId: worker ? String(worker.branch?.id ?? ALL_BRANCHES) : '',
+    // Menejerda filial yozilmaydi: bu boshqa rolga ham "barcha filiallar" berilgan degani emas
+    branchId: worker?.branch ? String(worker.branch.id) : worker && worker.role !== 'MANAGER' ? ALL_BRANCHES : '',
     salary: worker?.salary ? groupMoney(String(Number(worker.salary))) : '',
   }, validateFor(worker));
   const { form, set, errors } = state;
   const text = (key: keyof WorkerForm) => ({ value: form[key], onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }) });
+
+  // Rol almashsa, cheklovsiz kirish o'zi bilan o'tib ketmaydi: filialni admin qaytadan tanlaydi
+  const setRole = (role: string) => set(form.branchId === ALL_BRANCHES && role !== worker?.role ? { role, branchId: '' } : { role });
 
   const save = () => {
     const salary = parseMoney(form.salary);
@@ -97,7 +101,7 @@ export function WorkerWindow({ worker, onClose, onSaved }: { worker?: EditableWo
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Rol" required>
           {(ids) => (
-            <select {...ids} {...text('role')} className={INPUT}>
+            <select {...ids} value={form.role} onChange={(e) => setRole(e.target.value)} className={INPUT}>
               {Object.entries(ROLE_META).map(([role, { label }]) => <option key={role} value={role}>{label}</option>)}
               {!(form.role in ROLE_META) && <option value={form.role}>{form.role}</option>}
             </select>
@@ -112,7 +116,7 @@ export function WorkerWindow({ worker, onClose, onSaved }: { worker?: EditableWo
           >
             {(ids) => (
               <select {...ids} {...text('branchId')} className={INPUT}>
-                {!worker && <option value="">Tanlang</option>}
+                {(!worker || !form.branchId) && <option value="">Tanlang</option>}
                 {worker && <option value={ALL_BRANCHES}>Barcha filiallar</option>}
                 {worker?.branch && !branches.data?.some(({ id }) => id === worker.branch!.id) && <option value={worker.branch.id}>{worker.branch.name}</option>}
                 {branches.data?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}

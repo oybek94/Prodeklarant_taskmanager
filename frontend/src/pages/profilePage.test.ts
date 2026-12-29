@@ -208,6 +208,20 @@ describe('admin xodim sahifasida', () => {
     expect(dialog()).toBeNull();
   });
 
+  it.each(['MANAGER', 'ADMIN'])("%s boshqa rolga o'tsa, barcha filiallar o'zi berilmaydi", async (from) => {
+    worker = { ...worker, role: from, branch: null };
+    await open('/workers/5');
+    await click('Tahrirlash');
+    await type(field('Rol'), 'DEKLARANT');
+    expect(field('Filial').value).toBe('');
+    await click('Saqlash');
+    expect(apiClient.put).not.toHaveBeenCalled();
+    expect(field('Filial').getAttribute('aria-invalid')).toBe('true');
+    await type(field('Filial'), '4');
+    await click('Saqlash');
+    expect(vi.mocked(apiClient.put).mock.calls[0][1]).toMatchObject({ role: 'DEKLARANT', branchId: 4 });
+  });
+
   it("yozilgani so'ramay yo'qolmaydi, xato maydon yonida chiqadi", async () => {
     await open('/workers/5');
     await click('Tahrirlash');

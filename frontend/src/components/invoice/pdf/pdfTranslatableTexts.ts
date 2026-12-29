@@ -14,15 +14,13 @@
 
 import type { ViewTab } from '../types';
 import { buildEffectiveColumnLabels } from './pdfColumnLabels';
-import { DEFAULT_ORIGIN_RU, fixedTranslation } from './pdfFixedTranslations';
+import { columnLabelKey, DEFAULT_ORIGIN_RU, fixedTranslation } from './pdfFixedTranslations';
 
 export const itemNameKey = (index: number): string => `item_name_${index}`;
 export const itemUnitKey = (index: number): string => `item_unit_${index}`;
 export const itemPackageKey = (index: number): string => `item_pkg_${index}`;
 /** Foydalanuvchi qo'shgan ustun (`custom_*`) katagi */
 export const itemCustomKey = (index: number, columnKey: string): string => `item_${index}_${columnKey}`;
-
-export const columnLabelKey = (columnKey: string): string => `col_${columnKey}`;
 
 interface CustomField {
   id: string;
@@ -53,7 +51,7 @@ export interface PdfTranslatableTextsInput {
  */
 const put = (texts: Record<string, string>, key: string, value?: unknown): void => {
   const trimmed = typeof value === 'string' ? value.trim() : '';
-  if (/\p{L}/u.test(trimmed) && fixedTranslation(trimmed) === undefined) texts[key] = trimmed;
+  if (/\p{L}/u.test(trimmed) && fixedTranslation(key, trimmed) === undefined) texts[key] = trimmed;
 };
 
 export const buildPdfTranslatableTexts = ({

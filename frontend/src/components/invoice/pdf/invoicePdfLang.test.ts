@@ -371,10 +371,15 @@ describe('Invoys PDF — tayyor tarjimalar', () => {
       .filter(([key]) => key !== 'actions' && key !== 'total').map(([, label]) => label));
     const totals = ['USD', 'RUB', 'EUR', 'UZS', ''].map((currency) => getTotalColumnLabel(currency, DEFAULT_COLUMN_LABELS.total));
     const uzs = buildEffectiveColumnLabels([], DEFAULT_COLUMN_LABELS, '', 'UZS').unitPrice;
-    const all = [...labels, ...totals, uzs, ...UNIT_OPTIONS, DEFAULT_ORIGIN_RU];
+    const headers = [...new Set([...labels, ...totals, uzs])];
+    const english = [
+      ...headers.map((text) => [text, fixedTranslation('col_x', text)]),
+      ...[...UNIT_OPTIONS, DEFAULT_ORIGIN_RU].map((text) => [text, fixedTranslation('item_unit_0', text)]),
+    ];
 
-    expect(all.filter((text) => fixedTranslation(text) === undefined)).toEqual([]);
-    expect(all.filter((text) => /[\u0400-\u04FF]/.test(fixedTranslation(text) ?? ''))).toEqual([]);
+    expect(english.filter(([, en]) => en === undefined || /[\u0400-\u04FF]/.test(en))).toEqual([]);
+    // Uzun sarlavha jadvalda tovar nomidan joy oladi
+    expect(headers.filter((text) => fixedTranslation('col_x', text)!.length > 15)).toEqual([]);
 
     const requested = Object.values(texts('invoice'));
     expect(requested).toContain('Категория товара');
@@ -385,6 +390,8 @@ describe('Invoys PDF — tayyor tarjimalar', () => {
   it("foydalanuvchi o'zgartirgan nom tayyor tarjima bilan almashtirilmaydi", () => {
     const { t } = createPdfI18n('en', { col_name: 'Goods (Uzbek origin)' });
     expect(t('col_name', 'Товар узбекского происхождения')).toBe('Goods (Uzbek origin)');
-    expect(t('col_name', 'Наименование товара')).toBe('Description of goods');
+    expect(t('col_name', 'Наименование товара')).toBe('Description');
+    // Bir xil ruscha matn: sarlavhada va katakda
+    expect([t('col_shtCount', 'шт'), t('item_unit_0', 'шт')]).toEqual(['Pcs', 'pcs']);
   });
 });

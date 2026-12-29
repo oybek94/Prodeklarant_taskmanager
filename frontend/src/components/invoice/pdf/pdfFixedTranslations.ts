@@ -15,31 +15,40 @@ const UNITS: Record<string, string> = {
   'кор': 'box', 'кор.': 'box', 'упак': 'pack', 'упак.': 'pack',
 };
 
-const FIXED: Record<string, string> = {
-  ...UNITS,
+/**
+ * Ustun sarlavhalari — ATAYLAB qisqa (2026-12-29 da foydalanuvchi tasdiqlagan ro'yxat):
+ * jadvalda 13 tagacha ustun bor, uzun sarlavha tovar nomidan joy oladi.
+ */
+const COLUMNS: Record<string, string> = {
   // `buildEffectiveColumnLabels`: birlik bitta bo'lsa "Цена за кг"
-  ...Object.fromEntries(Object.entries(UNITS).map(([ru, en]) => [`Цена за ${ru}`, `Price per ${en}`])),
-  'Цена за шт.': 'Price per piece',
-  'Цена за коробку': 'Price per box',
-  'Цена за упаковку': 'Price per pack',
-  'Цена за ед.изм.': 'Unit price',
-  'Цена за ед. изм. в узбекских сумах': 'Unit price in Uzbek sums',
+  ...Object.fromEntries(Object.entries(UNITS).map(([ru, en]) => [`Цена за ${ru}`, `Price/${en}`])),
+  'Цена за шт': 'Price/pc',
+  'Цена за шт.': 'Price/pc',
+  'Цена за коробку': 'Price/box',
+  'Цена за упаковку': 'Price/pack',
+  'Цена за ед.изм.': 'Price',
+  'Цена за ед. изм. в узбекских сумах': 'Price, UZS',
 
   '№': 'No.',
   'Код ТН ВЭД': 'HS code',
-  'Код PLU': 'PLU code',
-  'Наименование товара': 'Description of goods',
-  'Вид упаковки': 'Type of packaging',
-  'Кол-во упаковки': 'Number of packages',
+  'Код PLU': 'PLU',
+  'Наименование товара': 'Description',
+  'Вид упаковки': 'Packing',
+  'Кол-во упаковки': 'Packages',
   'Ед. изм.': 'Unit',
   'Паллеты': 'Pallets',
-  'Брутто': 'Gross weight',
-  'Нетто': 'Net weight',
-  'Сумма с НДС': 'Amount incl. VAT',
-  'Общая сумма в Долл. США': 'Total amount in US dollars',
-  'Общая сумма Рубли РФ': 'Total amount in Russian rubles',
-  'Общая сумма в Евро': 'Total amount in euros',
-  'Стоимость поставки в узбекских сумах': 'Value of supply in Uzbek sums',
+  'шт': 'Pcs',
+  'Брутто': 'Gross',
+  'Нетто': 'Net',
+  'Сумма с НДС': 'Total incl. VAT',
+  'Общая сумма в Долл. США': 'Total, USD',
+  'Общая сумма Рубли РФ': 'Total, RUB',
+  'Общая сумма в Евро': 'Total, EUR',
+  'Стоимость поставки в узбекских сумах': 'Total, UZS',
+};
+
+const VALUES: Record<string, string> = {
+  ...UNITS,
 
   // Standart qadoq turlari (Sozlamalar)
   'дер.ящик': 'wooden crate',
@@ -51,7 +60,12 @@ const FIXED: Record<string, string> = {
   [DEFAULT_ORIGIN_RU]: 'Republic of Uzbekistan',
 };
 
-export const fixedTranslation = (source: string): string | undefined => {
+/** Ustun sarlavhasining kaliti (`pdfTranslatableTexts.ts` dagi boshqa kalitlar bilan bir so'rovda) */
+export const columnLabelKey = (columnKey: string): string => `col_${columnKey}`;
+
+/** `key` — `i18n.t(key, source)` dagi kalit: "шт" sarlavhada "Pcs", katakda "pcs" */
+export const fixedTranslation = (key: string, source: string): string | undefined => {
+  const dictionary = key.startsWith('col_') ? COLUMNS : VALUES;
   const text = source.trim();
-  return Object.prototype.hasOwnProperty.call(FIXED, text) ? FIXED[text] : undefined;
+  return Object.prototype.hasOwnProperty.call(dictionary, text) ? dictionary[text] : undefined;
 };

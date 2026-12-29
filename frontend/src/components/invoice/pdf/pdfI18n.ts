@@ -242,7 +242,7 @@ export const createPdfI18n = (
   return {
     lang: 'en',
     L: EN,
-    t: (key, source) => fixedTranslation(source) ?? (translations?.[key]?.trim() || source),
+    t: (key, source) => fixedTranslation(key, source) ?? (translations?.[key]?.trim() || source),
     numberToWords: numberToWordsEn,
   };
 };

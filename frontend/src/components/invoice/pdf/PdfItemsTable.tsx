@@ -5,7 +5,8 @@ import { formatNumber, formatNumberFixed, formatUnitPrice, getCurrencySymbol, su
 import { scaleFont } from './pdfScale';
 import { createPdfI18n, type PdfI18n } from './pdfI18n';
 import { buildEffectiveColumnLabels } from './pdfColumnLabels';
-import { columnLabelKey, itemCustomKey, itemNameKey, itemPackageKey, itemUnitKey } from './pdfTranslatableTexts';
+import { columnLabelKey } from './pdfFixedTranslations';
+import { itemCustomKey, itemNameKey, itemPackageKey, itemUnitKey } from './pdfTranslatableTexts';
 
 interface PdfItemsTableProps {
   items: any[];

@@ -255,6 +255,8 @@ describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
     const sizes = (values: string[]) => goodsInfoRows(values.map((value) => ({ value }))).map((row) => row.length);
     expect([1, 3, 4, 5, 6, 9].map((n) => sizes(Array(n).fill('1')))).toEqual([[1], [3], [4], [3, 2], [3, 3], [3, 3, 3]]);
     expect(sizes(['1', 'x'.repeat(41), '2'])).toEqual([2, 1]);
+    // Telefonda qatorda 2 tadan
+    expect(goodsInfoRows(Array(5).fill({ value: '1' }), 2).map((row) => row.length)).toEqual([2, 2, 1]);
   });
 });
 

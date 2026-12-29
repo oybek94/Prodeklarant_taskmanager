@@ -484,6 +484,20 @@ describe('Jadval qatorlari va menyular', () => {
     expect(headers()).toEqual(expect.arrayContaining(expected.filter((label) => !label.startsWith('Цена'))));
   });
 
+  it("Урожай va xodim maydonlari jadval ostidagi kataklarda, tepadagi ro'yxatda takrorlanmaydi", async () => {
+    const customFields = [{ id: '1', label: 'Калибр', value: '65-100мм' }, { id: '2', label: 'Квант', value: '4.98' }, { id: '3', label: 'Сорт', value: '' }];
+    saved = { additionalInfo: { ...invoice.additionalInfo, harvestYear: '2026', temperature: '+2', customFields, visibleAdditionalInfoFields: { custom_2: false } } };
+    await open();
+    const cells = document.querySelector('.invoice-goods-info')!;
+    expect([...cells.querySelectorAll('dt, dd')].map((el) => el.textContent)).toEqual(['Урожай', '2026', 'Калибр', '65-100мм']);
+    expect(document.querySelector('.invoice-sum-words, .items-table-compact')!.compareDocumentPosition(cells) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Jadval nusxasi (rasm) shu soha ichidan olinadi
+    expect(document.querySelector('#invoice-screenshot-area')!.contains(cells)).toBe(true);
+    const card = document.querySelector('.invoice-additional-info-card')!.textContent;
+    expect(card).toContain('Температура');
+    expect(card).not.toMatch(/Урожай|Калибр/);
+  });
+
   it("inglizcha PDF: tarjima qilinmagan matn aytiladi, tarjima xizmati ishlamasa PDF yuklanmaydi", async () => {
     stages = [{ name: 'Invoys', status: 'TAYYOR' }];
     URL.createObjectURL ??= () => ''; URL.revokeObjectURL ??= () => {};

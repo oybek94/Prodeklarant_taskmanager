@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Icon } from '@iconify/react';
 import toast from 'react-hot-toast';
 import { CopyIconButton } from '../CopyIconButton';
 import type { ViewTab } from './types';
+import { shipmentFieldOrder } from './pdf/pdfGoodsFields';
 import { useIsMobile } from '../../utils/useIsMobile';
 
 /** Telefonda shuncha qatordan ko'pi "Yana N ta" tugmasi ostiga yig'iladi */
@@ -14,7 +15,6 @@ interface InvoiceAdditionalInfoDisplayProps {
   selectedContract: any;
   isBuyerConsignee: boolean;
   isAdditionalInfoVisible: (key: string) => boolean;
-  customFields: { id: string; label: string; value: string }[];
   specCustomFields: { id: string; label: string; value: string }[];
   packingCustomFields: { id: string; label: string; value: string }[];
   addressCopySuccess: boolean;
@@ -29,7 +29,6 @@ export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplay
   selectedContract,
   isBuyerConsignee,
   isAdditionalInfoVisible,
-  customFields,
   packingCustomFields,
   addressCopySuccess,
   setAddressCopySuccess,
@@ -38,35 +37,6 @@ export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplay
 }) => {
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
-  const fieldOrder = useMemo(() => {
-    const order = additionalFieldsOrder ? [...additionalFieldsOrder] : [];
-    const baseFields = ['shipmentPlace', 'destination', 'origin', 'manufacturer', 'orderNumber', 'gln', 'temperature', 'harvestYear'];
-    const activeOrder = order.length > 0 ? order : [...baseFields];
-    const customKeys = customFields.map(f => `custom_${f.id}`);
-    const allActiveKeys = new Set([...baseFields, ...customKeys]);
-    
-    const merged = activeOrder.filter(key => allActiveKeys.has(key));
-    
-    customKeys.forEach(key => {
-      if (!merged.includes(key)) {
-        const tempIdx = merged.indexOf('temperature');
-        if (tempIdx !== -1) {
-          merged.splice(tempIdx, 0, key);
-        } else {
-          merged.push(key);
-        }
-      }
-    });
-    
-    baseFields.forEach(key => {
-      if (!merged.includes(key)) {
-        merged.push(key);
-      }
-    });
-    
-    return merged;
-  }, [additionalFieldsOrder, customFields]);
-
   interface InfoRow {
     key: string;
     label: string;
@@ -96,15 +66,8 @@ export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplay
         return simple('Глобальный идентификационный номер GS1 (GLN)', form.gln);
       case 'temperature':
         return simple('Температура', form.temperature);
-      case 'harvestYear':
-        return simple('Урожай', form.harvestYear);
-      default: {
-        if (!key.startsWith('custom_')) return null;
-        const field = customFields.find((f) => f.id === key.replace('custom_', ''));
-        return field && isAdditionalInfoVisible(`custom_${field.id}`) && field.value
-          ? { key, label: field.label, value: field.value }
-          : null;
-      }
+      default:
+        return null;
     }
   };
 
@@ -118,7 +81,8 @@ export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplay
     isAdditionalInfoVisible('customsAddress') && form.customsAddress
       ? { key: 'customsAddress', label: 'Место там. очистки', value: form.customsAddress }
       : null,
-    ...fieldOrder.map(rowByKey),
+    // Урожай va xodim qo'shgan maydonlar jadval ostida (`InvoiceGoodsInfo`)
+    ...shipmentFieldOrder(additionalFieldsOrder).map(rowByKey),
     // Упаковочный лист maydonlari — faqat shu tabda
     ...(viewTab === 'packing'
       ? packingCustomFields.map((field): InfoRow | null =>

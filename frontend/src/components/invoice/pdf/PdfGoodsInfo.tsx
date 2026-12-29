@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from '@react-pdf/renderer';
 import { sectionFont } from './pdfFontSizes';
 import { scaleFont } from './pdfScale';
-import { goodsFieldOrder, goodsInfoRows } from './pdfGoodsFields';
+import { HARVEST_FIELD, goodsInfoCells, goodsInfoRows } from './pdfGoodsFields';
 import { createPdfI18n, type PdfI18n } from './pdfI18n';
 
 interface PdfGoodsInfoProps {
@@ -31,15 +31,10 @@ export const PdfGoodsInfo: React.FC<PdfGoodsInfoProps> = ({
   const sc = (v: number) => Math.round(v * scale);
   const { L, t } = i18n ?? createPdfI18n();
 
-  const cells = goodsFieldOrder(customFields, additionalFieldsOrder)
-    .filter((key) => isAdditionalInfoVisible(key))
-    .map((key) => {
-      const field = customFields.find((f) => `custom_${f.id}` === key);
-      return field
-        ? { key, label: t(`custom_label_${field.id}`, field.label), value: field.value ? t(`custom_value_${field.id}`, String(field.value)) : '' }
-        : { key, label: L.harvestYear, value: form.harvestYear ? t('harvestYear', String(form.harvestYear)) : '' };
-    })
-    .filter((cell) => cell.value);
+  const cells = goodsInfoCells(form.harvestYear, customFields, isAdditionalInfoVisible, additionalFieldsOrder)
+    .map(({ key, label, value }) => key === HARVEST_FIELD
+      ? { key, label: L.harvestYear, value: t(key, value) }
+      : { key, label: t(key.replace('custom_', 'custom_label_'), label), value: t(key.replace('custom_', 'custom_value_'), value) });
   if (cells.length === 0) return null;
 
   const valueFont = sectionFont(fontSize, 9, scale);

@@ -32,7 +32,7 @@ const table = (canEdit: boolean) => h(InvoiceItemsTable, {
   setColumnsDropdownOpen: noop, setVisibleColumnsAndPersist: noop, setColumnLabels: noop, addItem: noop, removeItem: noop, handleItemChange: noop,
   handleCustomFieldChange: noop, handleNameChange: noop, handleNameEnChange: noop, handleGrossWeightChange: noop, handleNetWeightChange: noop,
   applyGrossWeightFormula: noop, applyNetWeightFormula: noop, getGrossWeightDisplayValue: () => '', getNetWeightDisplayValue: () => '', handlePackagesCountChange: noop,
-  applyPackagesCountFormula: noop, getPackagesCountDisplayValue: () => '', packagingTypes: [], applyMassNetWeightFormula: noop,
+  applyPackagesCountFormula: noop, getPackagesCountDisplayValue: () => '', packagingTypes: [], applyMassNetWeightFormula: noop, goodsInfo: [],
   form: { ...DEFAULT_INVOICE_FORM_STATE, additionalInfo: { tareRules: [{ packageType: 'Коробка', tareWeight: 1 }] } }, setForm: noop,
 });
 

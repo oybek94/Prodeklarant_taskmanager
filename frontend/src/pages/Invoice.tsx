@@ -41,6 +41,7 @@ import { InvoiceHeader } from '../components/invoice/InvoiceHeader';
 import { InvoiceItemsTable } from '../components/invoice/InvoiceItemsTable';
 import { InvoiceBottomActions } from '../components/invoice/InvoiceBottomActions';
 import { InvoiceNotes } from '../components/invoice/InvoiceNotes';
+import { goodsInfoCells } from '../components/invoice/pdf/pdfGoodsFields';
 import { InvoiceConflictWarning } from '../components/invoice/InvoiceConflictWarning';
 import { InvoiceErrorReport } from '../components/invoice/InvoiceErrorReport';
 import { InvoiceLockedNotice } from '../components/invoice/InvoiceLockedNotice';
@@ -524,6 +525,11 @@ const Invoice = () => {
   }, []);
 
 
+  const goodsInfo = useMemo(
+    () => goodsInfoCells(form.harvestYear, customFields, isAdditionalInfoVisible, additionalFieldsOrder),
+    [form.harvestYear, customFields, isAdditionalInfoVisible, additionalFieldsOrder]
+  );
+
   const orderedVisibleColumns = useMemo(
     () => orderVisibleColumns(columnOrder, effectiveColumns, items),
     [columnOrder, effectiveColumns, items]
@@ -954,7 +960,6 @@ const Invoice = () => {
                     selectedContract={selectedContract}
                     isBuyerConsignee={isBuyerConsignee}
                     isAdditionalInfoVisible={isAdditionalInfoVisible}
-                    customFields={customFields}
                     specCustomFields={specCustomFields}
                     packingCustomFields={packingCustomFields}
                     addressCopySuccess={addressCopySuccess}
@@ -1008,6 +1013,7 @@ const Invoice = () => {
                     form={form}
                     setForm={setForm}
                     showItemErrors={showItemErrors}
+                    goodsInfo={goodsInfo}
                   />
                 </div>
 

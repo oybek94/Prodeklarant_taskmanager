@@ -4,6 +4,8 @@ import type { PackagingTypeItem } from '../../types/settings';
 import { UNIT_OPTIONS, DEFAULT_COLUMN_LABELS } from './types';
 import { unitPriceColumnLabel } from './pdf/pdfColumnLabels';
 import { formatNumber, formatNumberFixed, formatUnitPrice, numberToWordsRu, getCurrencySymbol, sumItemTotals } from './invoiceUtils';
+import { InvoiceGoodsInfo } from './InvoiceGoodsInfo';
+import type { GoodsInfoCell } from './pdf/pdfGoodsFields';
 import { InvoiceWeightSummary } from './InvoiceWeightSummary';
 import InvoiceFieldHint from './InvoiceFieldHint';
 import type { InvoiceFieldHintKey } from '../../constants/invoiceFieldHints';
@@ -54,6 +56,8 @@ interface InvoiceItemsTableProps {
   form: InvoiceFormData;
   setForm: React.Dispatch<React.SetStateAction<InvoiceFormData>>;
   showItemErrors?: boolean;
+  /** Jadval ostidagi kataklar (Урожай, Калибр, Квант...) */
+  goodsInfo: GoodsInfoCell[];
 }
 
 export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
@@ -97,6 +101,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
   form,
   setForm,
   showItemErrors,
+  goodsInfo,
 }) => {
   const isReadonly = isPdfMode || viewTab === 'spec' || viewTab === 'packing';
   const { tableRef, handleCellKeyDown } = useTableKeyboardNav();
@@ -862,6 +867,8 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
           </>
         )}
       </>
+
+      <InvoiceGoodsInfo cells={goodsInfo} />
 
       {!isPdfMode && viewTab !== 'spec' && (
         <>

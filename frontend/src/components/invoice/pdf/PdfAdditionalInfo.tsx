@@ -1,15 +1,15 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Text, View } from '@react-pdf/renderer';
 import { styles } from './PdfStyles';
 import { sectionFont, sectionTitleFont } from './pdfFontSizes';
 import { createPdfI18n, type PdfI18n } from './pdfI18n';
 import { DEFAULT_ORIGIN_RU } from './pdfFixedTranslations';
+import { shipmentFieldOrder } from './pdfGoodsFields';
 
 interface PdfAdditionalInfoProps {
   form: any;
   viewTab: 'invoice' | 'spec' | 'packing' | 'pricelist';
   isAdditionalInfoVisible: (key: string) => boolean;
-  customFields: { id: string; label: string; value: string }[];
   specCustomFields: { id: string; label: string; value: string }[];
   packingCustomFields: { id: string; label: string; value: string }[];
   additionalFieldsOrder?: string[];
@@ -35,7 +35,6 @@ export const PdfAdditionalInfo: React.FC<PdfAdditionalInfoProps> = ({
   form,
   viewTab,
   isAdditionalInfoVisible,
-  customFields,
   packingCustomFields,
   additionalFieldsOrder,
   scale = 1,
@@ -44,29 +43,7 @@ export const PdfAdditionalInfo: React.FC<PdfAdditionalInfoProps> = ({
 }) => {
   const sc = (v: number) => Math.round(v * scale);
   const { L, t } = i18n ?? createPdfI18n();
-  const fieldOrder = useMemo(() => {
-    const order = additionalFieldsOrder ? [...additionalFieldsOrder] : [];
-    const baseFields = ['shipmentPlace', 'destination', 'origin', 'manufacturer', 'orderNumber', 'gln', 'temperature', 'harvestYear'];
-    const activeOrder = order.length > 0 ? order : [...baseFields];
-    const customKeys = customFields.map(f => `custom_${f.id}`);
-    const allActiveKeys = new Set([...baseFields, ...customKeys]);
-
-    let merged = activeOrder.filter(key => allActiveKeys.has(key));
-
-    customKeys.forEach(key => {
-      if (!merged.includes(key)) {
-        const tempIdx = merged.indexOf('temperature');
-        if (tempIdx !== -1) merged.splice(tempIdx, 0, key);
-        else merged.push(key);
-      }
-    });
-
-    baseFields.forEach(key => {
-      if (!merged.includes(key)) merged.push(key);
-    });
-
-    return merged;
-  }, [additionalFieldsOrder, customFields]);
+  const fieldOrder = shipmentFieldOrder(additionalFieldsOrder);
 
   const renderFieldByKey = (key: string) => {
     switch (key) {
@@ -98,25 +75,7 @@ export const PdfAdditionalInfo: React.FC<PdfAdditionalInfoProps> = ({
         return isAdditionalInfoVisible('temperature') && form.temperature
           ? <Row key={key} label={L.temperature} value={t('temperature', form.temperature)} scale={scale} fontSize={fontSize} />
           : null;
-      case 'harvestYear':
-        return isAdditionalInfoVisible('harvestYear') && form.harvestYear
-          ? <Row key={key} label={L.harvestYear} value={t('harvestYear', form.harvestYear)} scale={scale} fontSize={fontSize} />
-          : null;
       default:
-        if (key.startsWith('custom_')) {
-          const fieldId = key.replace('custom_', '');
-          const field = customFields.find(f => f.id === fieldId);
-          if (!field) return null;
-          return isAdditionalInfoVisible(`custom_${field.id}`) && field.value
-            ? <Row
-                key={field.id}
-                label={t(`custom_label_${field.id}`, field.label)}
-                value={t(`custom_value_${field.id}`, field.value)}
-                scale={scale}
-                fontSize={fontSize}
-              />
-            : null;
-        }
         return null;
     }
   };
@@ -132,14 +91,7 @@ export const PdfAdditionalInfo: React.FC<PdfAdditionalInfoProps> = ({
     (isAdditionalInfoVisible('deliveryTerms') && !!form.deliveryTerms) ||
     (isAdditionalInfoVisible('vehicleNumber') && !!form.vehicleNumber) ||
     (isAdditionalInfoVisible('customsAddress') && !!form.customsAddress) ||
-    fieldOrder.some((key) => {
-      if (key === 'origin') return isAdditionalInfoVisible('origin');
-      if (key.startsWith('custom_')) {
-        const field = customFields.find((f) => `custom_${f.id}` === key);
-        return !!field && isAdditionalInfoVisible(`custom_${field.id}`) && !!field.value;
-      }
-      return isAdditionalInfoVisible(key) && !!form[key];
-    });
+    fieldOrder.some((key) => isAdditionalInfoVisible(key) && (key === 'origin' || !!form[key]));
 
   if (!hasAnyField) return null;
 

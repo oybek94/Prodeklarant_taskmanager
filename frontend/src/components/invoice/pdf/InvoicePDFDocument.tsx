@@ -5,6 +5,7 @@ import { PdfHeader } from './PdfHeader';
 import { PdfParties } from './PdfParties';
 import { PdfAdditionalInfo } from './PdfAdditionalInfo';
 import { PdfItemsTable } from './PdfItemsTable';
+import { PdfGoodsInfo } from './PdfGoodsInfo';
 import { PdfNotes } from './PdfNotes';
 import { PdfSignatures } from './PdfSignatures';
 import { PdfPriceList } from './PdfPriceList';
@@ -161,7 +162,6 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({
               form={form}
               viewTab={viewTab}
               isAdditionalInfoVisible={isAdditionalInfoVisible}
-              customFields={customFields}
               specCustomFields={specCustomFields}
               packingCustomFields={packingCustomFields}
               additionalFieldsOrder={additionalFieldsOrder}
@@ -181,6 +181,16 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({
               showSumWords={viewTab !== 'packing' && orderedVisibleColumns.includes('total')}
               scale={scale}
               fontSize={fs.itemsTable}
+              i18n={i18n}
+            />
+
+            <PdfGoodsInfo
+              form={form}
+              customFields={customFields}
+              isAdditionalInfoVisible={isAdditionalInfoVisible}
+              additionalFieldsOrder={additionalFieldsOrder}
+              scale={scale}
+              fontSize={fs.additionalInfo}
               i18n={i18n}
             />
 

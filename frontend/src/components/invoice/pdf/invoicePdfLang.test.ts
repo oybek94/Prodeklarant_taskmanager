@@ -17,6 +17,7 @@ import { Font, pdf } from '@react-pdf/renderer';
 import { InvoicePDFDocument, type InvoicePDFDocumentProps } from './InvoicePDFDocument';
 import { buildPdfTranslatableTexts } from './pdfTranslatableTexts';
 import { createPdfI18n } from './pdfI18n';
+import { goodsInfoRows } from './pdfGoodsFields';
 import { buildEffectiveColumnLabels } from './pdfColumnLabels';
 import { DEFAULT_ORIGIN_RU, fixedTranslation } from './pdfFixedTranslations';
 import { DEFAULT_COLUMN_LABELS, UNIT_OPTIONS } from '../types';
@@ -224,6 +225,38 @@ const fakeTranslations = (requested: Record<string, string>): Record<string, str
   Object.fromEntries(
     Object.keys(requested).map((key, i) => [key, `EN${i}-${key.replace(/[^A-Za-z0-9_]/g, '')}`]),
   );
+
+describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
+  const goods = {
+    form: { ...form, harvestYear: '2026' },
+    customFields: [{ id: 'a', label: 'Калибр', value: '65-100мм' }, { id: 'b', label: 'Квант', value: '4.98' }, { id: 'c', label: 'Сорт', value: '' }],
+  };
+
+  it("Урожай va xodim maydonlari «Сумма прописью» dan keyin, tepada takrorlanmaydi", async () => {
+    for (const viewTab of ['invoice', 'spec', 'packing'] as const) {
+      const lines = await renderLines({ ...baseProps(viewTab), ...goods, additionalFieldsOrder: ['custom_b', 'temperature', 'harvestYear'] });
+      const at = (text: string) => lines.indexOf(text);
+      expect(at('Квант')).toBeGreaterThan(lines.findIndex((line) => line.startsWith(viewTab === 'packing' ? 'Всего' : 'Сумма прописью')));
+      // Xodim qo'ygan tartib saqlanadi; bo'sh maydon katak olmaydi
+      expect(lines.slice(at('Квант'), at('Квант') + 6)).toEqual(['Квант', '4.98', 'Урожай', '2026', 'Калибр', '65-100мм']);
+      expect(lines).not.toContain('Сорт');
+      expect(lines.filter((line) => /Квант|Урожай|Калибр/.test(line))).toHaveLength(3);
+      expect(lines.some((line) => line.startsWith('Температура'))).toBe(true);
+    }
+  }, 60_000);
+
+  it("yashirilgan maydon chiqmaydi", async () => {
+    const drawn = await renderText({ ...baseProps('invoice'), ...goods, isAdditionalInfoVisible: (key) => key !== 'custom_a' && key !== 'harvestYear' });
+    expect(drawn).toContain('Квант');
+    expect(drawn).not.toMatch(/Калибр|Урожай/);
+  }, 60_000);
+
+  it("kataklar qatorlarga teng bo'linadi, uzun qiymat butun qatorni oladi", () => {
+    const sizes = (values: string[]) => goodsInfoRows(values.map((value) => ({ value }))).map((row) => row.length);
+    expect([1, 3, 4, 5, 6, 9].map((n) => sizes(Array(n).fill('1')))).toEqual([[1], [3], [4], [3, 2], [3, 3], [3, 3, 3]]);
+    expect(sizes(['1', 'x'.repeat(41), '2'])).toEqual([2, 1]);
+  });
+});
 
 describe('Invoys PDF — til', () => {
   it('ruscha hujjat ruscha yorliqlar bilan chiziladi', async () => {

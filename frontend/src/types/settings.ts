@@ -11,42 +11,24 @@ export interface PackagingTypeItem {
   tareMax?: number | null;
 }
 
+/** Pul maydonlari Decimal: BXM va ish haqi serverdan matn bo'lib keladi */
 export interface BXMConfig {
   id: number;
-  amountUsd: number;
-  amountUzs: number;
+  amountUsd: number | string;
+  amountUzs: number | string;
   effectiveFrom: string;
-  note?: string;
-  createdAt: string;
+  note?: string | null;
 }
 
 export interface StatePayment {
   id: number;
-  certificatePayment: number;
-  psrPrice: number;
-  workerPrice: number;
-  customsPayment: number;
   st1Payment: number;
   fitoPayment: number;
   fumigationPayment: number;
   internalCertPayment: number;
-  certificatePaymentUsd?: number;
-  certificatePaymentUzs?: number;
-  psrPriceUsd?: number;
-  psrPriceUzs?: number;
-  workerPriceUsd?: number;
-  workerPriceUzs?: number;
-  customsPaymentUsd?: number;
-  customsPaymentUzs?: number;
-  st1PaymentUsd?: number;
-  st1PaymentUzs?: number;
-  fitoPaymentUsd?: number;
-  fitoPaymentUzs?: number;
-  fumigationPaymentUsd?: number;
-  fumigationPaymentUzs?: number;
-  internalCertPaymentUsd?: number;
-  internalCertPaymentUzs?: number;
   createdAt: string;
+  /** Shu qiymatlar amal qilgan davrda ochilgan vazifalar */
+  taskCount: number;
 }
 
 export interface Branch {
@@ -80,10 +62,8 @@ export interface CompanySettings {
   correspondentBankSwift?: string;
 }
 
-export interface CertifierFeeConfig {
+export interface CertifierFees {
   id: number;
-  branchId: number;
-  branch?: { id: number; name: string };
   st1Rate: number;
   fitoRate: number;
   aktRate: number;
@@ -91,25 +71,25 @@ export interface CertifierFeeConfig {
   hiredWorkerRate: number;
   serviceFeeTaxRatePercent: number;
   createdAt: string;
-  updatedAt: string;
 }
 
-export interface YearlyGoalConfig {
-  id: number;
+export interface BranchCertifierFees {
+  branch: Pick<Branch, 'id' | 'name' | 'isActive'>;
+  current: CertifierFees | null;
+  previous: CertifierFees | null;
+}
+
+export interface YearlyGoal {
   year: number;
   targetTasks: number;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface KpiConfig {
   id: number;
   stageName: string;
-  price: number;
+  price: number | string;
   effectiveFrom: string;
-  note?: string;
-  createdAt: string;
-  updatedAt: string;
+  note?: string | null;
 }
 
 export interface RegionCode {
@@ -117,25 +97,17 @@ export interface RegionCode {
   name: string;
   internalCode: string;
   externalCode: string;
-  createdAt: string;
 }
 
+/** Uchalasi ham shablon yuklab olingan paytdan, daqiqada */
 export interface ProcessSetting {
-  id: number;
   processType: 'TIR' | 'CERT' | 'DECLARATION';
-  estimatedTime: number;
   reminder1: number;
   reminder2: number;
   reminder3: number;
-  updatedAt: string;
 }
 
-export const PROCESS_TYPE_LABELS: Record<string, string> = {
-  TIR: 'TIR-SMR',
-  CERT: 'Zayavka',
-  DECLARATION: 'Deklaratsiya',
-};
-
+/** Vazifadagi 8 ta bosqich va server birinchi hisobda oladigan odatiy narx (dollarda) */
 export const STAGE_PRICE_DEFAULTS = [
   { stageName: 'Invoys', price: 3.0 },
   { stageName: 'Zayavka', price: 3.0 },

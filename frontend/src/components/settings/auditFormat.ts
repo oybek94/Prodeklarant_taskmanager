@@ -1,3 +1,5 @@
+import { formatDateTime } from '../../utils/dateFormatting';
+
 /** Jurnal yozuvini o'qiladigan matnga aylantirish (GET /api/audit) */
 export interface AuditRow {
   id: number;
@@ -9,9 +11,35 @@ export interface AuditRow {
   payload: Record<string, unknown> | null;
 }
 
-export const ENTITY_LABELS: Record<string, string> = {
+const ENTITY_LABELS: Record<string, string> = {
   INVOICE: 'Invoys', TASK: 'Vazifa', CONTRACT: 'Shartnoma', CLIENT: 'Mijoz', DOCUMENT: 'Hujjat', TRANSACTION: 'Tranzaksiya',
-  USER: 'Xodim', EMAIL: 'Xat', SYSTEM: 'Baza zaxirasi', SERVICE_AGREEMENT: 'Xizmat shartnomasi', LEAD: 'Lid', COMPANY_SETTINGS: 'Kompaniya sozlamalari',
+  USER: 'Xodim', WORKERS: 'Xodim hisobi', WORKER_PAYMENTS: "Xodimga to'lov", EMAIL: 'Xat', SERVICE_AGREEMENT: 'Xizmat shartnomasi', LEAD: 'Lid',
+  // Sozlamalar bo'limlari
+  COMPANY_SETTINGS: 'Kompaniya sozlamalari', YEARLY_GOAL_CONFIG: 'Yillik maqsad', BXM: 'BXM', STATE_PAYMENTS: "Davlat to'lovlari", CERTIFIER_FEE_CONFIG: 'Sertifikatchi tariflari',
+  KPI: 'Ish haqi narxlari', BRANCHES: 'Filial', REGION_CODES: 'Hudud kodi', TNVED_PRODUCTS: 'Mahsulot', PACKAGING_TYPES: 'Qadoq turi', PROCESS: 'Jarayon', SYSTEM: 'Baza zaxirasi',
+  DASHBOARD_NOTES: 'Bosh sahifadagi eslatma', FUMIGATION_REMINDERS: 'Fumigatsiya eslatmasi', RECOMMENDED_PRICES: 'Tavsiya narxi', MEDALS: 'Medal', FAQ: 'FAQ',
+  TRAINING: "O'qitish", LESSONS: 'Dars', EXAMS: 'Imtihon', UPLOAD: 'Fayl yuklash', AI: 'AI yordamchi',
+};
+
+/** Jurnaldagi "Bo'lim" tanlovi, alifbo tartibida */
+export const ENTITY_OPTIONS = Object.entries(ENTITY_LABELS).sort(([, a], [, b]) => a.localeCompare(b));
+
+/** So'rov maydonlarining odamcha nomi; ro'yxatda yo'g'i o'z kaliti bilan chiqadi */
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Nomi', code: 'Kodi', botanicalName: 'Botanika nomi', tareMin: 'Tara eng kami', tareMax: "Tara eng ko'pi", internalCode: 'Ichki kod', externalCode: 'Tashqi kod',
+  legalAddress: 'Yuridik manzil', actualAddress: 'Haqiqiy manzil', inn: 'INN', director: 'Direktor', phone: 'Telefon', email: 'Email', bankName: 'Bank nomi', bankAddress: 'Bank manzili',
+  bankAccount: 'Hisob raqami', mfo: 'MFO', swiftCode: 'SWIFT kodi', correspondentBank: 'Vakil bank nomi', correspondentBankAddress: 'Vakil bank manzili', correspondentBankSwift: 'Vakil bank SWIFT kodi',
+  year: 'Yil', targetTasks: 'Vazifalar soni', amountUzs: "So'mda", amountUsd: 'Dollarda', effectiveFrom: 'Qachondan', st1Payment: 'ST-1', fitoPayment: 'FITO', fumigationPayment: 'Fumigatsiya', internalCertPayment: 'Ichki sertifikat',
+  branchId: 'Filial №', st1Rate: 'ST-1', fitoRate: 'FITO', aktRate: 'Ichki akt', fumigationRate: 'Fumigatsiya', hiredWorkerRate: 'Yollanma ishchi', serviceFeeTaxRatePercent: "Xizmat haqi solig'i, %",
+  defaultRegionCodeId: 'Tuman №', regionText: 'Viloyat matni', isActive: 'Ishlayapti', clientId: 'Mijoz №', workerId: 'Xodim №', taskId: 'Vazifa №',
+  amount: 'Summa', currency: 'Valyuta', date: 'Sana', type: 'Turi', status: 'Holati', comment: 'Izoh', note: 'Izoh', paymentMethod: "To'lov usuli", expenseCategory: 'Kategoriya',
+};
+
+/** ISO sana jurnalda Toshkent vaqtida o'qiladi */
+const valueText = (key: string, value: unknown): string => {
+  if (typeof value === 'boolean') return value ? 'ha' : "yo'q";
+  if (key === 'effectiveFrom' && typeof value === 'string' && !Number.isNaN(Date.parse(value))) return formatDateTime(value);
+  return (str(value) || JSON.stringify(value) || '').slice(0, 330);
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -62,7 +90,7 @@ export const detailLines = (row: AuditRow): string[] => {
   if (uploads.length > 0) lines.push(`Yuklangan fayllar: ${uploads.join(', ')}${payload.omittedFiles ? ` va yana ${str(payload.omittedFiles)} ta` : ''}`);
   if (Object.keys(detail).length > 0) return lines;
   const body = Object.entries(record(payload.body)).filter(([, value]) => value !== null && value !== '');
-  return [...lines, ...body.map(([key, value]) => `${key}: ${(str(value) || JSON.stringify(value) || '').slice(0, 330)}`)];
+  return [...lines, ...body.map(([key, value]) => `${FIELD_LABELS[key] ?? key}: ${valueText(key, value)}`)];
 };
 
 /** "Chrome · Windows" — to'liq User-Agent o'rniga */

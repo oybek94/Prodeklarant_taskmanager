@@ -1,190 +1,61 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
+import { setAuditDetail } from '../middleware/audit';
 import { requireAuth, requireSelfOrAdmin } from '../middleware/auth';
 import { z } from 'zod';
 import { getWorkerKpiStats } from '../services/kpi';
 
 const router = Router();
 
-// ─── Barcha aktiv stage nomlarini olish (distinct) ───
-router.get('/stages', requireAuth(), async (_req, res) => {
-  const configs = await prisma.kpiConfig.findMany({
-    select: { stageName: true },
-    distinct: ['stageName'],
-    orderBy: { stageName: 'asc' },
-  });
-  res.json(configs.map(c => c.stageName));
-});
-
-// ─── Yangi stage qo'shish (boshlang'ich narx bilan) ───
-router.post('/stages', requireAuth('ADMIN'), async (req, res) => {
-  const schema = z.object({
-    stageName: z.string().min(1),
-    price: z.number().nonnegative(),
-  });
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-
-  // Tekshiruv — allaqachon mavjudmi
-  const existing = await prisma.kpiConfig.findFirst({
-    where: { stageName: parsed.data.stageName },
-  });
-  if (existing) {
-    return res.status(400).json({ error: 'Bu nomdagi jarayon allaqachon mavjud' });
-  }
-
-  const result = await prisma.kpiConfig.create({
-    data: {
-      stageName: parsed.data.stageName,
-      price: parsed.data.price,
-      effectiveFrom: new Date(),
-      note: 'Yangi jarayon qo\'shildi',
-    },
-  });
-  res.json(result);
-});
-
-// ─── Stage'ni o'chirish (KpiConfig yozuvlarini o'chirish, KpiLog'lar saqlanadi) ───
-router.delete('/stages/:stageName', requireAuth('ADMIN'), async (req, res) => {
-  const stageName = decodeURIComponent(req.params.stageName);
-
-  // KpiLog'dagi tarixiy yozuvlar saqlanadi — faqat KpiConfig'lar o'chiriladi
-  const deleted = await prisma.kpiConfig.deleteMany({
-    where: { stageName },
-  });
-
-  res.json({
-    success: true,
-    deletedCount: deleted.count,
-    message: `"${stageName}" jarayoni o'chirildi. Tarixiy hisob-kitoblar saqlanib qoldi.`,
-  });
-});
-
-// ─── Joriy narxlarni olish (har bir stage uchun eng so'nggi effectiveFrom <= now) ───
-router.get('/configs/current', requireAuth(), async (_req, res) => {
-  const now = new Date();
-  const allConfigs = await prisma.kpiConfig.findMany({
-    where: { effectiveFrom: { lte: now } },
-    orderBy: [{ stageName: 'asc' }, { effectiveFrom: 'desc' }],
-  });
-
-  // Har bir stageName uchun eng so'nggi yozuvni olish
-  const currentMap = new Map<string, typeof allConfigs[0]>();
-  for (const cfg of allConfigs) {
-    if (!currentMap.has(cfg.stageName)) {
-      currentMap.set(cfg.stageName, cfg);
-    }
-  }
-
-  res.json(Array.from(currentMap.values()));
-});
-
-// ─── Barcha tarixni olish (guruhlab) ───
+// ─── Hamma narxlar, yangisi oldin: amaldagi, oldingi va rejalashtirilganini sahifa o'zi ajratadi ───
 router.get('/configs/history', requireAuth(), async (_req, res) => {
   const configs = await prisma.kpiConfig.findMany({
-    orderBy: [{ effectiveFrom: 'desc' }, { stageName: 'asc' }],
+    orderBy: [{ effectiveFrom: 'desc' }, { id: 'desc' }],
   });
   res.json(configs);
 });
 
-// ─── Eski endpoint - backward compat ───
-router.get('/configs', requireAuth(), async (_req, res) => {
-  const now = new Date();
-  const allConfigs = await prisma.kpiConfig.findMany({
-    where: { effectiveFrom: { lte: now } },
-    orderBy: [{ stageName: 'asc' }, { effectiveFrom: 'desc' }],
-  });
-
-  const currentMap = new Map<string, typeof allConfigs[0]>();
-  for (const cfg of allConfigs) {
-    if (!currentMap.has(cfg.stageName)) {
-      currentMap.set(cfg.stageName, cfg);
-    }
-  }
-
-  res.json(Array.from(currentMap.values()));
-});
-
-// ─── Yangi narxlar to'plami qo'shish (bir vaqtda barcha stagelar uchun) ───
+// ─── Yangi narxlar: faqat o'zgargan bosqichlar, bitta sanadan ───
+// Bor yozuv ustidan yozilmaydi. Bosqich qo'shish va o'chirish yo'q: 8 ta bosqich STAGE_TEMPLATES da qotirilgan
 const batchCreateSchema = z.object({
-  effectiveFrom: z.string().transform((s) => new Date(s)),
-  note: z.string().optional(),
+  effectiveFrom: z.string().datetime({ offset: true, message: 'Sanani tanlang' }).optional(), // berilmasa hozirdan
+  note: z.string().trim().max(500, 'Izoh juda uzun').optional(),
   prices: z.array(z.object({
-    stageName: z.string(),
-    price: z.number().nonnegative(),
-  })),
+    stageName: z.string().trim().min(1),
+    price: z.number({ message: 'Narxni yozing' }).nonnegative("Narx manfiy bo'lmaydi"),
+  })).min(1, "Hech bir narx o'zgarmagan"),
 });
 
 router.post('/configs/batch', requireAuth('ADMIN'), async (req, res) => {
   const parsed = batchCreateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
 
-  const { effectiveFrom, note, prices } = parsed.data;
+  const { note, prices } = parsed.data;
+  const effectiveFrom = parsed.data.effectiveFrom ? new Date(parsed.data.effectiveFrom) : new Date();
 
+  const old = await Promise.all(prices.map(({ stageName }) => prisma.kpiConfig.findFirst({
+    where: { stageName, effectiveFrom: { lte: effectiveFrom } },
+    orderBy: [{ effectiveFrom: 'desc' }, { id: 'desc' }],
+    select: { price: true },
+  })));
   const result = await prisma.$transaction(
-    prices.map((item) =>
-      prisma.kpiConfig.create({
-        data: {
-          stageName: item.stageName,
-          price: item.price,
-          effectiveFrom,
-          note: note || null,
-        },
-      })
-    )
+    prices.map((item) => prisma.kpiConfig.create({ data: { ...item, effectiveFrom, note: note || null } }))
   );
+  setAuditDetail(res, {
+    changes: prices.map(({ stageName, price }, i) => ({ fieldLabel: stageName, oldValue: String(old[i]?.price ?? '—'), newValue: String(price) })),
+  });
   res.json(result);
 });
 
-// ─── Eski PUT endpoint (backward compat - joriy narxlarni yangilash) ───
-const updateSchema = z.object({
-  stageName: z.string(),
-  price: z.number().nonnegative(),
-});
-
-router.put('/configs', requireAuth('ADMIN'), async (req, res) => {
-  const parsed = updateSchema.array().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-
-  const result = await prisma.$transaction(
-    parsed.data.map((item) =>
-      prisma.kpiConfig.create({
-        data: {
-          stageName: item.stageName,
-          price: item.price,
-          effectiveFrom: new Date(),
-        },
-      })
-    )
-  );
-  res.json(result);
-});
-
-// ─── Yozuvni yangilash ───
-router.put('/configs/:id', requireAuth('ADMIN'), async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  if (isNaN(id)) return res.status(400).json({ error: "Noto'g'ri ID" });
-
-  const schema = z.object({
-    price: z.number().nonnegative().optional(),
-    note: z.string().optional(),
-  });
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-
-  const updated = await prisma.kpiConfig.update({
-    where: { id },
-    data: parsed.data,
-  });
-  res.json(updated);
-});
-
-// ─── Yozuvni o'chirish ───
+// ─── Rejalashtirilgan narxni bekor qilish: kuchga kirgani o'chmaydi, u bilan ish haqi hisoblangan ───
 router.delete('/configs/:id', requireAuth('ADMIN'), async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  if (isNaN(id)) return res.status(400).json({ error: "Noto'g'ri ID" });
-
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "Noto'g'ri ID" });
+  const record = await prisma.kpiConfig.findUnique({ where: { id } });
+  if (!record) return res.status(404).json({ error: "Bu yozuv allaqachon o'chirilgan" });
+  if (record.effectiveFrom <= new Date()) return res.status(400).json({ error: "Kuchga kirgan narx o'chirilmaydi. Yangi narx qo'shing." });
   await prisma.kpiConfig.delete({ where: { id } });
+  setAuditDetail(res, { name: `${record.stageName}: ${record.price}` });
   res.json({ success: true });
 });
 

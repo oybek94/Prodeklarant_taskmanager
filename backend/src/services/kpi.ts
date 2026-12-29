@@ -64,7 +64,7 @@ export async function logKpiForStage(
       stageName: normalizedStageName,
       effectiveFrom: { lte: completionDate },
     },
-    orderBy: { effectiveFrom: 'desc' },
+    orderBy: [{ effectiveFrom: 'desc' }, { id: 'desc' }],
   });
 
   // Agar topilmasa, hardcoded default'dan foydalanish va config yaratish

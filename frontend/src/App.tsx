@@ -320,7 +320,7 @@ const AppRoutes = () => {
         <Route path="/workers/:id" element={<Profile />} />
         <Route path="/workers/:id/report" element={<WorkerReport />} />
         <Route
-          path="/settings"
+          path="/settings/*"
           element={
             <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER', 'WORKER', 'OPERATOR', 'ACCOUNTANT', 'OWNER']}>
               <Settings />

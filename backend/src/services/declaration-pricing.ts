@@ -121,7 +121,7 @@ export function declarationResetFields(client: DeclarationClient, task: TaskRate
 export async function bxmAt(tx: Prisma.TransactionClient, at: Date): Promise<{ amountUsd: number; amountUzs: number }> {
   const config = await tx.bXMConfig.findFirst({
     where: { effectiveFrom: { lte: at } },
-    orderBy: { effectiveFrom: 'desc' },
+    orderBy: [{ effectiveFrom: 'desc' }, { id: 'desc' }],
   });
   return config
     ? { amountUsd: Number(config.amountUsd), amountUzs: Number(config.amountUzs) }

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
+import { setAuditDetail } from '../middleware/audit';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { z } from 'zod';
 import { ProcessType, TaskProcessLogAction } from '@prisma/client';
@@ -22,16 +23,18 @@ const confirmRejectSchema = z.object({
   afterHoursDeclaration: z.boolean().optional(),
 });
 
+/** Uchala eslatma ham shablon yuklab olingan paytdan sanaladi, daqiqada: ketma-ket kelishi uchun o'sib boradi */
+const reminder = z.number({ message: 'Daqiqani yozing' }).int("Daqiqa butun son bo'lishi kerak").min(1, "Eslatma kamida 1 daqiqadan keyin bo'ladi").max(100_000, 'Daqiqa juda katta');
+const PROCESS_NAMES = { TIR: 'TIR-SMR', CERT: 'Zayavka', DECLARATION: 'Deklaratsiya' };
 const processSettingsSchema = z.object({
   settings: z.array(
     z.object({
       processType: z.enum(['TIR', 'CERT', 'DECLARATION']),
-      estimatedTime: z.number().int().min(0),
-      reminder1: z.number().int().min(0),
-      reminder2: z.number().int().min(0),
-      reminder3: z.number().int().min(0),
-    })
-  ),
+      reminder1: reminder,
+      reminder2: reminder,
+      reminder3: reminder,
+    }).refine((s) => s.reminder1 < s.reminder2 && s.reminder2 < s.reminder3, "Har bir eslatma oldingisidan keyinroq bo'lishi kerak")
+  ).min(1),
 });
 
 // POST /process/download - Record download, start timer
@@ -369,27 +372,25 @@ router.put('/settings', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   try {
     const parsed = processSettingsSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
+      return res.status(400).json({ error: parsed.error.issues[0].message });
     }
 
-    for (const s of parsed.data.settings) {
-      await prisma.processSettings.upsert({
-        where: { processType: s.processType as ProcessType },
-        update: {
-          estimatedTime: s.estimatedTime,
-          reminder1: s.reminder1,
-          reminder2: s.reminder2,
-          reminder3: s.reminder3,
-        },
-        create: {
-          processType: s.processType as ProcessType,
-          estimatedTime: s.estimatedTime,
-          reminder1: s.reminder1,
-          reminder2: s.reminder2,
-          reminder3: s.reminder3,
-        },
-      });
-    }
+    const before = await prisma.processSettings.findMany();
+    await prisma.$transaction(parsed.data.settings.map(({ processType, ...reminders }) => prisma.processSettings.upsert({
+      where: { processType },
+      update: reminders,
+      create: { processType, ...reminders },
+    })));
+    setAuditDetail(res, {
+      changes: parsed.data.settings.map(({ processType, ...next }) => {
+        const old = before.find((item) => item.processType === processType);
+        return {
+          fieldLabel: `${PROCESS_NAMES[processType]} eslatmalari, daqiqa`,
+          oldValue: old ? `${old.reminder1}, ${old.reminder2}, ${old.reminder3}` : '—',
+          newValue: `${next.reminder1}, ${next.reminder2}, ${next.reminder3}`,
+        };
+      }),
+    });
 
     const settings = await prisma.processSettings.findMany({
       orderBy: { processType: 'asc' },

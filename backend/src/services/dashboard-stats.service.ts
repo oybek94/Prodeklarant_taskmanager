@@ -180,7 +180,7 @@ async function getWorkerCompletionRanking(f: StatsFilters) {
   return { weekly, monthly, yearly };
 }
 
-const DEFAULT_YEARLY_GOAL = 2000;
+export const DEFAULT_YEARLY_GOAL = 2000;
 
 async function getYearlyGoalTarget(): Promise<number> {
   const goal = await prisma.yearlyGoalConfig.findUnique({ where: { year: new Date().getFullYear() } });

@@ -225,7 +225,7 @@ export function createLoadData({
         const taskResponse = await apiClient.get(`/tasks/${taskId}?light=true`);
         if (isCancelled()) return;
         setTask(taskResponse.data);
-        // Filialning o'z tumani (Sozlamalar > Tuzilma'da belgilangan) bo'lsa,
+        // Filialning o'z tumani (Sozlamalar > Filial va hududlarda belgilangan) bo'lsa,
         // invoysda tuman hali tanlanmagan bo'lsa shu tuman standart bo'ladi
         const branchDefaultRegion = taskResponse.data?.branch?.defaultRegionCode;
         const branchRegionText = String(taskResponse.data?.branch?.regionText ?? '').trim();

@@ -255,7 +255,7 @@ export function useInvoiceDownloads({
       return;
     }
 
-    // Agar tuman tanlanmagan bo'lsa, filialning o'z tumani (Sozlamalar > Tuzilma'da
+    // Agar tuman tanlanmagan bo'lsa, filialning o'z tumani (Sozlamalar > Filial va hududlarda
     // belgilangan) bo'lsa o'sha avtomatik yuklanadi
     const defaultRegion = task?.branch?.defaultRegionCode;
     if (defaultRegion) {

@@ -1,16 +1,20 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
+import { setAuditDetail } from '../middleware/audit';
 import { requireAuth } from '../middleware/auth';
 import { z } from 'zod';
 
 const router = Router();
+
+/** Bitta sanaga ikki marta yozilgan bo'lsa, keyin qo'shilgani amal qiladi */
+const NEWEST = [{ effectiveFrom: 'desc' as const }, { id: 'desc' as const }];
 
 // ─── Get current BXM (latest effectiveFrom <= now) ───────────────────
 router.get('/current', requireAuth(), async (req, res) => {
   try {
     const bxm = await prisma.bXMConfig.findFirst({
       where: { effectiveFrom: { lte: new Date() } },
-      orderBy: { effectiveFrom: 'desc' },
+      orderBy: NEWEST,
     });
 
     if (!bxm) {
@@ -44,7 +48,7 @@ router.get('/at-date', requireAuth(), async (req, res) => {
 
     const bxm = await prisma.bXMConfig.findFirst({
       where: { effectiveFrom: { lte: targetDate } },
-      orderBy: { effectiveFrom: 'desc' },
+      orderBy: NEWEST,
     });
 
     if (!bxm) {
@@ -61,7 +65,7 @@ router.get('/at-date', requireAuth(), async (req, res) => {
 router.get('/', requireAuth('ADMIN'), async (req, res) => {
   try {
     const bxmList = await prisma.bXMConfig.findMany({
-      orderBy: { effectiveFrom: 'desc' },
+      orderBy: NEWEST,
     });
     res.json(bxmList);
   } catch (error: any) {
@@ -71,90 +75,51 @@ router.get('/', requireAuth('ADMIN'), async (req, res) => {
 });
 
 // ─── Create new BXM rate ──────────────────────────────────────────────
+// Bor yozuv tahrirlanmaydi: yangi qiymat o'z sanasi bilan qo'shiladi, xato yozuv o'chiriladi
+const amount = z.number({ message: 'Summani yozing' }).positive("Summa 0 dan katta bo'lishi kerak");
 const createBXMSchema = z.object({
-  amountUsd: z.number().min(0),
-  amountUzs: z.number().min(0),
-  effectiveFrom: z.string().optional(), // ISO date, default now
-  note: z.string().optional(),
+  amountUsd: amount,
+  amountUzs: amount,
+  effectiveFrom: z.string().datetime({ offset: true, message: 'Sanani tanlang' }).optional(), // berilmasa hozirdan
+  note: z.string().trim().max(500, 'Izoh juda uzun').optional(),
 });
 
 router.post('/', requireAuth('ADMIN'), async (req, res) => {
-  try {
-    const parsed = createBXMSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
-    }
-
-    const effectiveFrom = parsed.data.effectiveFrom
-      ? new Date(parsed.data.effectiveFrom)
-      : new Date();
-
-    const bxm = await prisma.bXMConfig.create({
-      data: {
-        amountUsd: parsed.data.amountUsd,
-        amountUzs: parsed.data.amountUzs,
-        effectiveFrom,
-        note: parsed.data.note,
-      },
-    });
-
-    res.status(201).json(bxm);
-  } catch (error: any) {
-    console.error('Error creating BXM:', error);
-    res.status(500).json({ error: error.message });
+  const parsed = createBXMSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
   }
-});
-
-// ─── Update a BXM record ──────────────────────────────────────────────
-router.put('/:id', requireAuth('ADMIN'), async (req, res) => {
+  const { effectiveFrom, note, ...amounts } = parsed.data;
   try {
-    const id = parseInt(req.params.id);
-    const parsed = createBXMSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
-    }
-
-    const effectiveFrom = parsed.data.effectiveFrom
-      ? new Date(parsed.data.effectiveFrom)
-      : undefined;
-
-    const bxm = await prisma.bXMConfig.update({
-      where: { id },
-      data: {
-        amountUsd: parsed.data.amountUsd,
-        amountUzs: parsed.data.amountUzs,
-        ...(effectiveFrom ? { effectiveFrom } : {}),
-        note: parsed.data.note,
-      },
+    const bxm = await prisma.bXMConfig.create({
+      data: { ...amounts, effectiveFrom: effectiveFrom ? new Date(effectiveFrom) : new Date(), note: note || null },
     });
-
-    res.json(bxm);
-  } catch (error: any) {
-    console.error('Error updating BXM:', error);
-    res.status(500).json({ error: error.message });
+    res.status(201).json(bxm);
+  } catch (error) {
+    console.error('Error creating BXM:', error);
+    res.status(500).json({ error: "BXM qo'shilmadi" });
   }
 });
 
 // ─── Delete a BXM record ──────────────────────────────────────────────
 router.delete('/:id', requireAuth('ADMIN'), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "Noto'g'ri ID" });
   try {
-    const id = parseInt(req.params.id);
-    // Don't allow deleting if it's the only record
-    const count = await prisma.bXMConfig.count();
-    if (count <= 1) {
-      return res.status(400).json({ error: 'Kamida bitta BXM yozuvi bo\'lishi kerak' });
+    // Amaldagi qiymatsiz qolib ketmasin: kelgusi sanadagi yozuvlar hisobga kirmaydi
+    const now = new Date();
+    const record = await prisma.bXMConfig.findUnique({ where: { id } });
+    if (!record) return res.status(404).json({ error: "Bu yozuv allaqachon o'chirilgan" });
+    if (record.effectiveFrom <= now && (await prisma.bXMConfig.count({ where: { effectiveFrom: { lte: now } } })) <= 1) {
+      return res.status(400).json({ error: "Yagona amaldagi BXM o'chirilmaydi. Avval yangi qiymatni qo'shing." });
     }
     await prisma.bXMConfig.delete({ where: { id } });
+    setAuditDetail(res, { name: `BXM ${record.amountUzs} so'm` });
     res.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error deleting BXM:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: "BXM yozuvi o'chirilmadi" });
   }
-});
-
-// ─── Keep backward compatibility: PUT /bxm/:year (deprecated) ────────
-router.put('/year/:year', requireAuth('ADMIN'), async (req, res) => {
-  res.status(410).json({ error: 'Bu endpoint eskirdi. POST /bxm dan foydalaning.' });
 });
 
 export default router;

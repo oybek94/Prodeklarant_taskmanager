@@ -120,7 +120,7 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
   const isInvoiceTab = viewTab === 'invoice';
 
   // ST-1 / Ichki / Tashqi va Deklaratsiya faqat tuman tanlangan yoki filialning
-  // o'z tumani (Sozlamalar > Tuzilma'da belgilangan) bo'lganda ma'noga ega
+  // o'z tumani (Sozlamalar > Filial va hududlarda belgilangan) bo'lganda ma'noga ega
   const hasBranchDefaultRegion = Boolean(task?.branch?.defaultRegionCode);
   const hasRegionSelected = Boolean(form.fssRegionInternalCode) || Boolean(form.fssRegionName);
   const hasRegionContext = hasBranchDefaultRegion || hasRegionSelected;

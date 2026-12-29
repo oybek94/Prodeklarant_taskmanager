@@ -12,6 +12,8 @@ const BUTTON = 'inline-flex items-center justify-center gap-2 h-11 px-4 text-sm 
 export const SECONDARY = `${BUTTON} text-[#151A22] dark:text-gray-100`;
 export const DANGER_BUTTON = `${BUTTON} ${DANGER}`;
 export const PRIMARY = 'inline-flex items-center justify-center gap-1.5 h-11 px-4 text-sm font-semibold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 transition-colors disabled:opacity-60';
+/** Faqat belgili tugma (qatordagi tahrirlash, o'chirish): aria-label va title shart */
+export const ICON_BUTTON = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-[#F4F6F9] dark:hover:bg-gray-700 disabled:opacity-50';
 export const CARD = 'rounded-2xl border border-[#E3E6EB] dark:border-gray-700 bg-white dark:bg-gray-800 p-4 sm:p-5';
 /** Tanlanadigan tugma (bosqich tablari bilan bir xil): tanlangani to'liq bo'yaladi */
 export const choice = (active: boolean): string => `inline-flex items-center justify-center gap-2 h-11 px-3.5 rounded-xl text-sm font-semibold border transition-colors ${active

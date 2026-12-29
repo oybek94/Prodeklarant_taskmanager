@@ -75,6 +75,17 @@ expectJson('qidiruv jami', [found.total, found.totals.income, found.totals.expen
 expectJson('kategoriyalar', await api('chiqim kategoriyalari', '/transactions/expense-categories'), ['Ofis']);
 expectJson('sof foyda', (await api('oylik hisob', '/transactions/stats/monthly')).accounting.net, { current: 1300.5, previous: 0, change: null });
 
+// Sozlamalar: yangi narxlar haqiqiy bazada
+await api("BXM qo'shish", '/bxm', { amountUzs: 450000, amountUsd: 37, effectiveFrom: new Date(Date.now() - 1000).toISOString() });
+expectJson('joriy BXM', Number((await api('BXM', '/bxm/current')).amountUzs), 450000);
+await api("davlat to'lovi qo'shish", '/state-payments', { st1Payment: 1, fitoPayment: 2, fumigationPayment: 3, internalCertPayment: 4 });
+expectJson("davlat to'lovi vazifalari", (await api("davlat to'lovlari", '/state-payments')).map(({ st1Payment, taskCount }) => [st1Payment, taskCount]), [[1, 0]]);
+await api("hudud kodi qo'shish", '/region-codes', { name: 'CI', internalCode: '1', externalCode: '2' });
+const branch = await api("filial qo'shish", '/branches', { name: 'CI filial', regionText: 'CI viloyati' });
+await api('sertifikatchi tarifi', '/certifier-fee-config', { branchId: branch.id, st1Rate: 10 });
+expectJson('filial tarifi', (await api('sertifikatchi tariflari', '/certifier-fee-config')).filter((item) => item.branch.id === branch.id).map(({ current, previous }) => [current.st1Rate, previous]), [[10, null]]);
+expectJson('yillik maqsad', (await api('yillik maqsad', '/yearly-goal-config')).length, 1);
+
 const result = spawnSync(
   process.execPath,
   [path.join(path.dirname(fileURLToPath(import.meta.url)), 'run-agreements-tests.mjs')],

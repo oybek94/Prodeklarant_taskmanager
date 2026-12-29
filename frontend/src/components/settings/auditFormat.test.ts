@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionLabel, detailLines, deviceName, type AuditRow } from './auditFormat';
+import { ENTITY_OPTIONS, actionLabel, detailLines, deviceName, entityLabel, type AuditRow } from './auditFormat';
 
 const row = (overrides: Partial<AuditRow>): AuditRow => ({ id: 1, action: 'CREATE', entity: 'TASK', entityId: 5, createdAt: '', user: null, payload: null, ...overrides });
 
@@ -22,6 +22,15 @@ describe('jurnal matni', () => {
 
   it('yuklangan fayl nomlari forma maydonlari bilan birga', () => {
     expect(detailLines(row({ payload: { files: [{ name: 'ST-1.pdf', size: 5 }], body: { izoh: 'x' } } }))).toEqual(['Yuklangan fayllar: ST-1.pdf', 'izoh: x']);
+  });
+
+  it("sozlamalar o'zgarishi odamcha nomlar bilan chiqadi va bo'lim bo'yicha saralanadi", () => {
+    const saved = row({ entity: 'BXM', payload: { body: { amountUzs: 450000, effectiveFrom: '2026-12-31T19:00:00.000Z', note: '' } } });
+    expect(detailLines(saved)[0]).toBe("So'mda: 450000");
+    expect(detailLines(saved)[1]).toMatch(/^Qachondan: (?!2026-12-31T)/);
+    expect(detailLines(row({ payload: { body: { isActive: false } } }))).toEqual(["Ishlayapti: yo'q"]);
+    expect(['KPI', 'STATE_PAYMENTS', 'BRANCHES', 'PROCESS'].map(entityLabel)).toEqual(['Ish haqi narxlari', "Davlat to'lovlari", 'Filial', 'Jarayon']);
+    expect(new Set(ENTITY_OPTIONS.map(([, label]) => label)).size).toBe(ENTITY_OPTIONS.length);
   });
 
   it('qurilma nomi', () => {

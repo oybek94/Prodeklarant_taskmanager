@@ -58,7 +58,7 @@ export default function AgreementAside({ form, settingsFailed, onRetrySettings, 
               <button type="button" onClick={onRetrySettings} className={`block h-11 text-sm font-semibold ${LINK}`}>Qayta urinish</button>
             </div>
           ) : (
-            <p className={`m-0 text-[13px] ${CAUTION}`}>Yo'q qatorlar shartnomada chiziqcha bo'lib chiqadi. Sozlamalardagi umumiy ma'lumotlarda to'ldirib, sahifani yangilang.</p>
+            <p className={`m-0 text-[13px] ${CAUTION}`}>Yo'q qatorlar shartnomada chiziqcha bo'lib chiqadi. Sozlamalarning Kompaniya bo'limida to'ldirib, sahifani yangilang.</p>
           ))}
           <dl className="m-0 flex flex-col gap-1.5 text-[13px]">
             {EXECUTOR_ROWS.map(([label, key]) => (

@@ -237,7 +237,8 @@ router.get('/:id/stage-stats', requireAuth(), requireSelfOrAdmin('id'), async (r
 
   // Load fixed stage prices from KPI configs (fallback when KpiLog is missing for old data)
   const kpiConfigs = await prisma.kpiConfig.findMany({
-    orderBy: [{ stageName: 'asc' }, { effectiveFrom: 'desc' }]
+    where: { effectiveFrom: { lte: now } }, // rejalashtirilgan narx hali amalda emas
+    orderBy: [{ stageName: 'asc' }, { effectiveFrom: 'desc' }, { id: 'desc' }]
   });
   const stagePriceMap = new Map<string, number>();
   kpiConfigs.forEach((config) => {

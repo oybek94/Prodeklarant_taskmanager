@@ -1,14 +1,16 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../prisma';
+import { setAuditDetail } from '../middleware/audit';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { getBranchMeta } from '../config/branch-metadata';
 
 const router = Router();
 
 const createBranchSchema = z.object({
-  name: z.string().min(1, 'Filial nomi bo\'sh bo\'lmasligi kerak'),
+  name: z.string({ message: 'Filial nomini yozing' }).trim().min(1, 'Filial nomini yozing'),
   defaultRegionCodeId: z.number().int().positive().nullable().optional(),
+  regionText: z.string().nullable().optional(),
 });
 
 const updateBranchSchema = z.object({
@@ -45,7 +47,7 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
   try {
     const parsed = createBranchSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten().fieldErrors });
+      return res.status(400).json({ error: parsed.error.issues[0].message });
     }
 
     // Check if branch with same name already exists
@@ -61,6 +63,7 @@ router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
       data: {
         name: parsed.data.name,
         defaultRegionCodeId: parsed.data.defaultRegionCodeId ?? null,
+        regionText: parsed.data.regionText?.trim() || null,
       },
     });
 
@@ -83,7 +86,7 @@ router.patch('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
     const id = Number(req.params.id);
     const parsed = updateBranchSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten().fieldErrors });
+      return res.status(400).json({ error: parsed.error.issues[0].message });
     }
 
     const data: { defaultRegionCodeId?: number | null; isActive?: boolean; regionText?: string | null } = {};
@@ -156,6 +159,7 @@ router.delete('/:id', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
       where: { id },
     });
 
+    setAuditDetail(res, { name: branch.name });
     res.status(204).send();
   } catch (error: any) {
     console.error('Error deleting branch:', error);

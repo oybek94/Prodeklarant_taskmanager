@@ -1,75 +1,64 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Icon } from '@iconify/react';
-import { GeneralTab } from '../components/settings/GeneralTab';
-import { FinancialTab } from '../components/settings/FinancialTab';
-import { StructureTab } from '../components/settings/StructureTab';
-import { SpecsTab } from '../components/settings/SpecsTab';
-import { ProcessesTab } from '../components/settings/ProcessesTab';
-import { SystemTab } from '../components/settings/SystemTab';
-import { AuditTab } from '../components/settings/AuditTab';
+import { NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { FIELD } from '../components/common/ui';
+import AuditSection from '../components/settings/AuditSection';
+import BackupSection from '../components/settings/BackupSection';
+import BranchesSection from '../components/settings/BranchesSection';
+import CompanySection from '../components/settings/CompanySection';
+import ListsSection from '../components/settings/ListsSection';
+import PayRatesSection from '../components/settings/PayRatesSection';
+import RemindersSection from '../components/settings/RemindersSection';
+import { sectionsFor, type SectionSlug } from '../components/settings/sections';
+import TariffsSection from '../components/settings/TariffsSection';
 import { useAuth } from '../contexts/AuthContext';
 
-type TabType = 'general' | 'financial' | 'structure' | 'specs' | 'processes' | 'system' | 'audit';
+const CONTENT: Record<SectionSlug, (isAdmin: boolean) => ReactNode> = {
+  kompaniya: () => <CompanySection />,
+  tariflar: (isAdmin) => <TariffsSection isAdmin={isAdmin} />,
+  'ish-haqi': (isAdmin) => <PayRatesSection isAdmin={isAdmin} />,
+  filiallar: (isAdmin) => <BranchesSection isAdmin={isAdmin} />,
+  royxatlar: (isAdmin) => <ListsSection isAdmin={isAdmin} />,
+  eslatmalar: () => <RemindersSection />,
+  zaxira: () => <BackupSection />,
+  jurnal: () => <AuditSection />,
+};
 
-const Settings = () => {
-  const [activeTab, setActiveTab] = useState<TabType>('general');
+/** Har bo'lim o'z manzilida: sahifa yangilansa yoki havola yuborilsa, o'sha bo'lim ochiladi */
+export default function Settings() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const isAdmin = user?.role === 'ADMIN';
-
-  const tabs = [
-    { id: 'general', label: 'Umumiy', icon: 'solar:settings-bold-duotone' },
-    { id: 'financial', label: 'Moliya', icon: 'solar:dollar-bold-duotone' },
-    { id: 'structure', label: 'Tuzilma', icon: 'solar:buildings-3-bold-duotone' },
-    { id: 'specs', label: 'Spetsifikatsiyalar', icon: 'solar:document-text-bold-duotone' },
-    { id: 'processes', label: 'Jarayonlar', icon: 'solar:record-circle-bold-duotone' },
-    { id: 'system', label: 'Tizim', icon: 'solar:monitor-bold-duotone' },
-    ...(isAdmin ? [{ id: 'audit', label: 'Jurnal', icon: 'solar:shield-check-bold-duotone' }] : []),
-  ];
+  const sections = sectionsFor(isAdmin);
+  const current = sections.find(({ slug }) => pathname.replace(/\/+$/, '') === `/settings/${slug}`);
+  if (!current) return <Navigate to={`/settings/${sections[0].slug}`} replace />;
 
   return (
-    <div className="flex-1 bg-[#F8FAFC] dark:bg-slate-900 min-h-screen">
-      <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-200 dark:shadow-none">
-              <Icon icon="solar:tuning-bold-duotone" className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Sozlamalar</h1>
-              <p className="text-sm text-gray-500 dark:text-slate-400 font-medium">Tizim va moliyaviy parametrlarni boshqarish</p>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800/50 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700/50 p-2 flex overflow-x-auto hide-scrollbar">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as TabType)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 shadow-sm'
-                    : 'text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 hover:text-gray-900 dark:hover:text-white'
-                }`}
-              >
-                <Icon icon={tab.icon} className={`w-4 h-4 ${activeTab === tab.id ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'}`} />
-                {tab.label}
-              </button>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 text-[#151A22] dark:text-gray-100">
+      <h1 className="m-0 text-[26px] leading-8 font-bold tracking-tight">Sozlamalar</h1>
+      <div className="grid gap-4 lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-6">
+        <select aria-label="Sozlamalar bo'limi" value={current.slug} onChange={(e) => navigate(`/settings/${e.target.value}`)} className={`${FIELD} font-semibold lg:hidden`}>
+          {sections.map(({ slug, label }) => <option key={slug} value={slug}>{label}</option>)}
+        </select>
+        <nav aria-label="Sozlamalar bo'limlari" className="self-start max-lg:hidden lg:sticky lg:top-6">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {sections.map(({ slug, label, icon }) => (
+              <li key={slug}>
+                <NavLink
+                  to={`/settings/${slug}`}
+                  className={({ isActive }) => `flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold no-underline transition-colors ${isActive ? 'bg-[#EAF2FA] text-[#004E98] dark:bg-[#1D3A57] dark:text-[#A9CEF5]' : 'text-[#3D4654] hover:bg-[#F4F6F9] dark:text-gray-300 dark:hover:bg-gray-800'}`}
+                >
+                  <Icon icon={icon} className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  {label}
+                </NavLink>
+              </li>
             ))}
-          </div>
-
-          <div className="mt-4">
-            {activeTab === 'general' && <GeneralTab />}
-            {activeTab === 'financial' && <FinancialTab />}
-            {activeTab === 'structure' && <StructureTab />}
-            {activeTab === 'specs' && <SpecsTab />}
-            {activeTab === 'processes' && <ProcessesTab />}
-            {activeTab === 'system' && <SystemTab />}
-            {activeTab === 'audit' && isAdmin && <AuditTab />}
-          </div>
-        </div>
+          </ul>
+        </nav>
+        {/* Bo'lim almashsa hammasi yangidan ochiladi */}
+        <div key={current.slug} className="flex min-w-0 flex-col gap-4">{CONTENT[current.slug](isAdmin)}</div>
       </div>
     </div>
   );
-};
-
-export default Settings;
+}

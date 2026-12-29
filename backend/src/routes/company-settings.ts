@@ -5,22 +5,26 @@ import { z } from 'zod';
 
 const router = Router();
 
+const required = (message: string) => z.string({ message }).trim().min(1, message);
+// Bo'sh yuborilgan maydon bazada ham bo'shaydi; umuman yuborilmagani o'zgarmaydi
+const clearable = z.string().trim().transform((value) => value || null).optional();
+
 const companySettingsSchema = z.object({
-  name: z.string().min(1),
-  legalAddress: z.string().min(1),
-  actualAddress: z.string().min(1),
-  inn: z.string().optional(),
-  director: z.string().optional(),
-  phone: z.string().optional(),
-  email: z.string().email().optional().or(z.literal('')),
-  bankName: z.string().optional(),
-  bankAddress: z.string().optional(),
-  bankAccount: z.string().optional(),
-  mfo: z.string().optional(),
-  swiftCode: z.string().optional(),
-  correspondentBank: z.string().optional(),
-  correspondentBankAddress: z.string().optional(),
-  correspondentBankSwift: z.string().optional(),
+  name: required('Kompaniya nomini yozing'),
+  legalAddress: required('Yuridik manzilni yozing'),
+  actualAddress: required('Haqiqiy manzilni yozing'),
+  inn: clearable,
+  director: clearable,
+  phone: clearable,
+  email: z.union([z.literal(''), z.string().trim().email("Email noto'g'ri yozilgan")]).transform((value) => value || null).optional(),
+  bankName: clearable,
+  bankAddress: clearable,
+  bankAccount: clearable,
+  mfo: clearable,
+  swiftCode: clearable,
+  correspondentBank: clearable,
+  correspondentBankAddress: clearable,
+  correspondentBankSwift: clearable,
 });
 
 // GET /company-settings - Kompaniya sozlamalarini olish
@@ -72,69 +76,20 @@ router.get('/requisites', requireAuth(), async (_req: AuthRequest, res) => {
 
 // POST /company-settings - Kompaniya sozlamalarini yaratish/yangilash
 router.post('/', requireAuth('ADMIN'), async (req: AuthRequest, res) => {
+  const parsed = companySettingsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
+  }
   try {
-    const parsed = companySettingsSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
-    }
-
-    const data = parsed.data;
-
-    // Mavjud sozlamalarni tekshirish
-    const existing = await prisma.companySettings.findFirst();
-
-    let settings;
-    if (existing) {
-      // Yangilash
-      settings = await prisma.companySettings.update({
-        where: { id: existing.id },
-        data: {
-          name: data.name,
-          legalAddress: data.legalAddress,
-          actualAddress: data.actualAddress,
-          inn: data.inn || undefined,
-          director: data.director || undefined,
-          phone: data.phone || undefined,
-          email: data.email || undefined,
-          bankName: data.bankName || undefined,
-          bankAddress: data.bankAddress || undefined,
-          bankAccount: data.bankAccount || undefined,
-          mfo: data.mfo || undefined,
-          swiftCode: data.swiftCode || undefined,
-          correspondentBank: data.correspondentBank || undefined,
-          correspondentBankAddress: data.correspondentBankAddress || undefined,
-          correspondentBankSwift: data.correspondentBankSwift || undefined,
-        }
-      });
-    } else {
-      // Yaratish
-      settings = await prisma.companySettings.create({
-        data: {
-          name: data.name,
-          legalAddress: data.legalAddress,
-          actualAddress: data.actualAddress,
-          inn: data.inn || undefined,
-          director: data.director || undefined,
-          phone: data.phone || undefined,
-          email: data.email || undefined,
-          bankName: data.bankName || undefined,
-          bankAddress: data.bankAddress || undefined,
-          bankAccount: data.bankAccount || undefined,
-          mfo: data.mfo || undefined,
-          swiftCode: data.swiftCode || undefined,
-          correspondentBank: data.correspondentBank || undefined,
-          correspondentBankAddress: data.correspondentBankAddress || undefined,
-          correspondentBankSwift: data.correspondentBankSwift || undefined,
-        }
-      });
-    }
-
+    const existing = await prisma.companySettings.findFirst({ select: { id: true } });
+    const settings = existing
+      ? await prisma.companySettings.update({ where: { id: existing.id }, data: parsed.data })
+      : await prisma.companySettings.create({ data: parsed.data });
     res.json(settings);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error saving company settings:', error);
-    res.status(500).json({ error: error.message || 'Xatolik yuz berdi' });
+    res.status(500).json({ error: "Kompaniya ma'lumotlari saqlanmadi" });
   }
 });
 
 export default router;
-

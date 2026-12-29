@@ -16,7 +16,7 @@ export const GROUP_COMMANDS: BotCommand[] = [
   { command: 'arxiv', description: "Yakunlangan yuklar hujjatlarini olish" },
   { command: 'kod', description: 'Haydovchi uchun kod olish' },
   { command: 'fura', description: 'Fura qayerdaligini bilish' },
-  { command: 'oferta', description: "Karantin ofertalari qoldig'ini ko'rish" },
+  { command: 'oferta', description: "Karantin va ekspertiza qoldig'ini ko'rish" },
   { command: 'menu', description: 'Tugmali menyuni chiqarish' },
   { command: 'ulash', description: 'Guruhni mijozga ulash (KOD bilan)' },
 ];

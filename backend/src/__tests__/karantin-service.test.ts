@@ -4,18 +4,22 @@ import { Prisma } from '@prisma/client';
 const m = vi.hoisted(() => ({
   findUnique: vi.fn(), upsert: vi.fn(), companies: vi.fn(), clients: vi.fn(),
   offerDelete: vi.fn(), offerCreate: vi.fn(), certDelete: vi.fn(), certCreate: vi.fn(), certFind: vi.fn(),
+  expFindUnique: vi.fn(), expUpsert: vi.fn(), expCompanies: vi.fn(), contractDelete: vi.fn(), contractCreate: vi.fn(),
 }));
 vi.mock('../prisma', () => {
   const prisma = {
     karantinCompany: { findUnique: m.findUnique, upsert: m.upsert, findMany: m.companies },
     karantinOffer: { deleteMany: m.offerDelete, createMany: m.offerCreate },
     karantinCertificate: { deleteMany: m.certDelete, createMany: m.certCreate, findMany: m.certFind },
+    expertizaCompany: { findUnique: m.expFindUnique, upsert: m.expUpsert, findMany: m.expCompanies },
+    expertizaContract: { deleteMany: m.contractDelete, createMany: m.contractCreate },
     client: { findMany: m.clients },
     $transaction: (run: (tx: unknown) => unknown) => run(prisma),
   };
   return { prisma };
 });
 
+import { saveExpertizaSnapshot } from '../services/expertiza.service';
 import { findCertificate, getOfferMessages, saveSnapshot } from '../services/karantin.service';
 
 const NOW = new Date('2026-12-29T12:00:00Z');
@@ -31,6 +35,8 @@ describe('karantin.service', () => {
   beforeEach(() => {
     Object.values(m).forEach((fn) => fn.mockReset());
     m.upsert.mockResolvedValue({ id: 7 });
+    m.expUpsert.mockResolvedValue({ id: 9 });
+    m.expCompanies.mockResolvedValue([]);
   });
 
   it("yangi holat eskisini to'liq almashtiradi", async () => {
@@ -77,5 +83,29 @@ describe('karantin.service', () => {
     expect((await getOfferMessages(1)).join()).not.toContain('IKKINCHI');
     expect((await getOfferMessages(2)).join()).not.toContain('BIRINCHI');
     expect(await getOfferMessages(3)).toEqual([]);
+  });
+
+  it("ekspertiza balansi ham faqat o'z mijoziga, karantin ma'lumoti bo'lmasa ham chiqadi", async () => {
+    const contracts = [{ number: '1-TEST', branch: '', endDate: null, balance: new Prisma.Decimal(500) }];
+    m.companies.mockResolvedValue([]);
+    m.expCompanies.mockResolvedValue([{ tin: '111111111', name: 'BIRINCHI', capturedAt: NOW, contracts }]);
+    m.clients.mockResolvedValue([
+      { id: 1, inn: '111111111', contracts: [] },
+      { id: 2, inn: '222222222', contracts: [{ sellerInn: '111111111', shipperInn: null }] },
+    ]);
+    expect(await getOfferMessages(1)).toEqual([expect.stringContaining("№ 1-TEST: 500 so'm")]);
+    expect(await getOfferMessages(2)).toEqual([]);
+  });
+
+  it("ekspertiza holati to'liq almashadi, eskirog'i yozilmaydi", async () => {
+    const contract = { siteId: 11, number: '1-TEST', branch: 'Filial', endDate: null, balance: null };
+    const at = (capturedAt: string) => ({ tin: '123456789', companyName: 'TEST MCHJ', capturedAt: new Date(capturedAt), contracts: [contract] });
+    m.expFindUnique.mockResolvedValue({ capturedAt: new Date('2026-12-29T10:00:00Z') });
+    expect(await saveExpertizaSnapshot(at('2026-12-29T10:00:00Z'), 5, NOW)).toBe(false);
+    expect(m.contractDelete).not.toHaveBeenCalled();
+    expect(await saveExpertizaSnapshot(at('2027-05-01T00:00:00Z'), 5, NOW)).toBe(true);
+    expect(m.expUpsert.mock.calls[0][0].update).toMatchObject({ capturedAt: NOW, capturedById: 5 });
+    expect(m.contractDelete).toHaveBeenCalledWith({ where: { companyId: 9 } });
+    expect(m.contractCreate.mock.calls[0][0].data).toEqual([{ companyId: 9, ...contract }]);
   });
 });

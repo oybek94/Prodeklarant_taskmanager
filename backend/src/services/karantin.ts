@@ -1,6 +1,7 @@
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { tashkentDateKey, tashkentParts } from '../utils/tashkent-time';
+import { formatExpertizaCompany, type ExpertizaCompanyRow } from './expertiza';
+import { balanceSchema, formatBalance, formatCapturedAt, joinMessages, snapshotHeader, text } from './offer-format';
 
 // cabinet.karantin.uz dan kengaytma o'qigan ma'lumot: tekshirish, sertifikat tanlash va bot matni.
 // Sof funksiyalar — tarmoq va bazaga bog'liq emas (baza: karantin.service.ts).
@@ -10,20 +11,15 @@ export const CERTIFICATE_LIMIT = 10;
 export const CERTIFICATE_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 const OFFER_LIMIT = 100;
 
-const text = (max: number) => z.string().trim().min(1).max(max);
-
 export const snapshotSchema = z.object({
-  tin: z.string().regex(/^(\d{9}|\d{14})$/, "Korxona INN i noto'g'ri"),
-  companyName: text(300),
-  capturedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
+  ...snapshotHeader,
   offers: z
     .array(
       z.object({
         number: text(40),
         serviceType: z.number().int().min(0).max(1000),
         region: z.string().trim().max(200),
-        // Decimal(12,2): butun qismi ko'pi bilan 10 xona
-        balance: z.string().regex(/^-?\d{1,10}(\.\d{1,2})?$/, "Oferta qoldig'i noto'g'ri"),
+        balance: balanceSchema,
       }),
     )
     .max(OFFER_LIMIT),
@@ -126,6 +122,7 @@ export interface OfferRow {
 }
 
 export interface OfferCompany {
+  tin: string;
   name: string;
   capturedAt: Date;
   offers: OfferRow[];
@@ -143,18 +140,6 @@ const serviceLabel = ({ serviceType, region }: OfferRow): string => {
   return place ? `${name}, ${place}` : name;
 };
 
-/** Tiyinsiz, kamaytirib: bor puldan ko'p ko'rsatilmaydi */
-const formatSum = (value: Prisma.Decimal): string => {
-  const whole = value.abs().toFixed(0, Prisma.Decimal.ROUND_DOWN).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${value.isNegative() && whole !== '0' ? '−' : ''}${whole} so'm`;
-};
-
-const formatCapturedAt = (date: Date): string => {
-  const [year, month, day] = tashkentDateKey(date).split('-');
-  const time = [tashkentParts(date).hour, date.getUTCMinutes()].map((n) => String(n).padStart(2, '0')).join(':');
-  return `${day}.${month}.${year} ${time}`;
-};
-
 function formatCompany({ name, capturedAt, offers }: OfferCompany): string {
   const visible = offers
     .filter((offer) => offer.serviceType !== FUMIGATION || !offer.balance.isZero())
@@ -162,21 +147,17 @@ function formatCompany({ name, capturedAt, offers }: OfferCompany): string {
     .sort((a, b) => orderOf(a.offer.serviceType) - orderOf(b.offer.serviceType) || a.label.localeCompare(b.label) || a.offer.number.localeCompare(b.offer.number));
   const lines = visible.map(({ offer, label }) => {
     const repeated = visible.filter((other) => other.label === label).length > 1;
-    return `${label}${repeated ? ` (№ ${offer.number})` : ''}: ${formatSum(offer.balance)}${offer.balance.isNegative() ? ' ⚠️' : ''}`;
+    return `${label}${repeated ? ` (№ ${offer.number})` : ''}: ${formatBalance(offer.balance)}`;
   });
   return [`💰 Oferta qoldig'i: ${name}`, `${formatCapturedAt(capturedAt)} holatiga`, '', ...(lines.length > 0 ? lines : ["Qoldiq qolgan oferta yo'q"])].join('\n');
 }
 
-/** Telegram xabari 4096 belgidan oshmasligi kerak */
-const MESSAGE_LIMIT = 3800;
-
-export function formatOfferMessages(companies: readonly OfferCompany[]): string[] {
-  const messages: string[] = [];
-  for (const company of companies) {
-    const block = formatCompany(company);
-    const last = messages[messages.length - 1];
-    if (last !== undefined && last.length + block.length + 2 <= MESSAGE_LIMIT) messages[messages.length - 1] = `${last}\n\n${block}`;
-    else messages.push(block.slice(0, 4096));
-  }
-  return messages;
+/** Har bir korxona bo'yicha avval karantin ofertalari, keyin ekspertiza shartnomalari */
+export function formatOfferMessages(karantin: readonly OfferCompany[], expertiza: readonly ExpertizaCompanyRow[] = [], now: Date = new Date()): string[] {
+  const contractsOf = (tin: string) => expertiza.filter((company) => company.tin === tin);
+  const onlyExpertiza = expertiza.filter((company) => !karantin.some(({ tin }) => tin === company.tin));
+  return joinMessages([
+    ...karantin.flatMap((company) => [formatCompany(company), ...contractsOf(company.tin).map((row) => formatExpertizaCompany(row, now))]),
+    ...onlyExpertiza.map((row) => formatExpertizaCompany(row, now)),
+  ]);
 }

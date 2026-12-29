@@ -185,7 +185,7 @@ function registerHandlers(bot: Bot, miniAppLink: string | undefined, botToken: s
     }
   });
 
-  // Qoldiqni xodim karantin saytiga kirganda kengaytma yozib qo'yadi — bot oxirgi holatni ko'rsatadi
+  // Qoldiqni xodim karantin yoki ekspertiza saytiga kirganda kengaytma yozib qo'yadi — bot oxirgi holatni ko'rsatadi
   onText(commandPattern('oferta'), async (msg) => {
     try {
       if (!(await requireGroup(msg))) return;
@@ -195,7 +195,7 @@ function registerHandlers(bot: Bot, miniAppLink: string | undefined, botToken: s
         return;
       }
       const messages = await getOfferMessages(clientId);
-      if (messages.length === 0) messages.push("Oferta qoldig'i hali bizga kelmagan. Deklarantdan so'rang — u karantin kabinetini ochgach shu yerda ko'rinadi.");
+      if (messages.length === 0) messages.push("Oferta qoldig'i hali bizga kelmagan. Deklarantdan so'rang — u karantin yoki ekspertiza kabinetini ochgach shu yerda ko'rinadi.");
       for (const text of messages) await sendText(api, msg.chat.id, text);
     } catch (e) {
       reportError('/oferta', msg.chat.id, e);

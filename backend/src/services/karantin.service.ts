@@ -41,14 +41,19 @@ export async function findCertificate(inn: string, vehicle: string, now: Date = 
   return best && { number: best.number, date: tashkentDateKey(best.issuedAt) };
 }
 
-/** Guruhga yuboriladigan qoldiq xabarlari; ko'rsatadigan korxona bo'lmasa bo'sh */
+/** Guruhga yuboriladigan karantin va ekspertiza qoldiqlari; ko'rsatadigan korxona bo'lmasa bo'sh */
 export async function getOfferMessages(clientId: number): Promise<string[]> {
-  const [companies, clients] = await Promise.all([
+  const [karantin, expertiza, clients] = await Promise.all([
     prisma.karantinCompany.findMany({
       select: { tin: true, name: true, capturedAt: true, offers: { select: { number: true, serviceType: true, region: true, balance: true } } },
       orderBy: { name: 'asc' },
     }),
+    prisma.expertizaCompany.findMany({
+      select: { tin: true, name: true, capturedAt: true, contracts: { select: { number: true, branch: true, endDate: true, balance: true } } },
+      orderBy: { name: 'asc' },
+    }),
     prisma.client.findMany({ select: { id: true, inn: true, contracts: { select: { sellerInn: true, shipperInn: true } } } }),
   ]);
-  return formatOfferMessages(companies.filter(({ tin }) => clientsAllowedForTin(tin, clients).includes(clientId)));
+  const visible = ({ tin }: { tin: string }) => clientsAllowedForTin(tin, clients).includes(clientId);
+  return formatOfferMessages(karantin.filter(visible), expertiza.filter(visible));
 }

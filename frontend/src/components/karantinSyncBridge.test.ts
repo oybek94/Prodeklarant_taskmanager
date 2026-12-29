@@ -18,9 +18,9 @@ describe('KarantinSyncBridge', () => {
   let sent: Array<{ type: string; ok?: boolean; requestId?: string }>;
 
   const mount = () => act(async () => { root.render(createElement(KarantinSyncBridge)); });
-  const send = (source: Window | null = window) =>
+  const send = (source: Window | null = window, type = 'PRODEKLARANT_KARANTIN_SNAPSHOT') =>
     act(async () => {
-      window.dispatchEvent(new MessageEvent('message', { source, data: { type: 'PRODEKLARANT_KARANTIN_SNAPSHOT', requestId: 'r1', snapshot: { tin: '123456789' } } }));
+      window.dispatchEvent(new MessageEvent('message', { source, data: { type, requestId: 'r1', snapshot: { tin: '123456789' } } }));
     });
   const reply = () => sent.find((message) => message.type === 'PRODEKLARANT_KARANTIN_RESPONSE');
 
@@ -46,6 +46,14 @@ describe('KarantinSyncBridge', () => {
     expect(reply()).toMatchObject({ requestId: 'r1', ok: true });
   });
 
+  it("ekspertiza balansi o'z manziliga yoziladi va o'z javobini oladi", async () => {
+    await mount();
+    await send(window, 'PRODEKLARANT_EXPERTIZA_SNAPSHOT');
+    expect(m.post).toHaveBeenCalledWith('/expertiza/snapshot', { tin: '123456789' });
+    expect(sent.find((message) => message.type === 'PRODEKLARANT_EXPERTIZA_RESPONSE')).toMatchObject({ requestId: 'r1', ok: true });
+    expect(reply()).toBeUndefined();
+  });
+
   it("tarmoq xatosida qayta yuboriladi, server formatni rad etsa — yo'q", async () => {
     await mount();
     m.post.mockRejectedValueOnce(new Error('network'));
@@ -60,6 +68,7 @@ describe('KarantinSyncBridge', () => {
   it('sotuvchi, kirmagan foydalanuvchi va begona oynadan kelgan xabar yozilmaydi', async () => {
     await mount();
     await send(null);
+    await send(window, 'toString');
     for (const role of ['SELLER', null]) {
       m.role = role;
       await mount();

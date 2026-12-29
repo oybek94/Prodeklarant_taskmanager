@@ -9,7 +9,8 @@ import { findCertificate, saveSnapshot } from '../services/karantin.service';
 // Prodeklarant sahifasi yuboradi (frontend: components/KarantinSyncBridge.tsx).
 
 const router = Router();
-const KARANTIN_ROLES = ['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER'] as const;
+/** Singlewindow, karantin va ekspertiza saytlarida ishlaydigan xodimlar */
+export const KARANTIN_ROLES = ['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER'] as const;
 
 const fail = (res: Response, error: unknown, label: string) => {
   console.error(`[Karantin] ${label} xatosi:`, error instanceof Error ? error.message : 'xato');

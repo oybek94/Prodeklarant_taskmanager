@@ -99,7 +99,7 @@ describe('qoldiqni qaysi mijoz koradi', () => {
 
 describe('bot xabari', () => {
   const offer = (serviceType: number, region: string, balance: string, number = `N${serviceType}${region}`) => ({ number, serviceType, region, balance: new Prisma.Decimal(balance) });
-  const company = (offers: OfferCompany['offers'], name = '"TEST" MCHJ'): OfferCompany => ({ name, capturedAt: new Date('2026-12-29T11:20:00Z'), offers });
+  const company = (offers: OfferCompany['offers'], name = '"TEST" MCHJ'): OfferCompany => ({ tin: '123456789', name, capturedAt: new Date('2026-12-29T11:20:00Z'), offers });
 
   it("tartib, summa ko'rinishi, manfiy belgisi va Toshkent vaqti", () => {
     const [text] = formatOfferMessages([

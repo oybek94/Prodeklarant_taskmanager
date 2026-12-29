@@ -6,8 +6,14 @@ import { useAuth } from '../contexts/AuthContext';
 /** backend/src/routes/karantin.ts dagi ro'yxat bilan bir xil */
 const KARANTIN_ROLES = ['ADMIN', 'MANAGER', 'DEKLARANT', 'CERTIFICATE_WORKER'];
 
+/** Kengaytma xabari → qayerga yoziladi va qanday javob qaytadi (singlewindow-extension/prodeklarant-sync.js) */
+const SOURCES = {
+  PRODEKLARANT_KARANTIN_SNAPSHOT: { path: '/karantin/snapshot', response: 'PRODEKLARANT_KARANTIN_RESPONSE' },
+  PRODEKLARANT_EXPERTIZA_SNAPSHOT: { path: '/expertiza/snapshot', response: 'PRODEKLARANT_EXPERTIZA_RESPONSE' },
+} as const;
+
 interface SnapshotMessage {
-  type: 'PRODEKLARANT_KARANTIN_SNAPSHOT';
+  type: keyof typeof SOURCES;
   requestId: string;
   snapshot: Record<string, unknown>;
 }
@@ -16,7 +22,8 @@ const isSnapshotMessage = (data: unknown): data is SnapshotMessage => {
   if (typeof data !== 'object' || data === null) return false;
   const candidate = data as Partial<SnapshotMessage>;
   return (
-    candidate.type === 'PRODEKLARANT_KARANTIN_SNAPSHOT' &&
+    typeof candidate.type === 'string' &&
+    Object.hasOwn(SOURCES, candidate.type) &&
     typeof candidate.requestId === 'string' &&
     typeof candidate.snapshot === 'object' &&
     candidate.snapshot !== null
@@ -24,8 +31,9 @@ const isSnapshotMessage = (data: unknown): data is SnapshotMessage => {
 };
 
 /**
- * Kengaytma (prodeklarant-sync.js) karantin kabinetidan eslab qolgan oferta qoldig'i va ichki
- * sertifikatlarni bazaga yozadi. Kirish tokeni faqat ilovada — kengaytma uni ko'rmaydi.
+ * Kengaytma karantin kabinetidan (oferta qoldig'i, ichki sertifikatlar) va app.expertiza.uz dan
+ * (shartnomalar balansi) eslab qolgan ma'lumotni bazaga yozadi. Kirish tokeni faqat ilovada —
+ * kengaytma uni ko'rmaydi.
  */
 export function KarantinSyncBridge() {
   const { user } = useAuth();
@@ -35,17 +43,18 @@ export function KarantinSyncBridge() {
     if (!allowed) return;
     const handleMessage = async (event: MessageEvent) => {
       if (event.source !== window || !isSnapshotMessage(event.data)) return;
-      const { requestId, snapshot } = event.data;
+      const { type, requestId, snapshot } = event.data;
+      const { path, response } = SOURCES[type];
       let ok: boolean;
       try {
-        await apiClient.post('/karantin/snapshot', snapshot);
+        await apiClient.post(path, snapshot);
         ok = true;
       } catch (error) {
         // Server formatni rad etgan bo'lsa qayta yuborish foydasiz; boshqa xatoda kengaytma keyinroq qayta uradi
         ok = axios.isAxiosError(error) && error.response?.status === 400;
-        console.warn("Karantin ma'lumoti saqlanmadi:", error instanceof Error ? error.message : error);
+        console.warn(`Kengaytma ma'lumoti saqlanmadi (${path}):`, error instanceof Error ? error.message : error);
       }
-      window.postMessage({ type: 'PRODEKLARANT_KARANTIN_RESPONSE', requestId, ok }, window.location.origin);
+      window.postMessage({ type: response, requestId, ok }, window.location.origin);
     };
     window.addEventListener('message', handleMessage);
     // Kengaytma sahifadan oldin yuklangan bo'lsa, navbatdagisini endi yuborsin

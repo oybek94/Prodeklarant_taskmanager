@@ -157,7 +157,7 @@ describe('applyStageStatusChange — TAYYOR → BOSHLANMAGAN', () => {
       actorId: 7,
       now: NOW,
     });
-    expect(tx.taskStage.update.mock.calls[0][0].data).toEqual({
+    expect(tx.taskStage.updateMany.mock.calls[0][0].data).toEqual({
       status: 'BOSHLANMAGAN',
       completedAt: null,
       startedAt: STARTED,
@@ -168,6 +168,15 @@ describe('applyStageStatusChange — TAYYOR → BOSHLANMAGAN', () => {
     });
     expect(m.logKpiForStage).not.toHaveBeenCalled();
     expect(m.createTaskVersion).toHaveBeenCalled();
+  });
+
+  it('o\'qilgandan keyin holati yoki egasi o\'zgargan bosqich qaytarilmaydi: aks holda KPI yozuvi o\'chmay qolardi', async () => {
+    const tx = fakeTx([], { takenByOther: true });
+    const res = await applyStageStatusChange(asTx(tx), { stage: stage(), newStatus: 'BOSHLANMAGAN', actorId: 7, now: NOW });
+    expect(res).toBeNull();
+    expect(tx.taskStage.updateMany.mock.calls[0][0].where).toEqual({ id: 11, status: 'BOSHLANMAGAN', assignedToId: null });
+    expect(tx.kpiLog.deleteMany).not.toHaveBeenCalled();
+    expect(m.createTaskVersion).not.toHaveBeenCalled();
   });
 });
 
@@ -191,9 +200,8 @@ describe('afterStageStatusCommitted', () => {
 });
 
 describe('POST /process/confirm — eslatma yo\'li endi to\'liq yo\'ldan o\'tadi', () => {
-  it('versiya tarixiga yozadi va socket xabarini yuboradi (oldin ikkalasi ham yo\'q edi)', async () => {
-    const tx = fakeTx();
-    tx.taskStage.findFirst.mockResolvedValue(stage({ id: 12, taskId: 5, name: 'Deklaratsiya' }));
+  /** Haqiqiy route; tranzaksiya ichida xato tashlansa, baza kabi hammasi bekor bo'ladi */
+  async function confirm(tx: FakeTx, body: Record<string, unknown> = {}) {
     m.tasksProcessFindUnique.mockResolvedValue({ id: 40, userId: 7, taskId: 5, processType: 'DECLARATION' });
     m.transaction.mockImplementation((fn: (t: unknown) => unknown) => fn(tx));
 
@@ -206,12 +214,40 @@ describe('POST /process/confirm — eslatma yo\'li endi to\'liq yo\'ldan o\'tadi
       const r = await fetch(`http://127.0.0.1:${port}/process/confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ taskProcessId: 40 }),
+        body: JSON.stringify({ taskProcessId: 40, ...body }),
       });
-      expect(r.status).toBe(200);
+      return r.status;
     } finally {
       server.close();
     }
+  }
+  const PAYMENT = { declarationPaymentAmount: 618000, bxmMultiplier: 1.5 };
+
+  it('Deklaratsiya tayyor bo\'lsa, to\'lov summasi qayta yozilmaydi', async () => {
+    const tx = fakeTx();
+    tx.taskStage.findFirst.mockResolvedValue(null); // tayyor bo'lmagan bosqich topilmadi
+    expect(await confirm(tx, PAYMENT)).toBe(200);
+    expect(tx.task.update).not.toHaveBeenCalled();
+  });
+
+  it('shu lahzada boshqa odam tayyor qilgan bo\'lsa 409: yozilgan summa tranzaksiya bilan bekor bo\'ladi', async () => {
+    const tx = fakeTx([], { takenByOther: true });
+    tx.taskStage.findFirst.mockResolvedValue(stage({ id: 12 }));
+    expect(await confirm(tx, PAYMENT)).toBe(409);
+    expect(m.broadcastExcept).not.toHaveBeenCalled();
+  });
+
+  it('tayyor bo\'lmagan Deklaratsiyada summa yoziladi', async () => {
+    const tx = fakeTx();
+    tx.taskStage.findFirst.mockResolvedValue(stage({ id: 12 }));
+    expect(await confirm(tx, PAYMENT)).toBe(200);
+    expect(tx.task.update.mock.calls[0][0]).toMatchObject({ where: { id: 5 }, data: { snapshotCustomsPayment: 618000, customsPaymentMultiplier: 1.5 } });
+  });
+
+  it('versiya tarixiga yozadi va socket xabarini yuboradi (oldin ikkalasi ham yo\'q edi)', async () => {
+    const tx = fakeTx();
+    tx.taskStage.findFirst.mockResolvedValue(stage({ id: 12, taskId: 5, name: 'Deklaratsiya' }));
+    expect(await confirm(tx)).toBe(200);
 
     expect(tx.taskStage.updateMany.mock.calls[0][0].data).toMatchObject({ status: 'TAYYOR', assignedToId: 7 });
     expect(m.createTaskVersion).toHaveBeenCalledWith(tx, 5, 7, 'STAGE', expect.objectContaining({ id: 12 }));

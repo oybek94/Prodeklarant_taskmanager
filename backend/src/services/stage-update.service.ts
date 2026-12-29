@@ -39,7 +39,7 @@ export interface StageActor {
   name: string;
 }
 
-const alreadyDone = (completedBy?: string) =>
+export const alreadyDone = (completedBy?: string) =>
   new StageUpdateError(409, `Bu jarayon allaqachon tayyor${completedBy ? `, uni ${completedBy} bajargan` : ''}`);
 
 export async function updateStageFromApi(
@@ -59,9 +59,11 @@ export async function updateStageFromApi(
 
   // Tayyor bosqich qayta tayyor qilinmaydi. Istisno: tayyor Deklaratsiyaning BXM koeffitsientini
   // tahrirlash ham shu so'rov bilan keladi, unda faqat narx o'zgaradi (bosqich egasi va ish haqi emas).
+  // Ekranda tahrir tugmasi faqat admin va menejerda bor, server ham faqat ulardan qabul qiladi.
   const isDeclaration = stage.name === 'Deklaratsiya';
   const completedAgain = stage.status === 'TAYYOR' && input.status === 'TAYYOR';
-  const repricing = completedAgain && isDeclaration && input.customsPaymentMultiplier !== undefined;
+  const canReprice = actor.role === 'ADMIN' || actor.role === 'MANAGER';
+  const repricing = completedAgain && canReprice && isDeclaration && input.customsPaymentMultiplier !== undefined;
   if (completedAgain && !repricing) throw alreadyDone(stage.assignedTo?.name);
 
   // Pochta: tayyor qilish uchun kamida bitta hujjat
@@ -125,8 +127,10 @@ export async function updateStageFromApi(
 
     if (repricing) return { updated: stage };
     const changed = await applyStageStatusChange(tx, { stage, newStatus: input.status, actorId: actor.id, now });
-    // Shu lahzada boshqa odam tayyor qilib ulgurgan: yuqorida yozilgan narx ham bekor bo'ladi
-    if (!changed) throw alreadyDone();
+    // Shu lahzada boshqa odam o'zgartirib ulgurgan: yuqorida yozilgan narx ham bekor bo'ladi
+    if (!changed) {
+      throw input.status === 'TAYYOR' ? alreadyDone() : new StageUpdateError(409, 'Jarayon holati shu orada o‘zgardi. Sahifani yangilab, qayta urinib ko‘ring.');
+    }
     return changed;
   }, {
     maxWait: 30000,

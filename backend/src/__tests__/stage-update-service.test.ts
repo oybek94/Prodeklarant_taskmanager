@@ -45,6 +45,7 @@ vi.mock('../services/declaration-pricing', () => ({
 import { updateStageFromApi, StageUpdateError } from '../services/stage-update.service';
 
 const admin = { id: 1, role: 'ADMIN', name: 'Admin' };
+const manager = { id: 4, role: 'MANAGER', name: 'Menejer' };
 const worker = { id: 2, role: 'DEKLARANT', name: 'Ali' };
 
 function stage(p: Partial<Stage> = {}): Stage {
@@ -123,12 +124,28 @@ describe('updateStageFromApi', () => {
 
   it('tayyor Deklaratsiyaning BXM i tahrirlansa faqat narx o‘zgaradi, bosqich egasida qoladi', async () => {
     m.stage = stage({ name: 'Deklaratsiya', status: 'TAYYOR', assignedToId: 3, assignedTo: { id: 3, name: 'Vali' } });
-    const res = await updateStageFromApi(1, 5, { status: 'TAYYOR', customsPaymentMultiplier: 2 }, worker);
+    const res = await updateStageFromApi(1, 5, { status: 'TAYYOR', customsPaymentMultiplier: 2 }, manager);
     expect(res.assignedToId).toBe(3);
     expect(m.log).toEqual([
       ['task.update', { where: { id: 1 }, data: { completed: 2, payer: 'CLIENT', bxm: 'BXM' } }],
       ['after', 'TAYYOR'],
     ]);
+  });
+
+  it('tayyor Deklaratsiyaning BXM ini xodim o‘zgartira olmaydi, o‘ziniki bo‘lsa ham (ekrandagi qoida)', async () => {
+    for (const assignedToId of [3, 2]) {
+      m.stage = stage({ name: 'Deklaratsiya', status: 'TAYYOR', assignedToId });
+      await rejectsWith(updateStageFromApi(1, 5, { status: 'TAYYOR', customsPaymentMultiplier: 2 }, worker), 409);
+    }
+    expect(m.log).toEqual([]);
+  });
+
+  it('qaytarish paytida bosqich o‘zgarib qolgan bo‘lsa 409 va tushunarli izoh', async () => {
+    m.stage = stage({ status: 'TAYYOR', assignedToId: 2 });
+    m.takenByOther = true;
+    const err = await rejectsWith(updateStageFromApi(1, 5, { status: 'BOSHLANMAGAN' }, worker), 409);
+    expect(err.message).toContain('o‘zgardi');
+    expect(err.extra).toEqual({});
   });
 
   it('Deklaratsiya koefsiz tayyor → pul tegilmaydi', async () => {

@@ -7,6 +7,7 @@ import { ProcessType, TaskProcessLogAction } from '@prisma/client';
 import { markProcessNotificationsRead } from '../services/notificationService';
 import { PROCESS_TYPE_TO_STAGE_NAMES } from '../services/process-stage-map';
 import { applyStageStatusChange, afterStageStatusCommitted, StageBefore, StageChangeResult } from '../services/stage.service';
+import { alreadyDone, StageUpdateError } from '../services/stage-update.service';
 
 const router = Router();
 
@@ -204,22 +205,6 @@ router.post('/confirm', requireAuth(), async (req: AuthRequest, res) => {
       // Tegishli task stage ni avtomatik TAYYOR belgilash
       const stageNames = PROCESS_TYPE_TO_STAGE_NAMES[tp.processType];
       if (stageNames?.length) {
-        if (tp.processType === 'DECLARATION' && declarationPaymentAmount !== undefined) {
-          await tx.task.update({
-            where: { id: tp.taskId },
-            data: {
-              customsPaymentMultiplier: bxmMultiplier,
-              afterHoursDeclaration: afterHoursDeclaration ?? false,
-              snapshotCustomsPayment: declarationPaymentAmount,
-              snapshotCustomsPayment_amount_original: declarationPaymentAmount,
-              snapshotCustomsPayment_currency: 'UZS',
-              snapshotCustomsPayment_exchange_rate: 1,
-              snapshotCustomsPayment_amount_uzs: declarationPaymentAmount,
-              snapshotCustomsPayment_exchange_source: 'MANUAL',
-            }
-          });
-        }
-
         const stage = await tx.taskStage.findFirst({
           where: {
             taskId: tp.taskId,
@@ -229,13 +214,31 @@ router.post('/confirm', requireAuth(), async (req: AuthRequest, res) => {
           orderBy: { stageOrder: 'asc' },
         });
         if (stage) {
+          // Summa faqat bosqich hozir tayyor bo'layotganda yoziladi: tayyor Deklaratsiyaniki o'zgarmaydi
+          if (tp.processType === 'DECLARATION' && declarationPaymentAmount !== undefined) {
+            await tx.task.update({
+              where: { id: tp.taskId },
+              data: {
+                customsPaymentMultiplier: bxmMultiplier,
+                afterHoursDeclaration: afterHoursDeclaration ?? false,
+                snapshotCustomsPayment: declarationPaymentAmount,
+                snapshotCustomsPayment_amount_original: declarationPaymentAmount,
+                snapshotCustomsPayment_currency: 'UZS',
+                snapshotCustomsPayment_exchange_rate: 1,
+                snapshotCustomsPayment_amount_uzs: declarationPaymentAmount,
+                snapshotCustomsPayment_exchange_source: 'MANUAL',
+              }
+            });
+          }
           const result = await applyStageStatusChange(tx, {
             stage,
             newStatus: 'TAYYOR',
             actorId: userId,
             now,
           });
-          return result && { before: stage, result };
+          // Shu lahzada boshqa odam tayyor qilgan: xato tranzaksiyani, ya'ni yozilgan summani ham bekor qiladi
+          if (!result) throw alreadyDone();
+          return { before: stage, result };
         }
       }
       return null;
@@ -253,6 +256,7 @@ router.post('/confirm', requireAuth(), async (req: AuthRequest, res) => {
 
     res.status(200).json({ success: true });
   } catch (error: any) {
+    if (error instanceof StageUpdateError) return res.status(error.status).json({ error: error.message });
     console.error('Process confirm error:', error);
     res.status(500).json({ error: error.message || 'Xatolik yuz berdi' });
   }

@@ -34,7 +34,7 @@ export interface StageBefore {
   id: number;
   taskId: number;
   name: string;
-  status: string;
+  status: StageStatus;
   startedAt: Date | null;
   assignedToId: number | null;
 }
@@ -46,8 +46,8 @@ export interface StageChangeResult {
 /**
  * Tranzaksiya ichidagi qism: bosqichni yangilash, versiya, davomiylik, KPI,
  * bog'liq jarayon bildirishnomalari va vazifa holati.
- * @returns null — bosqich allaqachon tayyor (masalan, boshqa odam bir vaqtda bosgan): hech narsa
- * yozilmadi. Aks holda ish haqi ikki marta yozilib, bosqich keyin bosgan odamga o'tib ketardi.
+ * @returns null — bosqich `stage` o'qilgandan keyin o'zgargan (masalan, boshqa odam bir vaqtda bosgan):
+ * hech narsa yozilmadi. Aks holda ish haqi ikki marta yozilib, bosqich keyin bosgan odamga o'tib ketardi.
  */
 export async function applyStageStatusChange(
   tx: Prisma.TransactionClient,
@@ -56,22 +56,19 @@ export async function applyStageStatusChange(
   const { stage, newStatus, actorId, now } = params;
   const completing = newStatus === 'TAYYOR';
 
-  let updated: UpdatedStage;
-  if (completing) {
-    // Shart shu yozuvning o'zida: `stage` o'qilgandan keyin holat o'zgargan bo'lishi mumkin
-    const { count } = await tx.taskStage.updateMany({
-      where: { id: stage.id, status: { not: 'TAYYOR' } },
-      data: { status: newStatus, completedAt: now, startedAt: stage.startedAt ?? now, assignedToId: actorId },
-    });
-    if (count === 0) return null;
-    updated = await tx.taskStage.findUniqueOrThrow({ where: { id: stage.id }, include: stageWithAssignee });
-  } else {
-    updated = await tx.taskStage.update({
-      where: { id: stage.id },
-      data: { status: newStatus, completedAt: null, startedAt: stage.startedAt, assignedToId: stage.assignedToId },
-      include: stageWithAssignee,
-    });
-  }
+  // Shart shu yozuvning o'zida: `stage` o'qilgandan keyin holat o'zgargan bo'lishi mumkin.
+  // Qaytarishda ham: ruxsat va o'chiriladigan KPI yozuvi aynan o'qilgan holat va egaga tegishli.
+  const { count } = completing
+    ? await tx.taskStage.updateMany({
+        where: { id: stage.id, status: { not: 'TAYYOR' } },
+        data: { status: newStatus, completedAt: now, startedAt: stage.startedAt ?? now, assignedToId: actorId },
+      })
+    : await tx.taskStage.updateMany({
+        where: { id: stage.id, status: stage.status, assignedToId: stage.assignedToId },
+        data: { status: newStatus, completedAt: null, startedAt: stage.startedAt, assignedToId: stage.assignedToId },
+      });
+  if (count === 0) return null;
+  const updated = await tx.taskStage.findUniqueOrThrow({ where: { id: stage.id }, include: stageWithAssignee });
 
   if (stage.status !== newStatus) {
     await createTaskVersion(tx, stage.taskId, actorId, 'STAGE', {

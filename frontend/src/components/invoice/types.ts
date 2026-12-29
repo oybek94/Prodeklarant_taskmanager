@@ -311,19 +311,20 @@ export const DEFAULT_COLUMN_ORDER: string[] = [
   'actions',
 ];
 
+/** Standart nom o'zgarsa: eskisini `LEGACY_COLUMN_LABELS` ga, inglizchasini `pdfFixedTranslations.ts` ga yozing */
 export const DEFAULT_COLUMN_LABELS = {
   index: '№',
-  tnved: 'Код ТН ВЭД',
-  plu: 'Код PLU',
-  name: 'Наименование товара',
-  package: 'Вид упаковки',
-  packagesCount: 'Кол-во упаковки',
-  unit: 'Ед. изм.',
+  tnved: 'ТН ВЭД',
+  plu: 'PLU',
+  name: 'Наименование',
+  package: 'Упаковка',
+  packagesCount: 'Кол-во уп.',
+  unit: 'Ед.',
   quantity: 'Паллеты',
   shtCount: 'шт',
   gross: 'Брутто',
   net: 'Нетто',
-  unitPrice: 'Цена за ед.изм.',
+  unitPrice: 'Цена',
   total: 'Сумма с НДС',
   actions: 'Amallar',
 };
@@ -331,16 +332,26 @@ export const DEFAULT_COLUMN_LABELS = {
 export type ColumnLabels = Record<string, string>;
 export type ColumnLabelKey = string;
 
-/** Avval saqlangan invoyslardagi eski ustun nomlari */
+/**
+ * Avval saqlangan invoyslar va brauzer xotirasidagi eski standart nomlar.
+ * Backenddagi `RENAMED_COLUMN_LABELS` (invoice-change-log.ts) bilan bir xil bo'lsin.
+ */
 const LEGACY_COLUMN_LABELS: Record<string, string> = {
+  tnved: 'Код ТН ВЭД',
+  plu: 'Код PLU',
+  name: 'Наименование товара',
+  package: 'Вид упаковки',
+  packagesCount: 'Кол-во упаковки',
+  unit: 'Ед. изм.',
   gross: 'Брутто (кг)',
   net: 'Нетто (кг)',
   quantity: 'Мест',
+  unitPrice: 'Цена за ед.изм.',
 };
 
 /**
- * Saqlangan invoysdan yuklangan ustun nomlarini yangi standartga keltiradi:
- * eski standart nom ("Брутто (кг)") yangisiga ("Брутто") almashtiriladi.
+ * Saqlangan ustun nomlarini yangi standartga keltiradi: eski standart nom
+ * ("Код ТН ВЭД") yangisiga ("ТН ВЭД") almashtiriladi.
  * Foydalanuvchi o'zi yozgan nomlar tegilmaydi.
  */
 export const normalizeSavedColumnLabels = (saved: Record<string, string>): Record<string, string> => {

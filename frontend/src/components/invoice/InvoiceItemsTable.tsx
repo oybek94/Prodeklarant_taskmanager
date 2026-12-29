@@ -2,6 +2,7 @@ import React, { type RefObject, useMemo, useState } from 'react';
 import type { InvoiceItem, ViewTab, VisibleColumns, ColumnLabels, ColumnLabelKey, InvoiceFormData } from './types';
 import type { PackagingTypeItem } from '../../types/settings';
 import { UNIT_OPTIONS, DEFAULT_COLUMN_LABELS } from './types';
+import { unitPriceColumnLabel } from './pdf/pdfColumnLabels';
 import { formatNumber, formatNumberFixed, formatUnitPrice, numberToWordsRu, getCurrencySymbol, sumItemTotals } from './invoiceUtils';
 import { InvoiceWeightSummary } from './InvoiceWeightSummary';
 import InvoiceFieldHint from './InvoiceFieldHint';
@@ -286,22 +287,7 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
   /** Ustun sarlavhasi yonidagi "i" — PDF rejimida chizilmaydi */
   const headerHint = (field: InvoiceFieldHintKey) => (isPdfMode ? null : <InvoiceFieldHint field={field} />);
 
-  const unitPriceLabelFor = () => {
-    const uniqueUnits = Array.from(new Set(items.map(i => i.unit).filter(Boolean)));
-    let unitPriceLabel = columnLabels.unitPrice || 'Цена за ед.изм.';
-    if (invoiceCurrency === 'UZS') {
-      unitPriceLabel = 'Цена за ед. изм. в узбекских сумах';
-    } else if (uniqueUnits.length === 1) {
-      const u = uniqueUnits[0];
-      if (u === 'кор.' || u === 'кор') unitPriceLabel = 'Цена за коробку';
-      else if (u === 'упак.' || u === 'упак') unitPriceLabel = 'Цена за упаковку';
-      else if (u === 'шт.' || u === 'шт') unitPriceLabel = 'Цена за шт.';
-      else unitPriceLabel = `Цена за ${u}`;
-    }
-    return unitPriceLabel;
-  };
-
-  const unitPriceLabel = unitPriceLabelFor();
+  const unitPriceLabel = unitPriceColumnLabel(items, columnLabels.unitPrice, invoiceCurrency);
   const cellLabels = useMemo(
     () => ({ ...columnLabels, unitPrice: unitPriceLabel, total: totalColumnLabel }),
     [columnLabels, unitPriceLabel, totalColumnLabel],

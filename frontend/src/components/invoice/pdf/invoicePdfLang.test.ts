@@ -127,15 +127,15 @@ const packingCustomFields = [{ id: 'pf1', label: 'Маркировка мест'
 
 const columnLabels: Record<string, string> = {
   index: '№',
-  tnved: 'Код ТН ВЭД',
-  name: 'Наименование товара',
-  package: 'Вид упаковки',
-  packagesCount: 'Кол-во упаковки',
-  unit: 'Ед. изм.',
+  tnved: 'ТН ВЭД',
+  name: 'Наименование',
+  package: 'Упаковка',
+  packagesCount: 'Кол-во уп.',
+  unit: 'Ед.',
   quantity: 'Паллеты',
   gross: 'Брутто',
   net: 'Нетто',
-  unitPrice: 'Цена за ед.изм.',
+  unitPrice: 'Цена',
   total: 'Сумма с НДС',
   custom_sort: 'Категория товара',
 };
@@ -144,7 +144,7 @@ const orderedVisibleColumns = [
   'index', 'tnved', 'name', 'unit', 'package', 'quantity', 'packagesCount', 'gross', 'net', 'unitPrice', 'total', 'custom_sort',
 ];
 
-const totalColumnLabel = 'Общая сумма в Долл. США';
+const totalColumnLabel = 'Сумма, USD';
 
 /** Barcha qo'shimcha maydonlar ko'rinadi — qamrov eng keng bo'lishi uchun */
 const isAdditionalInfoVisible = () => true;
@@ -383,14 +383,14 @@ describe('Invoys PDF — tayyor tarjimalar', () => {
 
     const requested = Object.values(texts('invoice'));
     expect(requested).toContain('Категория товара');
-    expect(requested).not.toContain('Наименование товара');
+    expect(requested).not.toContain('Наименование');
     expect(requested).not.toContain(DEFAULT_ORIGIN_RU);
   });
 
   it("foydalanuvchi o'zgartirgan nom tayyor tarjima bilan almashtirilmaydi", () => {
     const { t } = createPdfI18n('en', { col_name: 'Goods (Uzbek origin)' });
     expect(t('col_name', 'Товар узбекского происхождения')).toBe('Goods (Uzbek origin)');
-    expect(t('col_name', 'Наименование товара')).toBe('Description');
+    expect(t('col_name', 'Наименование')).toBe('Description');
     // Bir xil ruscha matn: sarlavhada va katakda
     expect([t('col_shtCount', 'шт'), t('item_unit_0', 'шт')]).toEqual(['Pcs', 'pcs']);
   });

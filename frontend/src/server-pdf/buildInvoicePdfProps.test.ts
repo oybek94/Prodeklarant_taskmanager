@@ -71,7 +71,7 @@ describe('buildInvoicePdfProps', () => {
     expect(props.form).toMatchObject({ invoiceNumber: '12', date: '2026-02-03', vehicleNumber: '40232BAA', contractNumber: '77', gln: '123' });
     expect(props.selectedContract).toMatchObject({ id: 5, buyerName: 'АО «Северный Торговый Дом»' });
     expect(props.invoiceCurrency).toBe('RUB');
-    expect(props.totalColumnLabel).toBe('Общая сумма Рубли РФ');
+    expect(props.totalColumnLabel).toBe('Сумма, RUB');
     expect(props.orderedVisibleColumns.slice(0, 3)).toEqual(['index', 'name', 'unit']);
     expect(props.orderedVisibleColumns).not.toContain('actions');
     expect(props.columnLabels).toMatchObject({ name: 'Товар', net: 'Нетто' });

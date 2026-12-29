@@ -112,8 +112,8 @@ describe('shartnomadan kelib chiqadigan qiymatlar', () => {
   });
 
   it("jami ustuni nomi valyutaga bog'liq", () => {
-    expect(getTotalColumnLabel('USD', 'Сумма')).toBe('Общая сумма в Долл. США');
-    expect(getTotalColumnLabel('RUB', 'Сумма')).toBe('Общая сумма Рубли РФ');
+    expect(getTotalColumnLabel('USD', 'Сумма')).toBe('Сумма, USD');
+    expect(getTotalColumnLabel('RUB', 'Сумма')).toBe('Сумма, RUB');
     expect(getTotalColumnLabel('KZT', 'Сумма')).toBe('Сумма');
   });
 });

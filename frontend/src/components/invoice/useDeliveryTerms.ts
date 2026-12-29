@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import apiClient from '../../lib/api';
 import type { ColumnLabels } from './types';
-import { DEFAULT_COLUMN_LABELS } from './types';
+import { DEFAULT_COLUMN_LABELS, normalizeSavedColumnLabels } from './types';
 import toast from 'react-hot-toast';
 
 // --- localStorage key generatorlar ---
@@ -47,7 +47,7 @@ const loadColumnLabels = (contractKey: string): ColumnLabels => {
     const raw = localStorage.getItem(getColumnLabelsKey(contractKey));
     if (!raw) return { ...DEFAULT_COLUMN_LABELS };
     const parsed = JSON.parse(raw) as Record<string, string>;
-    return { ...DEFAULT_COLUMN_LABELS, ...parsed };
+    return { ...DEFAULT_COLUMN_LABELS, ...normalizeSavedColumnLabels(parsed) };
   } catch {
     return { ...DEFAULT_COLUMN_LABELS };
   }

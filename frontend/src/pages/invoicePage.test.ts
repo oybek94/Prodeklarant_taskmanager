@@ -467,6 +467,23 @@ describe('Jadval qatorlari va menyular', () => {
     expect(messages()[1]).toMatch(/sun'iy intellekt[\s\S]*tekshir/i);
   });
 
+  it("eski standart ustun nomi (invoysda va brauzer xotirasida) qisqasiga almashadi, xodim yozgani qoladi", async () => {
+    const headers = () => [...document.querySelectorAll('.invoice-form th')].map((th) => th.textContent?.trim()).filter(Boolean);
+    const old = { name: 'Наименование товара', unit: 'Ед. изм.', packagesCount: 'Кол-во упаковки', net: 'Вес' };
+    saved = { additionalInfo: { ...invoice.additionalInfo, columnLabels: old, visibleColumns: undefined, columnOrder: undefined } };
+    await open();
+    const expected = ['Наименование', 'Ед.', 'Кол-во уп.', 'Вес', 'Цена/кг', 'Сумма, USD'];
+    expect(headers()).toEqual(expect.arrayContaining(expected));
+    expect(headers()).not.toContain('Наименование товара');
+
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    created = false;
+    localStorage.setItem('invoice_column_labels_3', JSON.stringify(old));
+    await open({ pathname: '/invoices/client/2/contract/3', state: { newInvoiceTaskForm: { branchId: '1', hasPsr: false } } });
+    expect(headers()).toEqual(expect.arrayContaining(expected.filter((label) => !label.startsWith('Цена'))));
+  });
+
   it("inglizcha PDF: tarjima qilinmagan matn aytiladi, tarjima xizmati ishlamasa PDF yuklanmaydi", async () => {
     stages = [{ name: 'Invoys', status: 'TAYYOR' }];
     URL.createObjectURL ??= () => ''; URL.revokeObjectURL ??= () => {};

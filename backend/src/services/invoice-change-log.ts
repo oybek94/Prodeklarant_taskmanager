@@ -94,6 +94,23 @@ const ITEM_NUMBER_LABELS = {
   totalPrice: ['Сумма с НДС', 2],
 } as const;
 
+/**
+ * Qisqartirilgan standart ustun nomlari (frontend `LEGACY_COLUMN_LABELS`). Eski invoys ochilganda nomni
+ * dasturning o'zi almashtiradi — qayta saqlagan xodimning tahriri bo'lib tarixga tushmasin.
+ */
+const RENAMED_COLUMN_LABELS: Record<string, string> = {
+  'Код ТН ВЭД': 'ТН ВЭД',
+  'Код PLU': 'PLU',
+  'Наименование товара': 'Наименование',
+  'Вид упаковки': 'Упаковка',
+  'Кол-во упаковки': 'Кол-во уп.',
+  'Ед. изм.': 'Ед.',
+  'Брутто (кг)': 'Брутто',
+  'Нетто (кг)': 'Нетто',
+  'Мест': 'Паллеты',
+  'Цена за ед.изм.': 'Цена',
+};
+
 type Row = Partial<Record<keyof typeof ITEM_TEXT_LABELS | keyof typeof ITEM_NUMBER_LABELS, unknown>> & { orderIndex?: number };
 export interface InvoiceSnapshot extends Partial<Record<keyof typeof HEADER_LABELS, unknown>> {
   date?: Date | string | null;
@@ -137,6 +154,9 @@ const dateKey = (value: unknown): string => {
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
+const currentColumnLabels = (value: unknown): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(asRecord(value)).map(([key, label]) => [key, RENAMED_COLUMN_LABELS[String(label).trim()] ?? label]));
+
 /** Qo'shilgan yoki o'chirilgan tovar: narx va og'irligi ham izda qolsin */
 const describe = (row: Row): string =>
   [excerpt(text(row.name), ''), `нетто ${amount(row.netWeight, 2) || 0}`, `цена ${amount(row.unitPrice, 3) || 0}`, `сумма ${amount(row.totalPrice, 2) || 0}`].join(', ');
@@ -161,7 +181,8 @@ export function diffInvoice(prev: InvoiceSnapshot, next: InvoiceSnapshot): Invoi
   for (const key of Object.keys(nextInfo)) {
     if (key === 'changeLog' || nextInfo[key] === undefined) continue;
     const label = Object.prototype.hasOwnProperty.call(INFO_LABELS, key) ? INFO_LABELS[key] : `Boshqa maydon: ${storableText(key.slice(0, MAX_LABEL_LENGTH))}`;
-    compare(label, text(prevInfo[key]), text(nextInfo[key]));
+    if (key === 'columnLabels') compare(label, text(currentColumnLabels(prevInfo[key])), text(currentColumnLabels(nextInfo[key])));
+    else compare(label, text(prevInfo[key]), text(nextInfo[key]));
   }
 
   const before = prev.items ?? [];

@@ -20,31 +20,28 @@ const UNITS: Record<string, string> = {
  * jadvalda 13 tagacha ustun bor, uzun sarlavha tovar nomidan joy oladi.
  */
 const COLUMNS: Record<string, string> = {
-  // `buildEffectiveColumnLabels`: birlik bitta bo'lsa "Цена за кг"
-  ...Object.fromEntries(Object.entries(UNITS).map(([ru, en]) => [`Цена за ${ru}`, `Price/${en}`])),
-  'Цена за шт': 'Price/pc',
-  'Цена за шт.': 'Price/pc',
-  'Цена за коробку': 'Price/box',
-  'Цена за упаковку': 'Price/pack',
-  'Цена за ед.изм.': 'Price',
-  'Цена за ед. изм. в узбекских сумах': 'Price, UZS',
+  // `unitPriceColumnLabel`: birlik bitta bo'lsa "Цена/кг"
+  ...Object.fromEntries(Object.entries(UNITS).map(([ru, en]) => [`Цена/${ru}`, `Price/${en}`])),
+  'Цена/шт.': 'Price/pc',
+  'Цена': 'Price',
+  'Цена, UZS': 'Price, UZS',
 
   '№': 'No.',
-  'Код ТН ВЭД': 'HS code',
-  'Код PLU': 'PLU',
-  'Наименование товара': 'Description',
-  'Вид упаковки': 'Packing',
-  'Кол-во упаковки': 'Packages',
-  'Ед. изм.': 'Unit',
+  'ТН ВЭД': 'HS code',
+  'PLU': 'PLU',
+  'Наименование': 'Description',
+  'Упаковка': 'Packing',
+  'Кол-во уп.': 'Packages',
+  'Ед.': 'Unit',
   'Паллеты': 'Pallets',
   'шт': 'Pcs',
   'Брутто': 'Gross',
   'Нетто': 'Net',
   'Сумма с НДС': 'Total incl. VAT',
-  'Общая сумма в Долл. США': 'Total, USD',
-  'Общая сумма Рубли РФ': 'Total, RUB',
-  'Общая сумма в Евро': 'Total, EUR',
-  'Стоимость поставки в узбекских сумах': 'Total, UZS',
+  'Сумма, USD': 'Total, USD',
+  'Сумма, RUB': 'Total, RUB',
+  'Сумма, EUR': 'Total, EUR',
+  'Сумма, UZS': 'Total, UZS',
 };
 
 const VALUES: Record<string, string> = {

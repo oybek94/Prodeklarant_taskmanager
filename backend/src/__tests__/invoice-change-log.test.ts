@@ -37,6 +37,13 @@ describe('diffInvoice', () => {
   });
 });
 
+it("dastur qisqartirgan standart ustun nomi o'zgarish emas, xodim yozgan nom esa o'zgarish", () => {
+  const saved = { additionalInfo: { columnLabels: { tnved: 'Код ТН ВЭД', name: 'Наименование товара', net: 'Нетто' } } };
+  const labels = { tnved: 'ТН ВЭД', name: 'Наименование', net: 'Нетто' };
+  expect(diffInvoice(saved, { additionalInfo: { columnLabels: labels } })).toEqual([]);
+  expect(diffInvoice(saved, { additionalInfo: { columnLabels: { ...labels, name: 'Товар' } } }).map((c) => c.fieldLabel)).toEqual(['Ustun nomlari']);
+});
+
 describe('appendInvoiceChanges', () => {
   const at = new Date('2026-12-26T09:05:00Z');
   const change = (oldValue: string, newValue: string) => [{ fieldLabel: 'Narx', oldValue, newValue }];

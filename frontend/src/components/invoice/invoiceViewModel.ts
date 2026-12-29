@@ -155,9 +155,9 @@ export const getContractCurrency = (contract: { contractCurrency?: string | null
   contract?.contractCurrency && SUPPORTED_CURRENCIES.includes(contract.contractCurrency) ? contract.contractCurrency : 'USD';
 
 export const getTotalColumnLabel = (currency: string, fallback: string): string => {
-  if (currency === 'USD') return 'Общая сумма в Долл. США';
-  if (currency === 'RUB') return 'Общая сумма Рубли РФ';
-  if (currency === 'EUR') return 'Общая сумма в Евро';
-  if (currency === 'UZS') return 'Стоимость поставки в узбекских сумах';
+  if (currency === 'USD') return 'Сумма, USD';
+  if (currency === 'RUB') return 'Сумма, RUB';
+  if (currency === 'EUR') return 'Сумма, EUR';
+  if (currency === 'UZS') return 'Сумма, UZS';
   return fallback;
 };

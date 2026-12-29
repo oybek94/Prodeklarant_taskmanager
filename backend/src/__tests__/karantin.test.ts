@@ -104,12 +104,12 @@ describe('bot xabari', () => {
   it("tartib, summa ko'rinishi, manfiy belgisi va Toshkent vaqti", () => {
     const [text] = formatOfferMessages([
       company([
-        offer(3, 'Namangan viloyati', '2664640'),
-        offer(3, 'Farg`ona viloyati', '-3580'),
+        offer(3, 'Namangan viloyati', '2664640', '2026033'),
+        offer(3, 'Farg`ona viloyati', '-3580', '2026032'),
         offer(3, 'Surxandaryo viloyati', '0'),
-        offer(6, 'Agentlik', '1471841.27'),
-        offer(5, 'Agentlik', '0'),
-        offer(4, 'Agentlik', '600'),
+        offer(6, 'Agentlik', '1471841.27', '2026061'),
+        offer(5, 'Agentlik', '0', '2026051'),
+        offer(4, 'Agentlik', '600', '2026041'),
       ]),
     ]);
     expect(text).toBe(
@@ -117,23 +117,23 @@ describe('bot xabari', () => {
         "💰 Oferta qoldig'i: \"TEST\" MCHJ",
         '29.12.2026 16:20 holatiga',
         '',
-        "Fitosanitariya sertifikati: 600 so'm",
-        "Ichki sertifikat: 0 so'm",
-        "Laboratoriya: 1 471 841 so'm",
-        "Fumigatsiya, Farg`ona: −3 580 so'm ⚠️",
-        "Fumigatsiya, Namangan: 2 664 640 so'm",
+        "Fitosanitariya sertifikati (№ 2026041): 600 so'm",
+        "Ichki sertifikat (№ 2026051): 0 so'm",
+        "Laboratoriya (№ 2026061): 1 471 841 so'm",
+        "Fumigatsiya, Farg`ona (№ 2026032): −3 580 so'm ⚠️",
+        "Fumigatsiya, Namangan (№ 2026033): 2 664 640 so'm",
       ].join('\n'),
     );
   });
 
-  it("bir xizmatga ikkita oferta bo'lsa raqami ham yoziladi", () => {
+  it("bir xizmatga ikkita oferta bo'lsa ikkalasi ham chiqadi", () => {
     const [text] = formatOfferMessages([company([offer(4, 'Agentlik', '100', '2026041'), offer(4, 'Agentlik', '200', '2027041')])]);
     expect(text).toContain("Fitosanitariya sertifikati (№ 2026041): 100 so'm");
     expect(text).toContain("Fitosanitariya sertifikati (№ 2027041): 200 so'm");
   });
 
   it("notanish xizmat turi va bo'sh ro'yxat xato bermaydi", () => {
-    expect(formatOfferMessages([company([offer(99, 'X', '5')])])[0]).toContain("Boshqa xizmat (99): 5 so'm");
+    expect(formatOfferMessages([company([offer(99, 'X', '5', '2026099')])])[0]).toContain("Boshqa xizmat (99) (№ 2026099): 5 so'm");
     expect(formatOfferMessages([company([])])[0]).toContain("Qoldiq qolgan oferta yo'q");
   });
 

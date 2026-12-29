@@ -145,10 +145,7 @@ function formatCompany({ name, capturedAt, offers }: OfferCompany): string {
     .filter((offer) => offer.serviceType !== FUMIGATION || !offer.balance.isZero())
     .map((offer) => ({ offer, label: serviceLabel(offer) }))
     .sort((a, b) => orderOf(a.offer.serviceType) - orderOf(b.offer.serviceType) || a.label.localeCompare(b.label) || a.offer.number.localeCompare(b.offer.number));
-  const lines = visible.map(({ offer, label }) => {
-    const repeated = visible.filter((other) => other.label === label).length > 1;
-    return `${label}${repeated ? ` (№ ${offer.number})` : ''}: ${formatBalance(offer.balance)}`;
-  });
+  const lines = visible.map(({ offer, label }) => `${label} (№ ${offer.number}): ${formatBalance(offer.balance)}`);
   return [`💰 Oferta qoldig'i: ${name}`, `${formatCapturedAt(capturedAt)} holatiga`, '', ...(lines.length > 0 ? lines : ["Qoldiq qolgan oferta yo'q"])].join('\n');
 }
 

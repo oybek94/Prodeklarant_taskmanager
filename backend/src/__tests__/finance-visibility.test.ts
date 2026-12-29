@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
     userFindMany: vi.fn(), medalFindMany: vi.fn(), transactionFindMany: vi.fn(), balance: vi.fn(),
     agrFindMany: vi.fn(), agrCount: vi.fn(), agrGroupBy: vi.fn(), agrFindUnique: vi.fn(),
     agrCreate: vi.fn(), agrUpdate: vi.fn(), agrDelete: vi.fn(), recordAudit: vi.fn(),
+    runRound: vi.fn(),
   };
 });
 
@@ -27,7 +28,7 @@ vi.mock('../prisma', () => ({
   },
 }));
 vi.mock('../services/socketEmitter', () => ({ socketEmitter: { toUser: vi.fn(), broadcast: vi.fn() } }));
-vi.mock('../services/medalService', () => ({ MedalService: {} }));
+vi.mock('../services/medalService', () => ({ MedalService: { runRound: mocks.runRound } }));
 vi.mock('../services/medal-bonus', () => ({ getMedalBonusBalance: mocks.balance }));
 vi.mock('../services/audit.service', async (original) => ({
   ...(await original<typeof import('../services/audit.service')>()),
@@ -126,6 +127,17 @@ describe('oylik, bonus va foyda', () => {
     expect((await call(`/medals/user/${OWNER_ID}/bonus`, manager)).status).toBe(403);
     expect((await call(`/medals/user/${OWNER_ID}/bonus`, owner)).status).toBe(200);
     expect((await call(`/medals/user/${OWNER_ID}/bonus`, admin)).status).toBe(200);
+  });
+});
+
+describe('medallarni qo\'lda yurgizish', () => {
+  it("faqat admin, faqat ma'lum davr turi va tugagan davr hisobi bilan", async () => {
+    mocks.runRound.mockResolvedValue([]);
+    expect((await call('/medals/force-cron', manager, 'POST', { type: 'WEEKLY' })).status).toBe(403);
+    expect((await call('/medals/force-cron', admin, 'POST', { type: 'DAILY' })).status).toBe(400);
+    expect(mocks.runRound).not.toHaveBeenCalled();
+    expect((await call('/medals/force-cron', admin, 'POST', { type: 'WEEKLY' })).status).toBe(200);
+    expect(mocks.runRound).toHaveBeenCalledWith('WEEKLY');
   });
 });
 

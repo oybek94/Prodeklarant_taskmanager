@@ -89,7 +89,7 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
   };
 
   const handleForceCron = async () => {
-    if (!(await confirmAction({ title: 'Medallar hozir topshirilsinmi?', message: "Joriy davr g'oliblari avtomatik aniqlanadi va hammaga e'lon qilinadi. Buni qaytarib bo'lmaydi.", confirmLabel: 'Topshirish', tone: 'primary' }))) {
+    if (!(await confirmAction({ title: 'Medallar hozir topshirilsinmi?', message: "Oxirgi tugagan davr g'oliblari avtomatik aniqlanadi va hammaga e'lon qilinadi. Buni qaytarib bo'lmaydi.", confirmLabel: 'Topshirish', tone: 'primary' }))) {
       return;
     }
     

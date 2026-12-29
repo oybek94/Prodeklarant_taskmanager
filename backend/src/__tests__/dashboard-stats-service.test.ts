@@ -11,7 +11,7 @@ const m = vi.hoisted(() => ({
   errorGroupBy: vi.fn(),
   noteGroupBy: vi.fn(),
   noteFindMany: vi.fn(),
-  medalGroupBy: vi.fn(),
+  medalFindMany: vi.fn(),
   kpiFindMany: vi.fn(),
   txFindMany: vi.fn(),
   clientFindMany: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock('../prisma', () => ({
     user: { findMany: m.userFindMany },
     taskError: { findMany: m.errorFindMany, groupBy: m.errorGroupBy },
     dashboardNote: { groupBy: m.noteGroupBy, findMany: m.noteFindMany },
-    userMedal: { groupBy: m.medalGroupBy },
+    userMedal: { findMany: m.medalFindMany },
     kpiLog: { findMany: m.kpiFindMany },
     transaction: { findMany: m.txFindMany },
     client: { findMany: m.clientFindMany },
@@ -49,7 +49,7 @@ import {
 } from '../services/dashboard-stats.service';
 import { appCache } from '../services/cache';
 
-const START = new Date('2026-09-01T00:00:00Z');
+const START = new Date('2026-08-31T19:00:00Z'); // 1-sentabr, Toshkent
 const END = new Date('2026-09-30T00:00:00Z');
 
 beforeEach(() => {
@@ -91,18 +91,22 @@ describe('calculateWorkerRanking', () => {
       { createdById: 3, workerId: 3, bountyXp: 1 }, // o'z xatosi: faqat jarima −1
     ]);
     m.noteGroupBy.mockResolvedValue([{ completedById: 3, _sum: { xpReward: 5 } }]);
-    m.medalGroupBy.mockResolvedValue([{ userId: 2, _sum: { xpBonus: 10 } }]);
+    m.medalFindMany.mockResolvedValue([
+      { userId: 2, period: '2026-W37', xpBonus: 10, awardedAt: new Date('2026-09-14T00:05:00+05:00') },
+      // Avgust medali sentabrda berilgan: sentabr hisobiga kirmaydi
+      { userId: 2, period: '2026-08', xpBonus: 100, awardedAt: new Date('2026-09-01T00:10:00+05:00') },
+    ]);
     m.errorGroupBy.mockResolvedValue([{ workerId: 1, _count: 4 }]);
   });
 
-  it('bosqich + bounty + eslatma XP; medal faqat yillikda', async () => {
+  it('bosqich + bounty + eslatma XP; medal faqat yillikda va o\'z davri bilan', async () => {
     const ranking = await calculateWorkerRanking(START, END, {});
     expect(ranking).toEqual([
       { userId: 3, name: 'Vali', completedStages: 4, invoiceCount: 0, errorCount: 0 },
       { userId: 2, name: 'Bek', completedStages: 3, invoiceCount: 1, errorCount: 0 },
       { userId: 1, name: 'Ali', completedStages: 1, invoiceCount: 2, errorCount: 4 },
     ]);
-    expect(m.medalGroupBy).not.toHaveBeenCalled();
+    expect(m.medalFindMany).not.toHaveBeenCalled();
 
     const yearly = await calculateWorkerRanking(START, END, {}, true);
     expect(yearly.find((r) => r.userId === 2)?.completedStages).toBe(13);

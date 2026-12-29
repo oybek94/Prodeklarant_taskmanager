@@ -2,10 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../prisma';
 import { requireAuth, requireSelfOrAdmin, AuthRequest } from '../middleware/auth';
-import { socketEmitter } from '../services/socketEmitter';
 import { MedalService } from '../services/medalService';
 import { getMedalBonusBalance } from '../services/medal-bonus';
-import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, subMonths } from 'date-fns';
+import { MEDAL_ROUNDS, medalPeriodAt } from '../utils/medal-period';
 
 const router = Router();
 
@@ -20,19 +19,8 @@ const hideOthersCashBonus = <T extends { userId: number; cashBonus: unknown }>(
     return visible;
   });
 
-const MEDAL_NAMES: Record<string, string> = {
-  FAST_WORKER: 'Entry Fragger',
-  SHIELD: 'Flawless Defuser',
-  EAGLE_EYE: 'Overwatch',
-  GOLDEN_KD: 'Top Fragger',
-  NIGHT_OWL: 'Midnight Operative',
-  COMPANY_PILLAR: 'The Global Elite',
-  PROBLEM_SOLVER: 'Clutch Master',
-  YEAR_STAR: 'HLTV #1 Player'
-};
-
 const nominationsSchema = z.object({
-  type: z.enum(['WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY']),
+  type: z.enum(MEDAL_ROUNDS),
   date: z.string().optional(), // YYYY-MM-DD
 });
 
@@ -42,56 +30,8 @@ router.get('/nominations', requireAuth('ADMIN'), async (req, res) => {
     if (!parsed.success) return res.status(400).json({ error: parsed.error });
 
     const { type, date } = parsed.data;
-    const refDate = date ? new Date(date) : new Date();
-
-    let startDate: Date;
-    let endDate: Date;
-    let periodStr: string;
-
-    if (type === 'WEEKLY') {
-      startDate = startOfWeek(refDate, { weekStartsOn: 1 });
-      endDate = endOfWeek(refDate, { weekStartsOn: 1 });
-      // Example: 2026-W17
-      const getWeek = (d: Date) => {
-        const d1 = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-        const dayNum = d1.getUTCDay() || 7;
-        d1.setUTCDate(d1.getUTCDate() + 4 - dayNum);
-        const yearStart = new Date(Date.UTC(d1.getUTCFullYear(),0,1));
-        return Math.ceil((((d1.getTime() - yearStart.getTime()) / 86400000) + 1)/7);
-      };
-      periodStr = `${startDate.getFullYear()}-W${getWeek(startDate)}`;
-    } else if (type === 'MONTHLY') {
-      startDate = startOfMonth(refDate);
-      endDate = endOfMonth(refDate);
-      periodStr = `${startDate.getFullYear()}-${(startDate.getMonth() + 1).toString().padStart(2, '0')}`;
-    } else if (type === 'QUARTERLY') {
-      startDate = startOfQuarter(refDate);
-      endDate = endOfQuarter(refDate);
-      periodStr = `${startDate.getFullYear()}-Q${Math.floor(startDate.getMonth() / 3) + 1}`;
-    } else {
-      startDate = new Date(refDate.getFullYear(), 4, 1); // 1-may
-      endDate = endOfYear(refDate); // 31-dekabrgacha
-      periodStr = `${startDate.getFullYear()}`;
-    }
-
-    let nominations: any[] = [];
-
-    if (type === 'WEEKLY') {
-      nominations = await MedalService.calculateWeeklyWinners(startDate, endDate, periodStr);
-    } else if (type === 'MONTHLY') {
-      nominations = await MedalService.calculateMonthlyWinners(startDate, endDate, periodStr);
-    } else if (type === 'QUARTERLY') {
-      nominations = await MedalService.calculateQuarterlyWinners(startDate, endDate, periodStr);
-    } else if (type === 'YEARLY') {
-      nominations = await MedalService.calculateYearlyWinners(startDate, endDate, periodStr);
-    }
-
-    res.json({
-      nominations,
-      periodStr,
-      type
-    });
-
+    const period = medalPeriodAt(type, date ? new Date(date) : new Date());
+    res.json({ nominations: await MedalService.nominate(type, period), periodStr: period.key, type });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -112,16 +52,14 @@ router.post('/award', requireAuth('ADMIN'), async (req, res) => {
 
     const { userId, medalType, period, cashBonus, xpBonus } = parsed.data;
 
-    // Check if already awarded
-    const existing = await prisma.userMedal.findFirst({
-      where: { userId, medalType, period }
-    });
+    // Bir davrga bitta g'olib: boshqa xodimga berilgan bo'lsa ham
+    const existing = await prisma.userMedal.findFirst({ where: { medalType, period } });
     if (existing) {
       return res.status(400).json({ error: 'Ushbu medal bu davr uchun allaqachon berilgan.' });
     }
 
     const awarded = await MedalService.awardMedals([{
-      userId, medalType, period, cashBonus, xpBonus, reason: (parsed.data as any).reason || ''
+      userId, medalType, period, cashBonus, xpBonus, reason: ''
     }]);
 
     if (awarded.length > 0) {
@@ -134,48 +72,14 @@ router.post('/award', requireAuth('ADMIN'), async (req, res) => {
   }
 });
 
+const roundSchema = z.object({ type: z.enum(MEDAL_ROUNDS) });
+
+// Cron o'tkazib yuborgan davrni qo'lda yurgizish: joriy emas, oxirgi tugagan davr uchun beriladi
 router.post('/force-cron', requireAuth('ADMIN'), async (req, res) => {
+  const parsed = roundSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Noto'g'ri davr turi" });
   try {
-    const { type } = req.body;
-    const refDate = new Date(); // To test current period
-    let title = '';
-    let noms: any[] = [];
-
-    if (type === 'WEEKLY') {
-      const startDate = startOfWeek(refDate, { weekStartsOn: 1 });
-      const endDate = endOfWeek(refDate, { weekStartsOn: 1 });
-      const getWeek = (d: Date) => {
-        const d1 = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-        const dayNum = d1.getUTCDay() || 7;
-        d1.setUTCDate(d1.getUTCDate() + 4 - dayNum);
-        const yearStart = new Date(Date.UTC(d1.getUTCFullYear(),0,1));
-        return Math.ceil((((d1.getTime() - yearStart.getTime()) / 86400000) + 1)/7);
-      };
-      const periodStr = `${startDate.getFullYear()}-W${getWeek(startDate)}`;
-      noms = await MedalService.calculateWeeklyWinners(startDate, endDate, periodStr);
-      title = 'Hafta qahramonlari aniqlandi! Barcha yutuqdorlarni tabriklaymiz!';
-    } else if (type === 'MONTHLY') {
-      const startDate = startOfMonth(refDate);
-      const endDate = endOfMonth(refDate);
-      const periodStr = `${startDate.getFullYear()}-${(startDate.getMonth() + 1).toString().padStart(2, '0')}`;
-      noms = await MedalService.calculateMonthlyWinners(startDate, endDate, periodStr);
-      title = 'Oylik qahramonlar aniqlandi! O\'tgan oyning eng zo\'rlari:';
-    } else if (type === 'QUARTERLY') {
-      const startDate = startOfQuarter(refDate);
-      const endDate = endOfQuarter(refDate);
-      const periodStr = `${startDate.getFullYear()}-Q${Math.floor(startDate.getMonth() / 3) + 1}`;
-      noms = await MedalService.calculateQuarterlyWinners(startDate, endDate, periodStr);
-      title = 'Choraklik qahramonlar aniqlandi! Ular haqiqiy afsonalar:';
-    } else if (type === 'YEARLY') {
-      const startDate = startOfYear(refDate);
-      const endDate = endOfYear(refDate);
-      const periodStr = `${startDate.getFullYear()}`;
-      noms = await MedalService.calculateYearlyWinners(startDate, endDate, periodStr);
-      title = 'Yil yulduzlari aniqlandi! Butun kompaniya qahramoni:';
-    }
-
-    const awarded = await MedalService.awardMedals(noms, title);
-    res.json({ success: true, awarded });
+    res.json({ success: true, awarded: await MedalService.runRound(parsed.data.type) });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

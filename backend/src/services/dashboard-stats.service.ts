@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../prisma';
 import { appCache, CACHE_TTL } from './cache';
+import { medalXpByUser } from './medal-xp';
 import { endOfTashkentDay, startOfTashkentMonth, startOfTashkentWeek, tashkentDate, tashkentParts } from '../utils/tashkent-time';
 
 /**
@@ -106,13 +107,7 @@ export async function calculateWorkerRanking(
       _sum: { xpReward: true },
     }),
     // Medal XP faqat yillik reytingda; haftalik/oylik — faqat qilingan ishlar
-    includeMedalXp
-      ? prisma.userMedal.groupBy({
-          by: ['userId'],
-          where: { awardedAt: { gte: startDate, lte: endDate } },
-          _sum: { xpBonus: true },
-        })
-      : Promise.resolve([]),
+    includeMedalXp ? medalXpByUser(startDate, endDate) : new Map<number, number>(),
     prisma.taskError.groupBy({
       by: ['workerId'],
       where: { createdAt: { gte: startDate, lte: endDate } },
@@ -140,9 +135,7 @@ export async function calculateWorkerRanking(
   for (const n of noteXp) {
     if (n.completedById !== null) addXp(n.completedById, n._sum.xpReward || 0);
   }
-  for (const md of medalXp) {
-    addXp(md.userId, md._sum.xpBonus || 0);
-  }
+  for (const [userId, amount] of medalXp) addXp(userId, amount);
 
   const errorCount = new Map<number, number>();
   for (const e of errorsByWorker) {

@@ -13,6 +13,7 @@ export type MedalType =
   | 'SHIELD'
   | 'EAGLE_EYE'
   | 'GOLDEN_KD'
+  | 'GROWTH_CHAMPION'
   | 'NIGHT_OWL'
   | 'COMPANY_PILLAR'
   | 'PROBLEM_SOLVER'
@@ -99,6 +100,18 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
     bgClass: 'bg-yellow-100 dark:bg-yellow-900/30',
     tier: 'MONTHLY',
     cashBonus: 500000,
+    xpBonus: 100
+  },
+  // Oylik sifat mukofoti: bazada bo'sh turgan GROWTH_CHAMPION turida saqlanadi
+  GROWTH_CHAMPION: {
+    name: 'Ace',
+    description: 'Bir oyda kamida 100 ta vazifada ishlab, birorta ham xato qilmagan.',
+    icon: '🎯',
+    image: growthImg,
+    color: 'text-amber-600',
+    bgClass: 'bg-amber-100 dark:bg-amber-900/30',
+    tier: 'MONTHLY',
+    cashBonus: 1000000,
     xpBonus: 100
   },
   NIGHT_OWL: {

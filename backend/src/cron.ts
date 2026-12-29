@@ -1,116 +1,23 @@
 import cron from 'node-cron';
 import { checkDiskSpace } from './services/disk-space';
 import { prisma } from './prisma';
-import { socketEmitter } from './services/socketEmitter';
 import { BackupService } from './services/backup.service';
 import { MedalService } from './services/medalService';
-import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, subWeeks, subMonths, subQuarters, subYears } from 'date-fns';
+import type { MedalRound } from './utils/medal-period';
 
-export const initCronJobs = () => {
-  // Run on the 1st of every month at midnight
-  cron.schedule('0 0 1 * *', async () => {
-    console.log('[CRON] Sifat tekshiruvi (Quality Score) oylik mukofotlarini hisoblash boshlandi.');
-    
+const scheduleMedals = (rule: string, round: MedalRound, label: string) => {
+  cron.schedule(rule, async () => {
+    console.log(`[CRON] ${label} medallar hisoblanmoqda...`);
     try {
-      const now = new Date();
-      // Calculate previous month's start and end
-      const previousMonthFirstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const previousMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-
-      // Find all eligible workers
-      const users = await prisma.user.findMany({
-        where: { role: { in: ['DEKLARANT', 'MANAGER', 'CERTIFICATE_WORKER'] }, active: true },
-        select: { id: true, name: true }
-      });
-
-      for (const user of users) {
-        // Did they participate in at least 100 unique tasks/invoices in the last month?
-        const stages = await prisma.taskStage.findMany({
-          where: {
-            assignedToId: user.id,
-            completedAt: { gte: previousMonthFirstDay, lte: previousMonthLastDay },
-            status: 'TAYYOR'
-          },
-          select: { taskId: true }
-        });
-        
-        const uniqueTaskIds = new Set(stages.map((s) => s.taskId));
-        
-        if (uniqueTaskIds.size >= 100) {
-          // Check if they made any mistakes
-          const errorCount = await prisma.taskError.count({
-            where: {
-              workerId: user.id,
-              date: { gte: previousMonthFirstDay, lte: previousMonthLastDay }
-            }
-          });
-
-          if (errorCount === 0) {
-            console.log(`[CRON] Foydalanuvchi ${user.name} 100+ vazifa va 0 xato qildi! Mukofotlash jarayoni...`);
-
-            const periodStr = `${previousMonthFirstDay.getFullYear()}-${(previousMonthFirstDay.getMonth() + 1).toString().padStart(2, '0')}`;
-            const hasMedal = await prisma.userMedal.count({
-              where: { 
-                userId: user.id, 
-                medalType: 'GOLDEN_KD', 
-                period: periodStr 
-              }
-            });
-
-            if (hasMedal === 0) {
-              await prisma.$transaction(async (tx) => {
-                 const firstTaskId = Array.from(uniqueTaskIds)[0];
-                 
-                 await (tx as any).kpiLog.create({
-                    data: {
-                      userId: user.id,
-                      taskId: firstTaskId, // Link to one of their tasks
-                      stageName: 'Sifat Indeksi (Quality Score)',
-                      amount: 0,
-                      currency: 'UZS',
-                      amount_uzs: 1000000,
-                      amount_original: 1000000,
-                      currency_universal: 'UZS',
-                      exchange_rate: 1, 
-                    }
-                 });
-
-                 // Award Achievement Medal
-                 await (tx as any).userMedal.create({
-                    data: {
-                       userId: user.id,
-                       medalType: 'GOLDEN_KD',
-                       period: periodStr,
-                       cashBonus: 1000000,
-                       xpBonus: 100
-                    }
-                 });
-                 
-                 await (tx as any).user.update({
-                   where: { id: user.id },
-                   data: { xp: { increment: 100 } }
-                 });
-              });
-
-              // Notification
-              socketEmitter.broadcast('user:quality_award', { 
-                  userId: user.id, 
-                  message: `${user.name} o'tgan oyni xatosiz tugatdi va Global Elite unvonini oldi!`,
-                  medal: 'The Global Elite'
-              });
-            }
-          }
-        }
-      }
-      
-      console.log('[CRON] Sifat tekshiruvi yakunlandi.');
+      const awarded = await MedalService.runRound(round);
+      console.log(`[CRON] ${label} medallar taqsimlandi: ${awarded.length} ta.`);
     } catch (e) {
-      console.error('[CRON] Xatolik:', e);
+      console.error(`[CRON] ${label} medallar xatolik:`, e);
     }
   });
+};
 
-  console.log('[CRON] Vazifalar (Quality Score) ishga tushdi.');
-
+export const initCronJobs = () => {
   // Run database backup daily at 03:00 AM
   cron.schedule('0 3 * * *', async () => {
     console.log('[CRON] Kundalik ma\'lumotlar zaxirasi boshlandi.');
@@ -123,81 +30,12 @@ export const initCronJobs = () => {
   // AVTOMATIK MEDALLAR (CS-THEMED)
   // ===============================
 
-  // Haftalik medallar: Dushanba kuni soat 00:05 da ishlaydi (o'tgan hafta uchun)
-  cron.schedule('5 0 * * 1', async () => {
-    console.log('[CRON] Haftalik medallar hisoblanmoqda...');
-    try {
-      const refDate = subWeeks(new Date(), 1); // o'tgan hafta
-      const startDate = startOfWeek(refDate, { weekStartsOn: 1 });
-      const endDate = endOfWeek(refDate, { weekStartsOn: 1 });
-      
-      const getWeek = (d: Date) => {
-        const d1 = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-        const dayNum = d1.getUTCDay() || 7;
-        d1.setUTCDate(d1.getUTCDate() + 4 - dayNum);
-        const yearStart = new Date(Date.UTC(d1.getUTCFullYear(),0,1));
-        return Math.ceil((((d1.getTime() - yearStart.getTime()) / 86400000) + 1)/7);
-      };
-      const periodStr = `${startDate.getFullYear()}-W${getWeek(startDate)}`;
-
-      const noms = await MedalService.calculateWeeklyWinners(startDate, endDate, periodStr);
-      await MedalService.awardMedals(noms, 'Hafta qahramonlari aniqlandi! Barcha yutuqdorlarni tabriklaymiz!');
-      console.log('[CRON] Haftalik medallar taqsimlandi.');
-    } catch (e) {
-      console.error('[CRON] Haftalik medallar xatolik:', e);
-    }
-  });
-
-  // Oylik medallar: Har oyning 1-sanasida soat 00:10 da ishlaydi (o'tgan oy uchun)
-  cron.schedule('10 0 1 * *', async () => {
-    console.log('[CRON] Oylik medallar hisoblanmoqda...');
-    try {
-      const refDate = subMonths(new Date(), 1); // o'tgan oy
-      const startDate = startOfMonth(refDate);
-      const endDate = endOfMonth(refDate);
-      const periodStr = `${startDate.getFullYear()}-${(startDate.getMonth() + 1).toString().padStart(2, '0')}`;
-
-      const noms = await MedalService.calculateMonthlyWinners(startDate, endDate, periodStr);
-      await MedalService.awardMedals(noms, 'Oylik qahramonlar aniqlandi! O\'tgan oyning eng zo\'rlari:');
-      console.log('[CRON] Oylik medallar taqsimlandi.');
-    } catch (e) {
-      console.error('[CRON] Oylik medallar xatolik:', e);
-    }
-  });
-
-  // Choraklik medallar: Yanvar, Aprel, Iyul, Oktabrning 1-sanasida soat 00:15 da
-  cron.schedule('15 0 1 1,4,7,10 *', async () => {
-    console.log('[CRON] Choraklik medallar hisoblanmoqda...');
-    try {
-      const refDate = subQuarters(new Date(), 1); // o'tgan chorak
-      const startDate = startOfQuarter(refDate);
-      const endDate = endOfQuarter(refDate);
-      const periodStr = `${startDate.getFullYear()}-Q${Math.floor(startDate.getMonth() / 3) + 1}`;
-
-      const noms = await MedalService.calculateQuarterlyWinners(startDate, endDate, periodStr);
-      await MedalService.awardMedals(noms, 'Choraklik qahramonlar aniqlandi! Ular haqiqiy afsonalar:');
-      console.log('[CRON] Choraklik medallar taqsimlandi.');
-    } catch (e) {
-      console.error('[CRON] Choraklik medallar xatolik:', e);
-    }
-  });
-
-  // Yillik medallar: Har yili 1-Yanvarda soat 00:20 da
-  cron.schedule('20 0 1 1 *', async () => {
-    console.log('[CRON] Yillik medallar hisoblanmoqda...');
-    try {
-      const refDate = subYears(new Date(), 1); // o'tgan yil
-      const startDate = startOfYear(refDate);
-      const endDate = endOfYear(refDate);
-      const periodStr = `${startDate.getFullYear()}`;
-
-      const noms = await MedalService.calculateYearlyWinners(startDate, endDate, periodStr);
-      await MedalService.awardMedals(noms, 'Yil yulduzlari aniqlandi! Butun kompaniya qahramoni:');
-      console.log('[CRON] Yillik medallar taqsimlandi.');
-    } catch (e) {
-      console.error('[CRON] Yillik medallar xatolik:', e);
-    }
-  });
+  // Har biri oxirgi tugagan davr uchun beriladi. Tartibi muhim: yil yulduzi hisobiga dekabr va
+  // 4-chorak medallarining XP si ham kiradi, shuning uchun u oxirida.
+  scheduleMedals('5 0 * * 1', 'WEEKLY', 'Haftalik'); // dushanba 00:05
+  scheduleMedals('10 0 1 * *', 'MONTHLY', 'Oylik'); // oyning 1-sanasi 00:10
+  scheduleMedals('15 0 1 1,4,7,10 *', 'QUARTERLY', 'Choraklik'); // chorak boshi 00:15
+  scheduleMedals('20 0 1 1 *', 'YEARLY', 'Yillik'); // 1-yanvar 00:20
 
   // Disk hajmi: har soatda, 80% dan oshsa admin guruhiga xabar (sutkada bir marta)
   cron.schedule('17 * * * *', async () => {

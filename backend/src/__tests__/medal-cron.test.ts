@@ -1,0 +1,31 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+const jobs = vi.hoisted(() => new Map<string, () => Promise<void>>());
+const runRound = vi.hoisted(() => vi.fn());
+vi.mock('node-cron', () => ({ default: { schedule: (rule: string, job: () => Promise<void>) => { jobs.set(rule, job); } } }));
+vi.mock('../services/medalService', () => ({ MedalService: { runRound } }));
+vi.mock('../services/backup.service', () => ({ BackupService: {} }));
+vi.mock('../services/disk-space', () => ({ checkDiskSpace: vi.fn() }));
+vi.mock('../services/socketEmitter', () => ({ socketEmitter: {} })); // server.ts ni tortib kelmasin
+vi.mock('../prisma', () => ({ prisma: {} }));
+
+import { initCronJobs } from '../cron';
+
+beforeAll(() => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  initCronJobs();
+});
+
+describe('medal jadvali', () => {
+  it.each([
+    ['5 0 * * 1', 'WEEKLY'], ['10 0 1 * *', 'MONTHLY'], ['15 0 1 1,4,7,10 *', 'QUARTERLY'], ['20 0 1 1 *', 'YEARLY'],
+  ])('%s: %s', async (rule, round) => {
+    runRound.mockReset().mockResolvedValue([]);
+    await jobs.get(rule)?.();
+    expect(runRound.mock.calls).toEqual([[round]]);
+  });
+
+  it("sifat mukofoti oylik hisobda beriladi, alohida vazifasi yo'q", () => {
+    expect(jobs.has('0 0 1 * *')).toBe(false);
+  });
+});

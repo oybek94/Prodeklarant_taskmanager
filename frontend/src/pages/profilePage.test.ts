@@ -279,6 +279,14 @@ it('faollik xaritasi klaviatura va bosish bilan ham gapiradi', async () => {
   expect(textOf(card('Faollik'))).toContain(': 4 ta bosqich');
 });
 
+it("1 mln so'mlik sifat mukofoti Top Fragger'dan alohida medal bo'lib turadi", async () => {
+  await open();
+  await click('Ace');
+  expect(textOf(card('Medallar'))).toContain("Mukofoti: 1 000 000 so'm va 100 XP");
+  await click('Top Fragger');
+  expect(textOf(card('Medallar'))).toContain("Mukofoti: 500 000 so'm va 100 XP");
+});
+
 it("medal bosilsa izohi ochiladi, olinmagani so'z bilan aytiladi", async () => {
   await open();
   expect(textOf(find('Flawless Defuser')!)).toContain('1 marta');

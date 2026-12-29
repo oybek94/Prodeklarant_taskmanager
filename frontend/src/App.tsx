@@ -92,24 +92,11 @@ const AppRoutes = () => {
          toast.success(`Zo'r ish! Topgan xatoyingiz tekshirildi. ${Number(data.bountyRewardUzs).toLocaleString('uz-UZ')} UZS va ${data.bountyXp} XP mukofot!`, { duration: 8000, icon: '🕵️‍♂️' });
       }
     };
-    
-    const handleQuality = (data: any) => {
-      if (data.userId === user.id) {
-         toast((t) => (
-           <div className="flex flex-col gap-1">
-             <span className="font-bold text-amber-600 dark:text-amber-400">🏆 Oylik Sifat Indeksi!</span>
-             <span className="text-sm text-gray-700 dark:text-gray-200 border-t border-gray-200 dark:border-gray-600 mt-1 pt-1">{data.message}</span>
-           </div>
-         ), { duration: 10000 });
-      }
-    };
 
     socket.on('user:bounty_awarded', handleBounty);
-    socket.on('user:quality_award', handleQuality);
 
     return () => {
       socket.off('user:bounty_awarded', handleBounty);
-      socket.off('user:quality_award', handleQuality);
     };
   }, [socket, user]);
 

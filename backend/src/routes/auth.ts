@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../prisma';
+import { medalXpByUser } from '../services/medal-xp';
 import { comparePassword, hashPassword, DUMMY_PASSWORD_HASH, MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT_MESSAGE } from '../utils/hash';
 import { signAccessToken, type JwtPayload } from '../utils/jwt';
 import { requireAuth, AuthRequest, resolveStaffRole, STAFF_ROLES } from '../middleware/auth';
@@ -317,14 +318,8 @@ router.get('/me/xp', requireAuth(), async (req: AuthRequest, res) => {
     });
     const noteXp = noteXpResult._sum.xpReward || 0;
 
-    const medalXpResult = await prisma.userMedal.aggregate({
-      where: {
-        userId: req.user.id,
-        awardedAt: { gte: yearStart }
-      },
-      _sum: { xpBonus: true }
-    });
-    const medalXp = medalXpResult._sum.xpBonus || 0;
+    // Davri o'tgan yilda tugagan medal shu yil XP siga kirmaydi, tunda berilgan bo'lsa ham
+    const medalXp = (await medalXpByUser(yearStart, now, req.user.id)).get(req.user.id) ?? 0;
 
     const totalXP = completedStagesCount + bountyXp + noteXp + medalXp - penaltyXp;
 

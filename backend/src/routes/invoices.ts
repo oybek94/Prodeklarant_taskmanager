@@ -10,7 +10,7 @@ import { setAuditDetail } from '../middleware/audit';
 import { taskBranchParam, invoiceBranchParam, branchScopeWhere, checkTaskAccess, FORBIDDEN_MESSAGE } from '../middleware/branch-access';
 import { z } from 'zod';
 import { generateInvoicePDF } from '../services/invoice-pdf';
-import { translateRequisites, isCachedTranslationUsable } from '../services/translate.service';
+import { TranslationQuotaError, translateInvoiceTexts } from '../services/invoice-translation.service';
 import { generateInvoiceExcel } from '../services/invoice-excel';
 import { generateFssExcel } from '../services/fss-excel';
 import { Prisma } from '@prisma/client';
@@ -1028,12 +1028,11 @@ router.get('/:id/pdf', requireAuth(), countInvoiceDocument('pdf'), async (req: A
 // tarjima qilinadi. Matnlarni frontend yuboradi, chunki chiziladigan qiymat
 // bazadagi emas, FORMA dagi (saqlanmagan o'zgarish ham to'g'ri tarjima bo'lsin).
 //
-// Tarjima invoysga keshlanadi: bir marta tarjima qilingan matn qayta
-// so'ralmaydi (AI chaqiruvi qimmat va sekin).
+// Kesh va tarjimani tekshirish: `invoice-translation.service.ts`, `translate.service.ts`.
 const translationsEnSchema = z.object({
-  texts: z.record(z.string().min(1).max(200), z.string().max(3000)).refine(
-    (v) => Object.keys(v).length <= 400,
-    { message: 'Tarjima uchun matnlar juda ko\'p (400 tadan ko\'p)' }
+  texts: z.record(z.string().min(1).max(200), z.string().max(10_000, 'Matn juda uzun — tarjima qilib bo\'lmaydi')).refine(
+    (v) => Object.keys(v).length <= 2000,
+    { message: 'Tarjima uchun matnlar juda ko\'p (2000 tadan ko\'p)' }
   ),
 });
 
@@ -1051,70 +1050,18 @@ router.post('/:id/translations-en', requireAuth(), async (req: AuthRequest, res:
 
     const invoice = await prisma.invoice.findUnique({
       where: { id },
-      select: { id: true, additionalInfo: true },
+      select: { id: true, clientId: true, additionalInfo: true },
     });
     if (!invoice) {
       return res.status(404).json({ error: 'Invoice topilmadi' });
     }
 
-    const additionalInfo = (invoice.additionalInfo && typeof invoice.additionalInfo === 'object')
-      ? (invoice.additionalInfo as Record<string, any>) : {};
-    const cachedAll = (additionalInfo.translatedRequisitesEn && typeof additionalInfo.translatedRequisitesEn === 'object')
-      ? (additionalInfo.translatedRequisitesEn as Record<string, unknown>) : {};
-
-    // Kesh MANBA matni bilan birga saqlanadi: foydalanuvchi ruscha matnni
-    // o'zgartirsa (masalan tovar nomini), eski tarjima ishlatilib qolmasligi
-    // kerak. Eski format (faqat tarjima matni) ham qo'llab-quvvatlanadi —
-    // unda manba noma'lum, shuning uchun tarjima qayta so'raladi.
-    const cache = new Map<string, { source: string; translated: string }>();
-    for (const [key, value] of Object.entries(cachedAll)) {
-      if (value && typeof value === 'object' && typeof (value as any).translated === 'string') {
-        cache.set(key, {
-          source: String((value as any).source ?? ''),
-          translated: String((value as any).translated),
-        });
-      }
-    }
-
-    const requested = parsed.data.texts;
-    const translations: Record<string, string> = {};
-    const missing: Record<string, string> = {};
-
-    for (const [key, source] of Object.entries(requested)) {
-      const hit = cache.get(key);
-      if (hit && isCachedTranslationUsable(source, hit)) translations[key] = hit.translated;
-      else if (source.trim()) missing[key] = source;
-    }
-
-    if (Object.keys(missing).length > 0) {
-      // Aks holda translateRequisites xatoni yutib, "inglizcha" PDF ruscha matn bilan chiqardi
-      const limitError = aiLimitError(req);
-      if (limitError) return res.status(429).json({ error: limitError });
-      const aiTranslated = await translateRequisites(missing);
-      for (const [key, source] of Object.entries(missing)) {
-        const translated = aiTranslated[key];
-        if (typeof translated === 'string' && translated.trim()) {
-          translations[key] = translated;
-          cache.set(key, { source, translated });
-        }
-      }
-
-      await prisma.invoice.update({
-        where: { id: invoice.id },
-        data: {
-          additionalInfo: {
-            ...additionalInfo,
-            translatedRequisitesEn: Object.fromEntries(cache),
-          } as Prisma.InputJsonValue,
-        },
-      });
-    }
-
-    res.json({ translations });
-  } catch (error: any) {
+    res.json({ translations: await translateInvoiceTexts(invoice, parsed.data.texts, () => aiLimitError(req)) });
+  } catch (error: unknown) {
+    if (error instanceof TranslationQuotaError) return res.status(429).json({ error: error.message });
     console.error('Error translating invoice texts:', error);
-    // Tarjimasiz ham hujjat yaratilishi kerak — frontend ruscha matnga qaytadi
-    res.status(502).json({ error: 'Tarjima xizmati javob bermadi' });
+    // Ruscha matn bilan "inglizcha" PDF chiqmasin — frontend yuklab olishni to'xtatadi
+    res.status(502).json({ error: 'Tarjima xizmati javob bermadi. Birozdan keyin qayta urinib ko\'ring.' });
   }
 });
 

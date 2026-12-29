@@ -53,6 +53,7 @@ beforeEach(() => {
   vi.mocked(apiClient.patch).mockReset().mockResolvedValue({ data: {} });
   vi.mocked(apiClient.post).mockReset().mockImplementation(async (url: string, body: unknown) => {
     if (url === '/tasks') return { data: { id: 7, clientId: 2, title: 'Vazifa' } };
+    if (url.endsWith('/translations-en')) return { data: { translations: Object.fromEntries(Object.keys((body as { texts: object }).texts).map((key) => [key, 'EN'])) } };
     if (url === '/tasks/7/errors') { errors = [{ id: 1, createdAt: '2026-12-27T10:00:00Z' }]; return { data: {} }; }
     created = true;
     return { data: { ...invoice, ...(body as object), id: 5 } };
@@ -464,6 +465,36 @@ describe('Jadval qatorlari va menyular', () => {
     await menu('Inglizcha invoys (AI)');
     await vi.waitFor(() => expect(messages()).toHaveLength(2));
     expect(messages()[1]).toMatch(/sun'iy intellekt[\s\S]*tekshir/i);
+  });
+
+  it("inglizcha PDF: tarjima qilinmagan matn aytiladi, tarjima xizmati ishlamasa PDF yuklanmaydi", async () => {
+    stages = [{ name: 'Invoys', status: 'TAYYOR' }];
+    URL.createObjectURL ??= () => ''; URL.revokeObjectURL ??= () => {};
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = vi.spyOn(toast, 'error').mockReturnValue('');
+    const english = async () => {
+      await act(async () => [...document.querySelectorAll<HTMLElement>('[aria-haspopup="menu"]')].find((b) => b.textContent === 'Invoys')!.click());
+      await click('Inglizcha invoys (AI)');
+      await wait(500);
+    };
+    saved = { notes: 'Хрупкий груз' };
+    await open();
+    // Server tarjima qila olmagan matnni javobga qo'shmaydi
+    vi.mocked(apiClient.post).mockImplementationOnce(async (_url, body) => {
+      const { notes: _notes, ...rest } = (body as { texts: Record<string, string> }).texts;
+      return { data: { translations: rest } };
+    });
+    await english();
+    await vi.waitFor(() => expect(failure).toHaveBeenCalledTimes(1));
+    expect(failure.mock.calls[0][0]).toMatch(/ruscha qoldi: «Хрупкий груз»$/);
+    expect(download).toHaveBeenCalledTimes(1);
+
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error('tarmoq'));
+    await english();
+    await vi.waitFor(() => expect(failure).toHaveBeenCalledTimes(2));
+    expect(download).toHaveBeenCalledTimes(1);
   });
 
   it('«Ustunlar» oynachasi Escape bilan yopiladi', async () => {

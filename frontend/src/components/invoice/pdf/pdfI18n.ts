@@ -6,14 +6,17 @@
  * bo'lishi uchun boshqa yo'l yo'q. Farq faqat MATNDA:
  *
  *   - statik yorliqlar ("Продавец", "Всего:", ...) — shu yerdagi lug'atdan;
+ *   - standart ustun, birlik va qadoq nomlari — `pdfFixedTranslations.ts` dan;
  *   - foydalanuvchi kiritgan matnlar (rekvizitlar, tovar nomlari, izohlar) —
  *     backend AI tarjimasidan (`translations` xaritasi, qarang:
  *     `POST /invoices/:id/translations-en` va `pdfTranslatableTexts.ts`).
  *
- * Tarjima topilmasa asl (ruscha) matn chiziladi — hujjat baribir yaratiladi.
+ * Tarjima topilmasa asl (ruscha) matn chiziladi — hujjat baribir yaratiladi,
+ * qaysi matn ruscha qolganini sahifa foydalanuvchiga aytadi (`Invoice.tsx`).
  */
 
 import { numberToWordsRu, numberToWordsEn } from '../invoiceUtils';
+import { fixedTranslation } from './pdfFixedTranslations';
 
 export type PdfLang = 'ru' | 'en';
 
@@ -210,26 +213,6 @@ const EN: PdfLabels = {
 
 export const PDF_LABELS: Record<PdfLang, PdfLabels> = { ru: RU, en: EN };
 
-/**
- * AI ba'zan tarjimaga bo'lmagan savdo belgisini qo'shib yuboradi
- * ("ООО Хоразм" -> "Khorazm™ LLC"). Bojxona hujjatida bu YANGI xato bo'lardi.
- * Yangi tarjimalar `translate.service.ts` da tozalanadi — bu yerdagi tozalash
- * ESKI keshdagi qiymatlar uchun.
- */
-const stripTrademarks = (text: string): string =>
-  text
-    .replace(/[™®]/g, '')
-    .replace(/ТМ/g, '')
-    // FAQAT gorizontal bo'shliq yig'iladi. `\s` qator ko'chirishini ham
-    // qamrab olardi — natijada shartnomadan ko'chirilgan ko'p qatorli
-    // rekvizit inglizcha PDF'da bitta uzun qatorga yopishib qolardi.
-    .replace(/[^\S\r\n]+/g, ' ')
-    .replace(/[^\S\r\n]+\./g, '.')
-    .split('\n')
-    .map((line) => line.trim())
-    .join('\n')
-    .trim();
-
 export interface PdfI18n {
   lang: PdfLang;
   /** Statik yorliqlar */
@@ -259,11 +242,7 @@ export const createPdfI18n = (
   return {
     lang: 'en',
     L: EN,
-    t: (key, source) => {
-      const translated = translations?.[key];
-      if (!translated || !translated.trim()) return source;
-      return stripTrademarks(translated);
-    },
+    t: (key, source) => fixedTranslation(source) ?? (translations?.[key]?.trim() || source),
     numberToWords: numberToWordsEn,
   };
 };

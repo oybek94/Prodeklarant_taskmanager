@@ -535,8 +535,9 @@ const Invoice = () => {
    * Inglizcha PDF uchun matn tarjimalari. Hujjat RUSCHA PDF bilan aynan bir xil
    * komponentlardan chiziladi (qarang: `pdf/pdfI18n.ts`) — bu yerdan faqat
    * tarjima matni keladi. Tarjima serverda invoysga keshlanadi.
+   * `untranslated` — AI tarjima qila olmagan, hujjatda ruscha qoladigan matnlar.
    */
-  const loadPdfTranslations = useCallback(async (): Promise<Record<string, string>> => {
+  const loadPdfTranslations = useCallback(async (): Promise<{ translations: Record<string, string>; untranslated: string[] }> => {
     if (!invoice?.id) throw new Error('Invoys saqlanmagan — avval saqlang');
 
     const texts = buildPdfTranslatableTexts({
@@ -544,9 +545,10 @@ const Invoice = () => {
       form,
       selectedContract,
       task,
+      isSellerShipper,
+      isBuyerConsignee,
       isAdditionalInfoVisible,
       customFields,
-      specCustomFields,
       packingCustomFields,
       items,
       orderedVisibleColumns,
@@ -554,13 +556,15 @@ const Invoice = () => {
       totalColumnLabel,
       invoiceCurrency,
     });
+    if (Object.keys(texts).length === 0) return { translations: {}, untranslated: [] };
 
-    const response = await apiClient.post(`/invoices/${invoice.id}/translations-en`, { texts });
-    const translations = response.data?.translations;
-    return translations && typeof translations === 'object' ? translations : {};
+    const response = await apiClient.post<{ translations?: Record<string, string> }>(`/invoices/${invoice.id}/translations-en`, { texts });
+    const translations = response.data?.translations ?? {};
+    const untranslated = [...new Set(Object.keys(texts).filter((key) => !translations[key]).map((key) => texts[key]))];
+    return { translations, untranslated };
   }, [
-    invoice?.id, viewTab, form, selectedContract, task, isAdditionalInfoVisible,
-    customFields, specCustomFields, packingCustomFields, items,
+    invoice?.id, viewTab, form, selectedContract, task, isSellerShipper, isBuyerConsignee, isAdditionalInfoVisible,
+    customFields, packingCustomFields, items,
     orderedVisibleColumns, columnLabels, totalColumnLabel, invoiceCurrency,
   ]);
 
@@ -631,7 +635,7 @@ const Invoice = () => {
         return;
       }
 
-      const translations = lang === 'en' ? await loadPdfTranslations() : undefined;
+      const english = lang === 'en' ? await loadPdfTranslations() : undefined;
 
       // Shriftlar sahifadagi ma'lumot miqdoriga qarab tanlanadi: hujjat avval
       // o'lchanadi, so'ng eng katta sig'adigan masshtabda qayta render qilinadi
@@ -659,7 +663,7 @@ const Invoice = () => {
         pdfIncludeSeal: includeSeal,
         pdfFontSizes,
         lang,
-        translations,
+        translations: english?.translations,
       });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -673,7 +677,11 @@ const Invoice = () => {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      if (lang === 'en') {
+      if (english?.untranslated.length) {
+        const [names, rest] = [english.untranslated.slice(0, 3), english.untranslated.length - 3];
+        const list = names.map((text) => `«${text.length > 60 ? `${text.slice(0, 60)}…` : text}»`).join(', ');
+        toast.error(`Inglizcha PDF yuklab olindi, lekin tarjima qilinmagan matn ruscha qoldi: ${list}${rest > 0 ? ` va yana ${rest} ta` : ''}`, { id: toastId, duration: 20000 });
+      } else if (lang === 'en') {
         toast.success("Inglizcha PDF yuklab olindi. Matnni sun'iy intellekt tarjima qilgan: yuborishdan oldin tekshiring.", { id: toastId, duration: 10000 });
       } else {
         toast.success("PDF muvaffaqiyatli yuklab olindi", { id: toastId });
@@ -711,7 +719,17 @@ const Invoice = () => {
     loadPdfTranslations
   ]);
 
-  const generatePdfEn = useCallback(() => generatePdf(false, 'en'), [generatePdf]);
+  // Tarjima bir necha soniya oladi: qayta bosilsa ikkinchi AI so'rovi ketmasin
+  const englishPdfBusyRef = useRef(false);
+  const generatePdfEn = useCallback(async () => {
+    if (englishPdfBusyRef.current) return;
+    englishPdfBusyRef.current = true;
+    try {
+      await generatePdf(false, 'en');
+    } finally {
+      englishPdfBusyRef.current = false;
+    }
+  }, [generatePdf]);
 
   const handleUpdateContractRequirements = async (newRequirements: string) => {
     if (!selectedContractId) return;

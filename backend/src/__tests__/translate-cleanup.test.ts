@@ -5,7 +5,7 @@
  * joylashuvni saqlab qolishi kerak.
  */
 import { describe, it, expect } from 'vitest';
-import { cleanTranslatedText, isCachedTranslationUsable } from '../services/translate.service';
+import { cleanTranslatedText } from '../services/translate.service';
 
 describe('cleanTranslatedText', () => {
   it("qator ko'chirishini saqlaydi", () => {
@@ -36,28 +36,5 @@ describe('cleanTranslatedText', () => {
 
   it("CRLF ni LF ga keltiradi", () => {
     expect(cleanTranslatedText('Bank\r\nAccount')).toBe('Bank\nAccount');
-  });
-});
-
-describe('isCachedTranslationUsable', () => {
-  const multiline = 'Банк: Ипотека\nСчёт: 2020';
-
-  it('manba o\'zgarmagan bo\'lsa kesh ishlatiladi', () => {
-    expect(isCachedTranslationUsable(multiline, { source: multiline, translated: 'Bank: Ipoteka\nAccount: 2020' }))
-      .toBe(true);
-  });
-
-  it("manba o'zgargan bo'lsa kesh ishlatilmaydi", () => {
-    expect(isCachedTranslationUsable(multiline, { source: 'Боshqa matn', translated: 'Other' })).toBe(false);
-  });
-
-  it("qatorlari yopishtirilgan eski kesh yaroqsiz", () => {
-    // 2026-08-11 dan oldin keshlangan tarjimalarda `\n` yo'qolgan edi
-    expect(isCachedTranslationUsable(multiline, { source: multiline, translated: 'Bank: Ipoteka Account: 2020' }))
-      .toBe(false);
-  });
-
-  it("bir qatorli manba uchun kesh baribir yaroqli", () => {
-    expect(isCachedTranslationUsable('Москва', { source: 'Москва', translated: 'Moscow' })).toBe(true);
   });
 });

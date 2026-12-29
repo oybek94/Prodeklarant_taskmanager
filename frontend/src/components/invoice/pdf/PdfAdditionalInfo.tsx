@@ -3,7 +3,7 @@ import { Text, View } from '@react-pdf/renderer';
 import { styles } from './PdfStyles';
 import { sectionFont, sectionTitleFont } from './pdfFontSizes';
 import { createPdfI18n, type PdfI18n } from './pdfI18n';
-import { DEFAULT_ORIGIN_RU } from './pdfTranslatableTexts';
+import { DEFAULT_ORIGIN_RU } from './pdfFixedTranslations';
 
 interface PdfAdditionalInfoProps {
   form: any;

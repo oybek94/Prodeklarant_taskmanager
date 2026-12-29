@@ -17,6 +17,10 @@ import { Font, pdf } from '@react-pdf/renderer';
 import { InvoicePDFDocument, type InvoicePDFDocumentProps } from './InvoicePDFDocument';
 import { buildPdfTranslatableTexts } from './pdfTranslatableTexts';
 import { createPdfI18n } from './pdfI18n';
+import { buildEffectiveColumnLabels } from './pdfColumnLabels';
+import { DEFAULT_ORIGIN_RU, fixedTranslation } from './pdfFixedTranslations';
+import { DEFAULT_COLUMN_LABELS, UNIT_OPTIONS } from '../types';
+import { getTotalColumnLabel } from '../invoiceViewModel';
 import type { PdfLayoutNode } from './pdfLayout';
 import type { ViewTab } from '../types';
 
@@ -60,6 +64,8 @@ const contract = {
   buyerBankName: 'Сбербанк России',
   buyerBankAddress: 'Москва, улица Вавилова 19',
   buyerBankAccount: '40702810000000000003',
+  buyerDirector: 'Смирнов Олег Петрович',
+  consigneeDirector: 'Фёдорова Анна Игоревна',
   shipperName: 'ООО «Логистик Партнёр»',
   shipperAddress: 'Ташкент, улица Амира Темура 8',
   consigneeName: 'ЗАО «Овощебаза Пятая»',
@@ -81,7 +87,7 @@ const items = [
     netWeight: 19200,
     unitPrice: 9.5,
     totalPrice: 11400,
-    customFields: {},
+    customFields: { custom_sort: 'Первый сорт' },
   },
   {
     id: 2,
@@ -95,7 +101,7 @@ const items = [
     netWeight: 8800,
     unitPrice: 7.25,
     totalPrice: 5800,
-    customFields: {},
+    customFields: { custom_sort: 'Первый сорт' },
   },
 ];
 
@@ -131,10 +137,11 @@ const columnLabels: Record<string, string> = {
   net: 'Нетто',
   unitPrice: 'Цена за ед.изм.',
   total: 'Сумма с НДС',
+  custom_sort: 'Категория товара',
 };
 
 const orderedVisibleColumns = [
-  'index', 'tnved', 'name', 'unit', 'package', 'quantity', 'packagesCount', 'gross', 'net', 'unitPrice', 'total',
+  'index', 'tnved', 'name', 'unit', 'package', 'quantity', 'packagesCount', 'gross', 'net', 'unitPrice', 'total', 'custom_sort',
 ];
 
 const totalColumnLabel = 'Общая сумма в Долл. США';
@@ -165,20 +172,9 @@ const baseProps = (viewTab: ViewTab): Omit<InvoicePDFDocumentProps, 'lang' | 'tr
   scaleOverride: 1,
 });
 
-const texts = (viewTab: ViewTab) => buildPdfTranslatableTexts({
-  viewTab,
-  form,
-  selectedContract: contract,
-  task: baseProps(viewTab).task,
-  isAdditionalInfoVisible,
-  customFields,
-  specCustomFields,
-  packingCustomFields,
-  items,
-  orderedVisibleColumns,
-  columnLabels,
-  totalColumnLabel,
-});
+/** Hujjat qaysi props bilan chizilsa, tarjima ham aynan shulardan so'raladi */
+const textsFor = (props: ReturnType<typeof baseProps>) => buildPdfTranslatableTexts(props);
+const texts = (viewTab: ViewTab) => textsFor(baseProps(viewTab));
 
 // --- Chizish ---
 
@@ -299,6 +295,26 @@ describe('Invoys PDF — til', () => {
     }
   }, 180_000);
 
+  it("so'ralgan har bir matn hujjatda chiziladi — keraksiz matn AI'ga yuborilmaydi", async () => {
+    const bankless = { ...contract, sellerDetails: 'Счёт продавца 2020', buyerBankName: '', buyerBankAddress: 'Москва, Вавилова 19' };
+    const cases: Partial<ReturnType<typeof baseProps>>[] = [
+      {},
+      { isSellerShipper: true, isBuyerConsignee: true, selectedContract: bankless, orderedVisibleColumns: ['index', 'name', 'total'] },
+      { selectedContract: null },
+    ];
+    for (const viewTab of ['invoice', 'spec', 'packing'] as const) {
+      for (const [index, override] of cases.entries()) {
+        const props = { ...baseProps(viewTab), ...override };
+        const requested = textsFor(props);
+        const translations = fakeTranslations(requested);
+        // Uzun so'z tor ustunda bo'linib chiziladi, shuning uchun bo'shliqsiz solishtiriladi
+        const drawn = (await renderText({ ...props, lang: 'en', translations })).replace(/[\s-]/g, '');
+        const unused = Object.keys(requested).filter((key) => !drawn.includes(translations[key].replace(/[\s-]/g, '')));
+        expect({ viewTab, index, unused }).toEqual({ viewTab, index, unused: [] });
+      }
+    }
+  }, 180_000);
+
   it('tarjimasi yo\'q matn ruscha holicha chiziladi (hujjat baribir yaratiladi)', async () => {
     const drawn = await renderText({ ...baseProps('invoice'), lang: 'en', translations: {} });
 
@@ -333,12 +349,6 @@ describe('Invoys PDF — rekvizitlar joylashuvi', () => {
     expect(t('sellerDetails', detailsRu)).toBe(detailsEn);
   });
 
-  it('ortiqcha bo\'shliq va ™ baribir tozalanadi (qator buzilmagan holda)', () => {
-    const { t } = createPdfI18n('en', { sellerDetails: 'Ipoteka™   Bank\nAccount:   2020' });
-
-    expect(t('sellerDetails', detailsRu)).toBe('Ipoteka Bank\nAccount: 2020');
-  });
-
   it('ko\'p qatorli rekvizit PDF\'da alohida qatorlarda chiziladi', async () => {
     const withDetails = { ...contract, sellerDetails: detailsRu };
     const lines = await renderLines({
@@ -353,4 +363,28 @@ describe('Invoys PDF — rekvizitlar joylashuvi', () => {
       expect(lines).toContain(expected);
     }
   }, 60_000);
+});
+
+describe('Invoys PDF — tayyor tarjimalar', () => {
+  it("standart ustun, birlik va kelib chiqish matni AI'ga yuborilmaydi", () => {
+    const labels = UNIT_OPTIONS.flatMap((unit) => Object.entries(buildEffectiveColumnLabels([{ unit }], DEFAULT_COLUMN_LABELS, ''))
+      .filter(([key]) => key !== 'actions' && key !== 'total').map(([, label]) => label));
+    const totals = ['USD', 'RUB', 'EUR', 'UZS', ''].map((currency) => getTotalColumnLabel(currency, DEFAULT_COLUMN_LABELS.total));
+    const uzs = buildEffectiveColumnLabels([], DEFAULT_COLUMN_LABELS, '', 'UZS').unitPrice;
+    const all = [...labels, ...totals, uzs, ...UNIT_OPTIONS, DEFAULT_ORIGIN_RU];
+
+    expect(all.filter((text) => fixedTranslation(text) === undefined)).toEqual([]);
+    expect(all.filter((text) => /[\u0400-\u04FF]/.test(fixedTranslation(text) ?? ''))).toEqual([]);
+
+    const requested = Object.values(texts('invoice'));
+    expect(requested).toContain('Категория товара');
+    expect(requested).not.toContain('Наименование товара');
+    expect(requested).not.toContain(DEFAULT_ORIGIN_RU);
+  });
+
+  it("foydalanuvchi o'zgartirgan nom tayyor tarjima bilan almashtirilmaydi", () => {
+    const { t } = createPdfI18n('en', { col_name: 'Goods (Uzbek origin)' });
+    expect(t('col_name', 'Товар узбекского происхождения')).toBe('Goods (Uzbek origin)');
+    expect(t('col_name', 'Наименование товара')).toBe('Description of goods');
+  });
 });

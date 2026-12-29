@@ -5,7 +5,7 @@ import { formatNumber, formatNumberFixed, formatUnitPrice, getCurrencySymbol, su
 import { scaleFont } from './pdfScale';
 import { createPdfI18n, type PdfI18n } from './pdfI18n';
 import { buildEffectiveColumnLabels } from './pdfColumnLabels';
-import { columnLabelKey, itemNameKey, itemUnitKey, packageTypeKey } from './pdfTranslatableTexts';
+import { columnLabelKey, itemCustomKey, itemNameKey, itemPackageKey, itemUnitKey } from './pdfTranslatableTexts';
 
 interface PdfItemsTableProps {
   items: any[];
@@ -350,9 +350,13 @@ export const PdfItemsTable: React.FC<PdfItemsTableProps> = ({
   const items = React.useMemo(
     () => sourceItems.map((item, index) => ({
       ...item,
-      name: t(itemNameKey(item, index), item.name || ''),
-      unit: t(itemUnitKey(item, index), item.unit || ''),
-      packageType: item.packageType ? t(packageTypeKey(item.packageType), item.packageType) : item.packageType,
+      name: t(itemNameKey(index), item.name || ''),
+      unit: t(itemUnitKey(index), item.unit || ''),
+      packageType: item.packageType ? t(itemPackageKey(index), item.packageType) : item.packageType,
+      customFields: item.customFields && Object.fromEntries(
+        Object.entries(item.customFields).map(([key, value]) =>
+          [key, key.startsWith('custom_') && typeof value === 'string' ? t(itemCustomKey(index, key), value) : value]),
+      ),
     })),
     [sourceItems, t],
   );

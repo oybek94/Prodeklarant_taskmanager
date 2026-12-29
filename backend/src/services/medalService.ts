@@ -1,6 +1,7 @@
-import { MedalType, Prisma } from '@prisma/client';
+import { MedalType, Prisma, type Role } from '@prisma/client';
 import { prisma } from '../prisma';
 import { lastFinishedPeriod, type MedalPeriod, type MedalRound } from '../utils/medal-period';
+import { tashkentParts } from '../utils/tashkent-time';
 import { calculateWorkerRanking } from './dashboard-stats.service';
 import { socketEmitter } from './socketEmitter';
 
@@ -11,6 +12,32 @@ import { socketEmitter } from './socketEmitter';
 const QUALITY_MEDAL = MedalType.GROWTH_CHAMPION;
 const QUALITY_MIN_TASKS = 100;
 const QUALITY_CASH_UZS = 1000000;
+const QUALITY_ROLES: Role[] = ['DEKLARANT', 'MANAGER', 'CERTIFICATE_WORKER'];
+
+/** Har bir medal uchun shu davrda eng kam ish: xodim bosqich yopgan alohida vazifalar (Dashboard'dagi "ish") */
+const MIN_TASKS = { WEEKLY: 10, MONTHLY: 35, QUARTERLY: 100 };
+/** Xato topish medallari uchun eng kam tasdiqlangan xato */
+const MIN_FOUND_ERRORS = { EAGLE_EYE: 2, PROBLEM_SOLVER: 5 };
+
+/** Medalga da'vogar xodimning davrdagi ishi */
+interface Candidate {
+  userId: number;
+  role: Role;
+  stages: number;
+  taskIds: number[];
+  /** 22:00–06:00 da yopilgan bosqichlar, Toshkent vaqti */
+  nightStages: number;
+}
+
+/** Eng katta natija egasi; teng bo'lsa ro'yxatda oldin turgani */
+function best<T>(items: T[], score: (item: T) => number): T | undefined {
+  return items.reduce<T | undefined>((top, item) => (top === undefined || score(item) > score(top) ? item : top), undefined);
+}
+
+const isNight = (date: Date) => {
+  const { hour } = tashkentParts(date);
+  return hour >= 22 || hour < 6;
+};
 
 export interface MedalNomination {
   userId: number;
@@ -74,10 +101,60 @@ export const MEDAL_DESCRIPTIONS: Record<string, string> = {
 
 export class MedalService {
 
-  // Direktor (ADMIN) ishchi emas — hech qanday musobaqa/medalda qatnashmaydi
-  private static async getAdminIds(): Promise<number[]> {
-    const admins = await prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
-    return admins.map(a => a.id);
+  /** Direktor (ADMIN) va arxivdagi xodim hech qanday medal olmaydi */
+  private static getEligibleUsers() {
+    return prisma.user.findMany({ where: { active: true, role: { not: 'ADMIN' } }, select: { id: true, role: true }, orderBy: { id: 'asc' } });
+  }
+
+  /** Davrda kamida `minTasks` ta ish qilgan xodimlar. Shartni bajarmagan birinchi bo'lsa, medal keyingisiga o'tadi */
+  private static async getCandidates(startDate: Date, endDate: Date, minTasks: number): Promise<Candidate[]> {
+    const users = await this.getEligibleUsers();
+    const stages = await prisma.taskStage.findMany({
+      where: { status: 'TAYYOR', completedAt: { gte: startDate, lte: endDate }, assignedToId: { in: users.map((u) => u.id) } },
+      select: { assignedToId: true, taskId: true, completedAt: true },
+    });
+    return users
+      .map(({ id, role }) => {
+        const own = stages.filter((s) => s.assignedToId === id);
+        return {
+          userId: id,
+          role,
+          stages: own.length,
+          taskIds: [...new Set(own.map((s) => s.taskId))],
+          nightStages: own.filter((s) => s.completedAt && isNight(s.completedAt)).length,
+        };
+      })
+      .filter((c) => c.taskIds.length >= minTasks);
+  }
+
+  /** Xodim bo'yicha qilingan xatolar soni */
+  private static async getErrorCounts(startDate: Date, endDate: Date): Promise<Map<number | null, number>> {
+    const errors = await prisma.taskError.groupBy({
+      by: ['workerId'],
+      where: { date: { gte: startDate, lte: endDate } },
+      _count: { id: true },
+    });
+    return new Map(errors.map((e) => [e.workerId, e._count.id]));
+  }
+
+  /** Hamkasblarining eng ko'p xatosini topgan. Faqat admin 0 dan yuqori ball qo'ygan xato sanaladi */
+  private static async getTopFinder(startDate: Date, endDate: Date, candidates: Candidate[], minErrors: number) {
+    const errors = await prisma.taskError.findMany({
+      where: { date: { gte: startDate, lte: endDate }, adminRating: { gt: 0 } },
+      select: { createdById: true, workerId: true },
+    });
+    const finders = candidates
+      .map(({ userId }) => ({
+        userId,
+        found: errors.filter((e) => e.createdById === userId && e.workerId !== null && e.workerId !== userId).length,
+      }))
+      .filter(({ found }) => found >= minErrors);
+    return best(finders, (f) => f.found);
+  }
+
+  /** K/D: bosqichlar soni ÷ xatolar soni */
+  private static getTopKd(candidates: Candidate[], errors: Map<number | null, number>) {
+    return best(candidates.map(({ userId, stages }) => ({ userId, kd: stages / (errors.get(userId) || 1) })), (c) => c.kd);
   }
 
   static nominate(round: MedalRound, { start, end, key }: MedalPeriod): Promise<MedalNomination[]> {
@@ -93,238 +170,121 @@ export class MedalService {
     return this.awardMedals(nominations, ROUND_TITLES[round]);
   }
 
-  /** Oylik sifat mukofoti: kamida 100 ta vazifada ishlagan va xatosi yo'q har bir xodim */
-  private static async qualityNominations(startDate: Date, endDate: Date, period: string, workersWithErrors: Set<number | null>): Promise<MedalNomination[]> {
-    const workers = await prisma.user.findMany({
-      where: { role: { in: ['DEKLARANT', 'MANAGER', 'CERTIFICATE_WORKER'] }, active: true },
-      select: { id: true },
-    });
-    const stages = await prisma.taskStage.findMany({
-      where: { status: 'TAYYOR', assignedToId: { in: workers.map((w) => w.id) }, completedAt: { gte: startDate, lte: endDate } },
-      select: { assignedToId: true, taskId: true },
-    });
-    return workers.flatMap(({ id }) => {
-      const taskIds = [...new Set(stages.filter((s) => s.assignedToId === id).map((s) => s.taskId))];
-      if (taskIds.length < QUALITY_MIN_TASKS || workersWithErrors.has(id)) return [];
-      return [{
-        userId: id,
-        medalType: QUALITY_MEDAL,
-        period,
-        reason: `${taskIds.length} ta vazifada birorta ham xato qilmadi`,
-        cashBonus: QUALITY_CASH_UZS,
-        xpBonus: 100,
-        kpiTaskId: taskIds[0],
-      }];
-    });
-  }
-
   // Haftalik medallar: FAST_WORKER, SHIELD, EAGLE_EYE
-  static async calculateWeeklyWinners(startDate: Date, endDate: Date, periodStr: string): Promise<MedalNomination[]> {
+  static async calculateWeeklyWinners(startDate: Date, endDate: Date, period: string): Promise<MedalNomination[]> {
+    const candidates = await this.getCandidates(startDate, endDate, MIN_TASKS.WEEKLY);
+    const errors = await this.getErrorCounts(startDate, endDate);
+    const fastest = best(candidates, (c) => c.stages);
+    const flawless = best(candidates.filter((c) => !errors.has(c.userId)), (c) => c.stages);
+    const finder = await this.getTopFinder(startDate, endDate, candidates, MIN_FOUND_ERRORS.EAGLE_EYE);
+
     const nominations: MedalNomination[] = [];
-    const adminIds = await this.getAdminIds();
-    
-    // 1. FAST_WORKER (Entry Fragger)
-    const stages = await prisma.taskStage.groupBy({
-      by: ['assignedToId'],
-      where: { completedAt: { gte: startDate, lte: endDate }, assignedToId: { not: null, notIn: adminIds } },
-      _count: { id: true },
-      orderBy: { _count: { id: 'desc' } },
-    });
-    
-    const topWorker = stages[0];
-    if (topWorker && topWorker.assignedToId) {
+    if (fastest) {
       nominations.push({
-        userId: topWorker.assignedToId,
+        userId: fastest.userId,
         medalType: 'FAST_WORKER',
-        period: periodStr,
-        reason: `Hafta davomida eng ko'p jarayon bajardi (${topWorker._count.id} ta)`,
+        period,
+        reason: `Hafta davomida eng ko'p jarayon bajardi (${fastest.stages} ta)`,
         cashBonus: 100000,
         xpBonus: 20,
       });
     }
-
-    // 2. SHIELD (Flawless Defuser)
-    const errors = await prisma.taskError.groupBy({
-      by: ['workerId'],
-      where: { date: { gte: startDate, lte: endDate } },
-      _count: { id: true }
-    });
-    const workersWithErrors = new Set(errors.map(e => e.workerId));
-    const flawlessWinner = stages.find(s => s.assignedToId && !workersWithErrors.has(s.assignedToId));
-    if (flawlessWinner?.assignedToId) {
+    if (flawless) {
       nominations.push({
-        userId: flawlessWinner.assignedToId,
+        userId: flawless.userId,
         medalType: 'SHIELD',
-        period: periodStr,
-        reason: `0 ta xato va ${flawlessWinner._count.id} ta jarayon bajarildi`,
+        period,
+        reason: `0 ta xato va ${flawless.stages} ta jarayon bajarildi`,
         cashBonus: 50000,
         xpBonus: 10,
       });
     }
-
-    // 3. EAGLE_EYE (Overwatch)
-    const foundErrors = await prisma.taskError.findMany({
-      where: { date: { gte: startDate, lte: endDate } },
-    });
-    const foundCount: Record<number, number> = {};
-    foundErrors.forEach(e => {
-      if (e.workerId !== null && e.createdById !== e.workerId && !adminIds.includes(e.createdById)) {
-        foundCount[e.createdById] = (foundCount[e.createdById] || 0) + 1;
-      }
-    });
-    const topFinderId = Object.keys(foundCount).sort((a, b) => foundCount[Number(b)] - foundCount[Number(a)])[0];
-    if (topFinderId) {
+    if (finder) {
       nominations.push({
-        userId: Number(topFinderId),
+        userId: finder.userId,
         medalType: 'EAGLE_EYE',
-        period: periodStr,
-        reason: `Eng ko'p xato topdi (${foundCount[Number(topFinderId)]} ta)`,
+        period,
+        reason: `Eng ko'p xato topdi (${finder.found} ta)`,
         cashBonus: 100000,
         xpBonus: 20,
       });
     }
-
     return nominations;
   }
 
   // Oylik medallar: sifat mukofoti, GOLDEN_KD, NIGHT_OWL
-  static async calculateMonthlyWinners(startDate: Date, endDate: Date, periodStr: string): Promise<MedalNomination[]> {
-    const nominations: MedalNomination[] = [];
-    const adminIds = await this.getAdminIds();
-    
-    // 1. GOLDEN_KD (Top Fragger)
-    const stages = await prisma.taskStage.groupBy({
-      by: ['assignedToId'],
-      where: { completedAt: { gte: startDate, lte: endDate }, assignedToId: { not: null, notIn: adminIds } },
-      _count: { id: true },
-    });
-    const errors = await prisma.taskError.groupBy({
-      by: ['workerId'],
-      where: { date: { gte: startDate, lte: endDate } },
-      _count: { id: true },
-    });
-    
-    let bestKdWinner: { assignedToId: number } | null = null;
-    let bestKd = -1;
-    for (const s of stages) {
-      if (!s.assignedToId) continue;
-      const errs = errors.find(e => e.workerId === s.assignedToId)?._count.id || 0;
-      const kd = errs === 0 ? s._count.id : s._count.id / errs;
-      if (kd > bestKd) { bestKd = kd; bestKdWinner = { assignedToId: s.assignedToId }; }
-    }
-    
-    // Sifat mukofotini (1 mln) olgan odamga shu oy uchun yana K/D mukofoti qo'shilmaydi
-    const quality = await this.qualityNominations(startDate, endDate, periodStr, new Set(errors.map(e => e.workerId)));
-    nominations.push(...quality);
-    const qualityHolders = await prisma.userMedal.findMany({ where: { medalType: QUALITY_MEDAL, period: periodStr }, select: { userId: true } });
-    const paidForQuality = new Set([...quality, ...qualityHolders].map(m => m.userId));
+  static async calculateMonthlyWinners(startDate: Date, endDate: Date, period: string): Promise<MedalNomination[]> {
+    const candidates = await this.getCandidates(startDate, endDate, MIN_TASKS.MONTHLY);
+    const errors = await this.getErrorCounts(startDate, endDate);
 
-    if (bestKdWinner && !paidForQuality.has(bestKdWinner.assignedToId)) {
+    const nominations: MedalNomination[] = candidates
+      .filter((c) => QUALITY_ROLES.includes(c.role) && c.taskIds.length >= QUALITY_MIN_TASKS && !errors.has(c.userId))
+      .map((c) => ({
+        userId: c.userId,
+        medalType: QUALITY_MEDAL,
+        period,
+        reason: `${c.taskIds.length} ta vazifada birorta ham xato qilmadi`,
+        cashBonus: QUALITY_CASH_UZS,
+        xpBonus: 100,
+        kpiTaskId: c.taskIds[0],
+      }));
+
+    // Sifat mukofotini (1 mln) olgan odamga shu oy uchun yana K/D mukofoti qo'shilmaydi
+    const qualityHolders = await prisma.userMedal.findMany({ where: { medalType: QUALITY_MEDAL, period }, select: { userId: true } });
+    const paidForQuality = new Set([...nominations, ...qualityHolders].map((m) => m.userId));
+    const topKd = this.getTopKd(candidates, errors);
+    if (topKd && !paidForQuality.has(topKd.userId)) {
       nominations.push({
-        userId: bestKdWinner.assignedToId,
+        userId: topKd.userId,
         medalType: 'GOLDEN_KD',
-        period: periodStr,
-        reason: `Eng yuqori K/D nisbati (${bestKd.toFixed(2)})`,
+        period,
+        reason: `Eng yuqori K/D nisbati (${topKd.kd.toFixed(2)})`,
         cashBonus: 500000,
         xpBonus: 100,
       });
     }
 
-    // 2. NIGHT_OWL (Midnight Operative) - 22:00 dan 06:00 gacha ishlaganlar
-    const allStages = await prisma.taskStage.findMany({
-      where: { completedAt: { gte: startDate, lte: endDate }, assignedToId: { not: null, notIn: adminIds } },
-      select: { assignedToId: true, completedAt: true }
-    });
-
-    const nightOwlCounts: Record<number, number> = {};
-    allStages.forEach(s => {
-      if (s.completedAt && s.assignedToId) {
-        // Javascript Date.getHours() returns local time. We need to be careful with timezone if the server is in UTC.
-        // Assuming the DB stores UTC and we want to check 22:00 to 06:00 in +05:00 Timezone.
-        // So let's get the UTC hour and adjust it to Tashkent Time (UTC+5).
-        const utcHour = s.completedAt.getUTCHours();
-        const localHour = (utcHour + 5) % 24;
-        
-        if (localHour >= 22 || localHour < 6) {
-          nightOwlCounts[s.assignedToId] = (nightOwlCounts[s.assignedToId] || 0) + 1;
-        }
-      }
-    });
-
-    const topOwlId = Object.keys(nightOwlCounts).sort((a, b) => nightOwlCounts[Number(b)] - nightOwlCounts[Number(a)])[0];
-    if (topOwlId) {
+    const owl = best(candidates.filter((c) => c.nightStages > 0), (c) => c.nightStages);
+    if (owl) {
       nominations.push({
-        userId: Number(topOwlId),
+        userId: owl.userId,
         medalType: 'NIGHT_OWL',
-        period: periodStr,
-        reason: `Kechasi 22:00-06:00 oralig'ida eng ko'p jarayon bajardi (${nightOwlCounts[Number(topOwlId)]} ta)`,
+        period,
+        reason: `Kechasi 22:00-06:00 oralig'ida eng ko'p jarayon bajardi (${owl.nightStages} ta)`,
         cashBonus: 200000,
         xpBonus: 40,
       });
     }
-
     return nominations;
   }
 
   // Choraklik medallar: COMPANY_PILLAR, PROBLEM_SOLVER
-  static async calculateQuarterlyWinners(startDate: Date, endDate: Date, periodStr: string): Promise<MedalNomination[]> {
+  static async calculateQuarterlyWinners(startDate: Date, endDate: Date, period: string): Promise<MedalNomination[]> {
+    const candidates = await this.getCandidates(startDate, endDate, MIN_TASKS.QUARTERLY);
+    const topKd = this.getTopKd(candidates, await this.getErrorCounts(startDate, endDate));
+    const finder = await this.getTopFinder(startDate, endDate, candidates, MIN_FOUND_ERRORS.PROBLEM_SOLVER);
+
     const nominations: MedalNomination[] = [];
-    const adminIds = await this.getAdminIds();
-    
-    // 1. COMPANY_PILLAR (The Global Elite)
-    const stages = await prisma.taskStage.groupBy({
-      by: ['assignedToId'],
-      where: { completedAt: { gte: startDate, lte: endDate }, assignedToId: { not: null, notIn: adminIds } },
-      _count: { id: true },
-    });
-    const errors = await prisma.taskError.groupBy({
-      by: ['workerId'],
-      where: { date: { gte: startDate, lte: endDate } },
-      _count: { id: true },
-    });
-    
-    let bestKdWinner: { assignedToId: number } | null = null;
-    let bestKd = -1;
-    for (const s of stages) {
-      if (!s.assignedToId) continue;
-      const errs = errors.find(e => e.workerId === s.assignedToId)?._count.id || 0;
-      const kd = errs === 0 ? s._count.id : s._count.id / errs;
-      if (kd > bestKd) { bestKd = kd; bestKdWinner = { assignedToId: s.assignedToId }; }
-    }
-    
-    if (bestKdWinner) {
+    if (topKd) {
       nominations.push({
-        userId: bestKdWinner.assignedToId,
+        userId: topKd.userId,
         medalType: 'COMPANY_PILLAR',
-        period: periodStr,
-        reason: `Chorak davomida eng baland K/D (${bestKd.toFixed(2)})`,
+        period,
+        reason: `Chorak davomida eng baland K/D (${topKd.kd.toFixed(2)})`,
         cashBonus: 1500000,
         xpBonus: 300,
       });
     }
-
-    // 2. PROBLEM_SOLVER (Clutch Master)
-    const foundErrors = await prisma.taskError.findMany({
-      where: { date: { gte: startDate, lte: endDate } },
-    });
-    const foundCount: Record<number, number> = {};
-    foundErrors.forEach(e => {
-      if (e.workerId !== null && e.createdById !== e.workerId && !adminIds.includes(e.createdById)) {
-        foundCount[e.createdById] = (foundCount[e.createdById] || 0) + 1;
-      }
-    });
-    const topFinderId = Object.keys(foundCount).sort((a, b) => foundCount[Number(b)] - foundCount[Number(a)])[0];
-    if (topFinderId) {
+    if (finder) {
       nominations.push({
-        userId: Number(topFinderId),
+        userId: finder.userId,
         medalType: 'PROBLEM_SOLVER',
-        period: periodStr,
-        reason: `Chorakda eng ko'p xato topdi (${foundCount[Number(topFinderId)]} ta)`,
+        period,
+        reason: `Chorakda eng ko'p xato topdi (${finder.found} ta)`,
         cashBonus: 1000000,
         xpBonus: 200,
       });
     }
-
     return nominations;
   }
 
@@ -345,10 +305,10 @@ export class MedalService {
 
   static async awardMedals(nominations: MedalNomination[], title?: string) {
     const awardedMedals: (MedalNomination & { user: { id: number; name: string } | null })[] = [];
-    const adminIds = await this.getAdminIds();
+    const eligible = new Set((await this.getEligibleUsers()).map((u) => u.id));
 
     for (const nom of nominations) {
-      if (!nom.userId || adminIds.includes(nom.userId)) continue;
+      if (!eligible.has(nom.userId)) continue;
 
       const metadata = { isMedalAnimation: true, medalType: nom.medalType, cashBonus: nom.cashBonus, xpBonus: nom.xpBonus };
       const notif = await serializable(async (tx) => {

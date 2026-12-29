@@ -9,11 +9,12 @@ import { money } from './profileText';
 const TYPES = Object.keys(MEDAL_DETAILS) as MedalType[];
 
 function MedalDetail({ type, periods }: { type: MedalType; periods: string[] }) {
-  const { name, description, tier, cashBonus, xpBonus } = MEDAL_DETAILS[type];
+  const { name, description, condition, tier, cashBonus, xpBonus } = MEDAL_DETAILS[type];
   return (
     <>
       <p className="m-0 font-semibold">{name} <span className={`font-normal ${MUTED}`}>· {TIER_LABELS[tier]}</span></p>
       <p className="m-0 mt-1">{description}</p>
+      <p className="m-0 mt-1.5">Shart: {condition}</p>
       <p className="m-0 mt-1.5 font-medium tabular-nums">Mukofoti: {money(cashBonus)} va {xpBonus} XP</p>
       <p className={`m-0 mt-1.5 text-[13px] ${MUTED}`}>{periods.length > 0 ? `Olingan: ${periods.map(formatPeriod).join(', ')}` : 'Hali olinmagan'}</p>
     </>

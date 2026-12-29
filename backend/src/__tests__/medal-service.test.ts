@@ -35,9 +35,12 @@ vi.mock('../prisma', () => {
         db.stages.filter((stage) => inRange(stage, where.completedAt) && where.assignedToId.in.includes(stage.assignedToId)),
     },
     taskError: {
-      groupBy: async () => {
+      // SQL kabi: baholanmagan (null) qator faqat aniq so'ralsa tushadi
+      groupBy: async ({ where }: { where: { OR?: ({ adminRating: null } | { adminRating: { gt: number } })[] } }) => {
         const counts = new Map<number, number>();
-        for (const e of db.errors) counts.set(e.workerId, (counts.get(e.workerId) ?? 0) + 1);
+        const wanted = db.errors.filter((e) => !where.OR || where.OR.some(({ adminRating: want }) =>
+          (want === null ? e.adminRating === null : e.adminRating !== null && e.adminRating > want.gt)));
+        for (const e of wanted) counts.set(e.workerId, (counts.get(e.workerId) ?? 0) + 1);
         return [...counts].map(([workerId, id]) => ({ workerId, _count: { id } }));
       },
       findMany: async ({ where }: { where: { adminRating?: { gt: number } } }) =>
@@ -111,6 +114,7 @@ describe('oylik sifat mukofoti', () => {
     expect(personal?.message).toContain('Ace');
     expect(personal?.metadata).toMatchObject({ medalType: 'GROWTH_CHAMPION', cashBonus: 1000000 });
     expect(db.notifications.find((n) => n.userId === 3)?.message).toContain('Ali');
+    expect(db.notifications.find((n) => n.userId === 3)?.message).toContain('100 ta furada');
   });
 
   it("99 vazifa yoki bitta xato bo'lsa berilmaydi", async () => {
@@ -223,6 +227,29 @@ describe('xato topish medallari', () => {
     found(2, 3, 1);
     await MedalService.runRound('QUARTERLY', NEW_YEAR);
     expect(given('PROBLEM_SOLVER').map((m) => m.userId)).toEqual([2]);
+  });
+});
+
+describe("0 ball qo'yilgan xato", () => {
+  it("K/D va xatosiz medalga xalaqit bermaydi, hali baholanmagani esa beradi", async () => {
+    work(2, 20, '2026-12-23');
+    work(3, 15, '2026-12-23');
+    found(3, 2, 1, 0);
+    await MedalService.runRound('WEEKLY', uzt('2026-12-28T00:05:00'));
+    expect(given('SHIELD').map((m) => m.userId)).toEqual([2]);
+
+    db.medals = [];
+    found(3, 2, 1, null);
+    await MedalService.runRound('WEEKLY', uzt('2026-12-28T00:05:00'));
+    expect(given('SHIELD').map((m) => m.userId)).toEqual([3]);
+  });
+
+  it("oylik K/D da ham sanalmaydi", async () => {
+    work(2, 60, '2026-12-10');
+    work(3, 40, '2026-12-10');
+    found(3, 2, 3, 0);
+    await MedalService.runRound('MONTHLY', NEW_YEAR);
+    expect(given('GOLDEN_KD').map((m) => m.userId)).toEqual([2]);
   });
 });
 

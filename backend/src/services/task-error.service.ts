@@ -64,6 +64,8 @@ function uzsAmountFields(amount: number) {
   };
 }
 
+const dayOf = (date: Date) => date.toISOString().slice(0, 10);
+
 export function parseId(raw: unknown, label: string): number {
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) throw new TaskErrorError(400, `Noto'g'ri ${label}`);
@@ -147,6 +149,13 @@ export async function updateTaskError(
     throw new TaskErrorError(400, 'Baholangan xatoning ishchisini o‘zgartirib bo‘lmaydi');
   }
 
+  // Medallar xatoni sanasi bo'yicha davrga bog'laydi: baholangani boshqa haftaga surilsa, ikki marta sanalardi.
+  // Forma o'zgarmagan sanani ham (faqat kunini) qayta yuboradi, shuning uchun kun solishtiriladi
+  const dateLocked = error.adminRating !== null && actor.role !== 'ADMIN';
+  if (dateLocked && input.date && dayOf(input.date) !== dayOf(error.date)) {
+    throw new TaskErrorError(403, 'Baholangan xatoning sanasini faqat admin o‘zgartira oladi');
+  }
+
   const updated = await prisma.taskError.update({
     where: { id: errorId },
     data: {
@@ -154,7 +163,7 @@ export async function updateTaskError(
       ...(input.workerId !== undefined && { workerId: input.workerId }),
       ...(input.amount !== undefined && uzsAmountFields(input.amount)),
       ...(input.comment !== undefined && { comment: input.comment }),
-      ...(input.date && { date: input.date }),
+      ...(input.date && !dateLocked && { date: input.date }),
     },
     include: { worker: { select: { id: true, name: true } } },
   });

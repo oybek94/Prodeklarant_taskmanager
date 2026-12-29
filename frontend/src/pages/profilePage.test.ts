@@ -290,10 +290,10 @@ it("1 mln so'mlik sifat mukofoti Top Fragger'dan alohida medal bo'lib turadi", a
 it("medal izohida uni olish sharti ham aytiladi", async () => {
   await open();
   const conditionOf = async (name: string) => { await click(name); return textOf(card('Medallar')); };
-  expect(await conditionOf('Entry Fragger')).toContain('Shart: haftada kamida 10 ta ish');
-  expect(await conditionOf('Overwatch')).toContain('Shart: haftada kamida 10 ta ish va admin tasdiqlagan 2 ta xato');
-  expect(await conditionOf('Midnight Operative')).toContain('Shart: oyda kamida 35 ta ish');
-  expect(await conditionOf('Clutch Master')).toContain('Shart: chorakda kamida 100 ta ish va admin tasdiqlagan 5 ta xato');
+  expect(await conditionOf('Entry Fragger')).toContain('Shart: haftada kamida 10 ta fura');
+  expect(await conditionOf('Overwatch')).toContain('Shart: haftada kamida 10 ta fura va admin tasdiqlagan 2 ta xato');
+  expect(await conditionOf('Midnight Operative')).toContain('Shart: oyda kamida 35 ta fura');
+  expect(await conditionOf('Clutch Master')).toContain('Shart: chorakda kamida 100 ta fura va admin tasdiqlagan 5 ta xato');
 });
 
 it("medal bosilsa izohi ochiladi, olinmagani so'z bilan aytiladi", async () => {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type Row = {
   id: number; taskId: number; workerId: number | null; createdById: number; stageName: string;
-  comment: string | null; adminRating: number | null; bountyXp: number | null; deleteRequested: boolean; createdAt: Date;
+  comment: string | null; adminRating: number | null; bountyXp: number | null; deleteRequested: boolean; createdAt: Date; date: Date;
 };
 const m = vi.hoisted(() => ({
   errors: new Map<number, Row>(),
@@ -69,7 +69,8 @@ const worker = { id: 2, role: 'DEKLARANT' };
 function seed(partial: Partial<Row> = {}) {
   const row: Row = {
     id: 10, taskId: 1, workerId: 3, createdById: 2, stageName: 'ST', comment: null,
-    adminRating: null, bountyXp: null, deleteRequested: false, createdAt: new Date(), ...partial,
+    adminRating: null, bountyXp: null, deleteRequested: false, createdAt: new Date(),
+    date: new Date('2026-12-20T00:00:00Z'), ...partial,
   };
   m.errors.set(row.id, row);
   return row;
@@ -167,6 +168,29 @@ describe('task-error.service', () => {
     seed({ adminRating: 5, bountyXp: 5 });
     await expectStatus(updateTaskError(1, 10, { workerId: 4 }, admin), 400);
     await expect(updateTaskError(1, 10, { workerId: 3, comment: 'ok' }, admin)).resolves.toBeTruthy();
+  });
+
+  it('baholangan xato sanasini faqat admin o‘zgartiradi (boshqa hafta medaliga surib bo‘lmaydi)', async () => {
+    const otherWeek = new Date('2026-12-28T00:00:00Z');
+    seed({ adminRating: 5, bountyXp: 5 });
+    await expectStatus(updateTaskError(1, 10, { date: otherWeek }, worker), 403);
+    expect(m.errors.get(10)?.date).toEqual(new Date('2026-12-20T00:00:00Z'));
+    await updateTaskError(1, 10, { date: otherWeek }, admin);
+    expect(m.errors.get(10)?.date).toEqual(otherWeek);
+  });
+
+  it('baholangan xato izohini egasi tuzata oladi: forma sanani o‘zgarmagan holda qayta yuboradi', async () => {
+    // Forma faqat kunni yuboradi, bazada esa soati bor: soat ham o‘zgarmay qolsin
+    const stored = new Date('2026-12-20T14:30:00Z');
+    seed({ adminRating: 5, bountyXp: 5, date: stored });
+    await updateTaskError(1, 10, { comment: 'aniqlashtirildi', date: new Date('2026-12-20') }, worker);
+    expect(m.errors.get(10)).toMatchObject({ comment: 'aniqlashtirildi', date: stored });
+  });
+
+  it('baholanmagan xato sanasini egasi o‘zgartira oladi', async () => {
+    seed();
+    await updateTaskError(1, 10, { date: new Date('2026-12-21') }, worker);
+    expect(m.errors.get(10)?.date).toEqual(new Date('2026-12-21'));
   });
 
   it('xato yaratiladi (mijoz xatosi — workerId null); vazifa yo‘q bo‘lsa 404', async () => {

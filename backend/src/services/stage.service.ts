@@ -46,24 +46,32 @@ export interface StageChangeResult {
 /**
  * Tranzaksiya ichidagi qism: bosqichni yangilash, versiya, davomiylik, KPI,
  * bog'liq jarayon bildirishnomalari va vazifa holati.
+ * @returns null — bosqich allaqachon tayyor (masalan, boshqa odam bir vaqtda bosgan): hech narsa
+ * yozilmadi. Aks holda ish haqi ikki marta yozilib, bosqich keyin bosgan odamga o'tib ketardi.
  */
 export async function applyStageStatusChange(
   tx: Prisma.TransactionClient,
   params: { stage: StageBefore; newStatus: StageStatus; actorId: number; now: Date }
-): Promise<StageChangeResult> {
+): Promise<StageChangeResult | null> {
   const { stage, newStatus, actorId, now } = params;
   const completing = newStatus === 'TAYYOR';
 
-  const updated = await tx.taskStage.update({
-    where: { id: stage.id },
-    data: {
-      status: newStatus,
-      completedAt: completing ? now : null,
-      startedAt: completing && !stage.startedAt ? now : stage.startedAt,
-      assignedToId: completing ? actorId : stage.assignedToId,
-    },
-    include: stageWithAssignee,
-  });
+  let updated: UpdatedStage;
+  if (completing) {
+    // Shart shu yozuvning o'zida: `stage` o'qilgandan keyin holat o'zgargan bo'lishi mumkin
+    const { count } = await tx.taskStage.updateMany({
+      where: { id: stage.id, status: { not: 'TAYYOR' } },
+      data: { status: newStatus, completedAt: now, startedAt: stage.startedAt ?? now, assignedToId: actorId },
+    });
+    if (count === 0) return null;
+    updated = await tx.taskStage.findUniqueOrThrow({ where: { id: stage.id }, include: stageWithAssignee });
+  } else {
+    updated = await tx.taskStage.update({
+      where: { id: stage.id },
+      data: { status: newStatus, completedAt: null, startedAt: stage.startedAt, assignedToId: stage.assignedToId },
+      include: stageWithAssignee,
+    });
+  }
 
   if (stage.status !== newStatus) {
     await createTaskVersion(tx, stage.taskId, actorId, 'STAGE', {

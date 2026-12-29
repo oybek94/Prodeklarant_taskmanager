@@ -61,7 +61,7 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
   FAST_WORKER: {
     name: 'Entry Fragger',
     description: 'Bir hafta ichida eng ko\'p jarayonlarni muvaffaqiyatli yopgan xodim.',
-    condition: "haftada kamida 10 ta ish",
+    condition: "haftada kamida 10 ta fura",
     icon: '🏃‍♂️',
     image: fastWorkerImg,
     color: 'text-blue-500',
@@ -73,7 +73,7 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
   SHIELD: {
     name: 'Flawless Defuser',
     description: 'Hafta davomida eng ko\'p jarayonni bajarib, mutlaqo 0 ta xato qilgan.',
-    condition: "haftada kamida 10 ta ish",
+    condition: "haftada kamida 10 ta fura",
     icon: '🛡️',
     image: shieldImg,
     color: 'text-emerald-500',
@@ -85,7 +85,7 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
   EAGLE_EYE: {
     name: 'Overwatch',
     description: 'Boshqa xodimlarning eng ko\'p xatosini topib, tizimga kiritgan.',
-    condition: "haftada kamida 10 ta ish va admin tasdiqlagan 2 ta xato",
+    condition: "haftada kamida 10 ta fura va admin tasdiqlagan 2 ta xato",
     icon: '🦅',
     image: eagleEyeImg,
     color: 'text-indigo-500',
@@ -97,7 +97,7 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
   GOLDEN_KD: {
     name: 'Top Fragger',
     description: 'Oy davomida K/D reytingida eng yuqori ko\'rsatkichga erishgan.',
-    condition: "oyda kamida 35 ta ish",
+    condition: "oyda kamida 35 ta fura",
     icon: '💎',
     image: goldenKdImg,
     color: 'text-yellow-500',
@@ -109,8 +109,8 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
   // Oylik sifat mukofoti: bazada bo'sh turgan GROWTH_CHAMPION turida saqlanadi
   GROWTH_CHAMPION: {
     name: 'Ace',
-    description: 'Bir oyda kamida 100 ta vazifada ishlab, birorta ham xato qilmagan.',
-    condition: "oyda kamida 100 ta ish",
+    description: 'Bir oyda kamida 100 ta furada ishlab, birorta ham xato qilmagan.',
+    condition: "oyda kamida 100 ta fura",
     icon: '🎯',
     image: growthImg,
     color: 'text-amber-600',
@@ -122,7 +122,7 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
   NIGHT_OWL: {
     name: 'Midnight Operative',
     description: "Oy davomida 22:00–06:00 oralig'ida eng ko'p bosqich yopgan xodim.",
-    condition: "oyda kamida 35 ta ish",
+    condition: "oyda kamida 35 ta fura",
     icon: '🦉',
     image: nightOwlImg,
     color: 'text-purple-500',
@@ -134,7 +134,7 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
   COMPANY_PILLAR: {
     name: 'The Global Elite',
     description: 'Oxirgi 3 oy davomida K/D reytingi eng yuqori bo\'lgan xodim.',
-    condition: "chorakda kamida 100 ta ish",
+    condition: "chorakda kamida 100 ta fura",
     icon: '👑',
     image: companyPillarImg,
     color: 'text-amber-600',
@@ -146,7 +146,7 @@ export const MEDAL_DETAILS: Record<MedalType, { name: string; description: strin
   PROBLEM_SOLVER: {
     name: 'Clutch Master',
     description: 'Oxirgi 3 oyda eng ko\'p sheriklarining xatosini topgan xodim.',
-    condition: "chorakda kamida 100 ta ish va admin tasdiqlagan 5 ta xato",
+    condition: "chorakda kamida 100 ta fura va admin tasdiqlagan 5 ta xato",
     icon: '🧠',
     image: problemSolverImg,
     color: 'text-rose-500',

@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   canAccess: true,
   stage: null as Stage | null,
   docCount: 1,
+  takenByOther: false,
   log: [] as unknown[],
 }));
 
@@ -29,6 +30,7 @@ vi.mock('../services/validation.service', () => ({
 vi.mock('../services/stage.service', () => ({
   applyStageStatusChange: vi.fn(async (_tx: unknown, p: { newStatus: string; actorId: number }) => {
     m.log.push(['apply', p.newStatus, p.actorId]);
+    if (m.takenByOther) return null;
     return { updated: { id: 1, status: p.newStatus } };
   }),
   afterStageStatusCommitted: vi.fn(async (p: { newStatus: string }) => { m.log.push(['after', p.newStatus]); }),
@@ -57,7 +59,7 @@ async function rejectsWith(p: Promise<unknown>, status: number): Promise<StageUp
 }
 
 beforeEach(() => {
-  m.canAccess = true; m.stage = stage(); m.docCount = 1; m.log.length = 0;
+  m.canAccess = true; m.stage = stage(); m.docCount = 1; m.takenByOther = false; m.log.length = 0;
 });
 
 describe('updateStageFromApi', () => {
@@ -102,6 +104,31 @@ describe('updateStageFromApi', () => {
     m.stage = stage({ name: 'Deklaratsiya' });
     await updateStageFromApi(1, 5, { status: 'TAYYOR', customsPaymentMultiplier: 1.5, afterHoursPayer: 'COMPANY' }, worker);
     expect(m.log[0]).toEqual(['task.update', { where: { id: 1 }, data: { completed: 1.5, payer: 'COMPANY', bxm: 'BXM' } }]);
+  });
+
+  it('tayyor bosqichni yana tayyor qilib bo‘lmaydi: egasi va ish haqi o‘zgarmaydi', async () => {
+    m.stage = stage({ status: 'TAYYOR', assignedToId: 3, assignedTo: { id: 3, name: 'Vali' } });
+    const err = await rejectsWith(updateStageFromApi(1, 5, { status: 'TAYYOR' }, worker), 409);
+    expect(err.message).toContain('Vali');
+    m.stage = stage({ status: 'TAYYOR', customsPaymentMultiplier: 2, assignedToId: 2 } as Partial<Stage>);
+    await rejectsWith(updateStageFromApi(1, 5, { status: 'TAYYOR', customsPaymentMultiplier: 2 }, worker), 409);
+    expect(m.log).toEqual([]);
+  });
+
+  it('bir vaqtda ikki kishi bossa, ikkinchisi 409 oladi va boshqalarga xabar ketmaydi', async () => {
+    m.takenByOther = true;
+    await rejectsWith(updateStageFromApi(1, 5, { status: 'TAYYOR' }, worker), 409);
+    expect(m.log).toEqual([['apply', 'TAYYOR', 2]]);
+  });
+
+  it('tayyor Deklaratsiyaning BXM i tahrirlansa faqat narx o‘zgaradi, bosqich egasida qoladi', async () => {
+    m.stage = stage({ name: 'Deklaratsiya', status: 'TAYYOR', assignedToId: 3, assignedTo: { id: 3, name: 'Vali' } });
+    const res = await updateStageFromApi(1, 5, { status: 'TAYYOR', customsPaymentMultiplier: 2 }, worker);
+    expect(res.assignedToId).toBe(3);
+    expect(m.log).toEqual([
+      ['task.update', { where: { id: 1 }, data: { completed: 2, payer: 'CLIENT', bxm: 'BXM' } }],
+      ['after', 'TAYYOR'],
+    ]);
   });
 
   it('Deklaratsiya koefsiz tayyor → pul tegilmaydi', async () => {

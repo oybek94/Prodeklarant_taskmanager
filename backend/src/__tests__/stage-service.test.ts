@@ -51,9 +51,21 @@ const NOW = new Date('2026-09-25T10:00:00Z');
 const STARTED = new Date('2026-09-25T09:00:00Z');
 
 /** applyStageStatusChange ishlatadigan tx metodlarini yozib oladigan soxta tranzaksiya */
-function fakeTx(relatedProcessIds: number[] = []) {
+function fakeTx(relatedProcessIds: number[] = [], { takenByOther = false } = {}) {
+  let saved: Record<string, unknown> = {};
   return {
     taskStage: {
+      updateMany: vi.fn(async ({ data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+        if (takenByOther) return { count: 0 };
+        saved = data;
+        return { count: 1 };
+      }),
+      findUniqueOrThrow: vi.fn(async ({ where }: { where: { id: number } }) => ({
+        id: where.id,
+        name: 'Deklaratsiya',
+        ...saved,
+        assignedTo: saved.assignedToId ? { id: saved.assignedToId, name: 'Ali' } : null,
+      })),
       update: vi.fn(async ({ where, data }: { where: { id: number }; data: Record<string, unknown> }) => ({
         id: where.id,
         name: 'Deklaratsiya',
@@ -96,7 +108,7 @@ describe('applyStageStatusChange — TAYYOR qilish', () => {
 
     const res = await applyStageStatusChange(asTx(tx), { stage: stage(), newStatus: 'TAYYOR', actorId: 7, now: NOW });
 
-    expect(tx.taskStage.update.mock.calls[0][0].data).toEqual({
+    expect(tx.taskStage.updateMany.mock.calls[0][0].data).toEqual({
       status: 'TAYYOR',
       completedAt: NOW,
       startedAt: NOW,
@@ -109,13 +121,13 @@ describe('applyStageStatusChange — TAYYOR qilish', () => {
     expect(m.markProcessNotificationsRead.mock.calls.map((c) => c[0])).toEqual([31, 32]);
     expect(tx.kpiLog.deleteMany).not.toHaveBeenCalled();
     expect(m.updateTaskStatus).toHaveBeenCalledWith(tx, 5);
-    expect(res.updated).toMatchObject({ id: 11 });
+    expect(res?.updated).toMatchObject({ id: 11, assignedToId: 7 });
   });
 
   it('boshlangan vaqt saqlanadi', async () => {
     const tx = fakeTx();
     await applyStageStatusChange(asTx(tx), { stage: stage({ startedAt: STARTED }), newStatus: 'TAYYOR', actorId: 7, now: NOW });
-    expect(tx.taskStage.update.mock.calls[0][0].data.startedAt).toBe(STARTED);
+    expect(tx.taskStage.updateMany.mock.calls[0][0].data.startedAt).toBe(STARTED);
   });
 
   it('jarayonga bog\'lanmagan bosqich (Invoys) uchun bildirishnoma qidirilmaydi', async () => {
@@ -124,9 +136,14 @@ describe('applyStageStatusChange — TAYYOR qilish', () => {
     expect(tx.tasksProcess.findMany).not.toHaveBeenCalled();
   });
 
-  it('holat o\'zgarmasa (TAYYOR → TAYYOR) versiya yozilmaydi', async () => {
-    const tx = fakeTx();
-    await applyStageStatusChange(asTx(tx), { stage: stage({ status: 'TAYYOR', assignedToId: 7 }), newStatus: 'TAYYOR', actorId: 7, now: NOW });
+  it('allaqachon tayyor bosqich (bir vaqtda bosilgan) qayta yozilmaydi: ish haqi ham, egasi ham o\'zgarmaydi', async () => {
+    const tx = fakeTx([31], { takenByOther: true });
+    const res = await applyStageStatusChange(asTx(tx), { stage: stage(), newStatus: 'TAYYOR', actorId: 7, now: NOW });
+    expect(res).toBeNull();
+    // Shart bazaning o'zida tekshiriladi, o'qilgan eski holat bo'yicha emas
+    expect(tx.taskStage.updateMany.mock.calls[0][0].where).toEqual({ id: 11, status: { not: 'TAYYOR' } });
+    expect(tx.taskStage.update).not.toHaveBeenCalled();
+    expect(m.logKpiForStage).not.toHaveBeenCalled();
     expect(m.createTaskVersion).not.toHaveBeenCalled();
   });
 });
@@ -196,7 +213,7 @@ describe('POST /process/confirm — eslatma yo\'li endi to\'liq yo\'ldan o\'tadi
       server.close();
     }
 
-    expect(tx.taskStage.update.mock.calls[0][0].data).toMatchObject({ status: 'TAYYOR', assignedToId: 7 });
+    expect(tx.taskStage.updateMany.mock.calls[0][0].data).toMatchObject({ status: 'TAYYOR', assignedToId: 7 });
     expect(m.createTaskVersion).toHaveBeenCalledWith(tx, 5, 7, 'STAGE', expect.objectContaining({ id: 12 }));
     expect(m.logKpiForStage).toHaveBeenCalledWith(tx, 5, 'Deklaratsiya', 7, expect.any(Date));
     expect(m.broadcastExcept).toHaveBeenCalledWith(7, 'task:stageUpdated', expect.objectContaining({ taskId: 5, stageId: 12, updatedBy: 'Ali' }));

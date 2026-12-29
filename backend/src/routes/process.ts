@@ -235,7 +235,7 @@ router.post('/confirm', requireAuth(), async (req: AuthRequest, res) => {
             actorId: userId,
             now,
           });
-          return { before: stage, result };
+          return result && { before: stage, result };
         }
       }
       return null;

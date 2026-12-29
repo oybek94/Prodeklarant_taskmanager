@@ -39,6 +39,9 @@ export interface StageActor {
   name: string;
 }
 
+const alreadyDone = (completedBy?: string) =>
+  new StageUpdateError(409, `Bu jarayon allaqachon tayyor${completedBy ? `, uni ${completedBy} bajargan` : ''}`);
+
 export async function updateStageFromApi(
   taskId: number,
   stageId: number,
@@ -53,6 +56,13 @@ export async function updateStageFromApi(
     include: { assignedTo: { select: { id: true, name: true } } },
   });
   if (!stage || stage.taskId !== taskId) throw new StageUpdateError(404, 'Stage not found');
+
+  // Tayyor bosqich qayta tayyor qilinmaydi. Istisno: tayyor Deklaratsiyaning BXM koeffitsientini
+  // tahrirlash ham shu so'rov bilan keladi, unda faqat narx o'zgaradi (bosqich egasi va ish haqi emas).
+  const isDeclaration = stage.name === 'Deklaratsiya';
+  const completedAgain = stage.status === 'TAYYOR' && input.status === 'TAYYOR';
+  const repricing = completedAgain && isDeclaration && input.customsPaymentMultiplier !== undefined;
+  if (completedAgain && !repricing) throw alreadyDone(stage.assignedTo?.name);
 
   // Pochta: tayyor qilish uchun kamida bitta hujjat
   if (stage.name === 'Pochta' && input.status === 'TAYYOR' && stage.status !== 'TAYYOR') {
@@ -83,7 +93,6 @@ export async function updateStageFromApi(
   const result = await prisma.$transaction(async (tx) => {
     // Deklaratsiya narxi (BXM × koef): bojxona to'lovi so'mda, CASH_ALL_INCLUSIVE da
     // mijoz summasiga qo'shimcha — qarang services/declaration-pricing.ts
-    const isDeclaration = stage.name === 'Deklaratsiya';
     const multiplier = input.status === 'TAYYOR' ? input.customsPaymentMultiplier : undefined;
     const reverting = input.status === 'BOSHLANMAGAN' && stage.status === 'TAYYOR';
     if (isDeclaration && (multiplier || reverting)) {
@@ -114,7 +123,11 @@ export async function updateStageFromApi(
       }
     }
 
-    return applyStageStatusChange(tx, { stage, newStatus: input.status, actorId: actor.id, now });
+    if (repricing) return { updated: stage };
+    const changed = await applyStageStatusChange(tx, { stage, newStatus: input.status, actorId: actor.id, now });
+    // Shu lahzada boshqa odam tayyor qilib ulgurgan: yuqorida yozilgan narx ham bekor bo'ladi
+    if (!changed) throw alreadyDone();
+    return changed;
   }, {
     maxWait: 30000,
     timeout: 30000, // masofaviy baza uchun

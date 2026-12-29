@@ -14,7 +14,7 @@ const QUALITY_MIN_TASKS = 100;
 const QUALITY_CASH_UZS = 1000000;
 const QUALITY_ROLES: Role[] = ['DEKLARANT', 'MANAGER', 'CERTIFICATE_WORKER'];
 
-/** Har bir medal uchun shu davrda eng kam ish: xodim bosqich yopgan alohida vazifalar (Dashboard'dagi "ish") */
+/** Har bir medal uchun shu davrda eng kam ish: xodim kamida bitta bosqichini yopgan furalar (1 vazifa = 1 fura, Dashboard'dagi "ish") */
 const MIN_TASKS = { WEEKLY: 10, MONTHLY: 35, QUARTERLY: 100 };
 /** Xato topish medallari uchun eng kam tasdiqlangan xato */
 const MIN_FOUND_ERRORS = { EAGLE_EYE: 2, PROBLEM_SOLVER: 5 };
@@ -92,7 +92,7 @@ export const MEDAL_DESCRIPTIONS: Record<string, string> = {
   SHIELD: 'Hafta davomida xatosiz eng ko\'p jarayon bajargan',
   EAGLE_EYE: 'Boshqalarning eng ko\'p xatosini topgan',
   GOLDEN_KD: 'Oydagi eng yaxshi K/D ko\'rsatkichi',
-  GROWTH_CHAMPION: 'Bir oyda kamida 100 ta vazifada ishlab, birorta ham xato qilmagan',
+  GROWTH_CHAMPION: 'Bir oyda kamida 100 ta furada ishlab, birorta ham xato qilmagan',
   NIGHT_OWL: 'Kechasi soat 22:00 dan 06:00 gacha eng ko\'p ishlagan',
   COMPANY_PILLAR: 'Choraklik eng yaxshi K/D',
   PROBLEM_SOLVER: 'Choraklik eng ko\'p xato topgan',
@@ -127,11 +127,12 @@ export class MedalService {
       .filter((c) => c.taskIds.length >= minTasks);
   }
 
-  /** Xodim bo'yicha qilingan xatolar soni */
+  /** Xodim bo'yicha qilingan xatolar soni. Admin 0 ball qo'ygani xato emas; hali baholanmagani sanaladi */
   private static async getErrorCounts(startDate: Date, endDate: Date): Promise<Map<number | null, number>> {
     const errors = await prisma.taskError.groupBy({
       by: ['workerId'],
-      where: { date: { gte: startDate, lte: endDate } },
+      // `not: 0` yozilsa, SQL da baholanmagan (null) xatolar ham tushib qolardi
+      where: { date: { gte: startDate, lte: endDate }, OR: [{ adminRating: null }, { adminRating: { gt: 0 } }] },
       _count: { id: true },
     });
     return new Map(errors.map((e) => [e.workerId, e._count.id]));
@@ -223,7 +224,7 @@ export class MedalService {
         userId: c.userId,
         medalType: QUALITY_MEDAL,
         period,
-        reason: `${c.taskIds.length} ta vazifada birorta ham xato qilmadi`,
+        reason: `${c.taskIds.length} ta furada birorta ham xato qilmadi`,
         cashBonus: QUALITY_CASH_UZS,
         xpBonus: 100,
         kpiTaskId: c.taskIds[0],

@@ -180,14 +180,14 @@ describe('Maydonlar joylashuvi', () => {
   });
 
   it("yorliq bo'yicha eslanadi: boshqa invoysda id boshqa bo'lsa ham o'z joyida; eski tartib ham o'qiladi", async () => {
-    await open({ initial, fieldLayout: { order: ['custom:yo\u2018q maydon', 'temperature', 'custom:datchik'], placement: { 'custom:datchik': 'top' } } });
+    await open({ initial, fieldLayout: { order: ['custom:yo\u2018q maydon', 'temperature', 'custom:datchik'], placement: { 'custom:datchik': 'top' }, visible: {} } });
     expect(rows(top()).slice(3, 5)).toEqual(['Температура', 'Datchik']);
     await press('Температура: pastga');
     // Shu invoysda yo'q maydonning o'rni ham yo'qolmaydi
     expect(layout.order).toContain('custom:yo\u2018q maydon');
     await act(async () => root.unmount());
     root = createRoot(host);
-    await open({ initial, fieldLayout: { order: ['custom_1', 'harvestYear', 'temperature'], placement: {} } });
+    await open({ initial, fieldLayout: { order: ['custom_1', 'harvestYear', 'temperature'], placement: {}, visible: {} } });
     expect(rows(cells())).toEqual(['Datchik', 'Урожай']);
     expect(rows(top()).slice(0, 4)).toEqual(['Условия поставки', 'Номер автотранспорта', 'Место там. очистки', 'Температура']);
   });

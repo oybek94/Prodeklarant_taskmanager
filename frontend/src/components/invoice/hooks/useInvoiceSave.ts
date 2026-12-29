@@ -8,7 +8,7 @@ import { findInvoiceProblem, type InvoiceProblem } from '../invoiceErrors';
 import type { TareWarning } from '../invoiceUtils';
 import { normalizeText, deepNormalizeStrings } from '../../../utils/textNormalize';
 import type { PdfFontSizes } from '../pdf/pdfFontSizes';
-import type { FieldLayout } from '../fieldLayout';
+import { savedFieldLayout, type FieldLayout } from '../fieldLayout';
 import type { PackagingTypeItem } from '../../../types/settings';
 
 /* ─── hook ───────────────────────────────────────────────────────── */
@@ -29,7 +29,6 @@ interface UseInvoiceSaveParams {
   customFields: { id: string; label: string; value: string }[];
   specCustomFields: { id: string; label: string; value: string }[];
   packingCustomFields: { id: string; label: string; value: string }[];
-  additionalInfoVisible: Record<string, boolean>;
   visibleColumns: Record<string, boolean>;
   columnLabels: Record<string, string>;
   columnOrder: string[];
@@ -69,7 +68,6 @@ export function useInvoiceSave({
   customFields,
   specCustomFields,
   packingCustomFields,
-  additionalInfoVisible,
   visibleColumns,
   columnLabels,
   columnOrder,
@@ -234,9 +232,7 @@ export function useInvoiceSave({
             columnLabels,
             columnOrder,
             customColumns,
-            visibleAdditionalInfoFields: additionalInfoVisible,
-            additionalFieldsOrder: fieldLayout.order,
-            fieldPlacement: fieldLayout.placement,
+            ...savedFieldLayout(fieldLayout),
             pdfFontSizes,
             tareRules: currentForm.additionalInfo?.tareRules,
           };
@@ -304,7 +300,7 @@ export function useInvoiceSave({
     } finally {
       setSaving(false);
     }
-  }, [form, items, invoice, task, taskId, clientId, selectedContractId, canEditEffective, invoiceNumberWarning, additionalInfoError, customFields, specCustomFields, packingCustomFields, additionalInfoVisible, visibleColumns, columnLabels, columnOrder, customColumns, fieldLayout, pdfFontSizes, packagingTypes, newInvoiceTaskForm, setForm, setItems, setInvoice, setTask, setSelectedContractId, setAdditionalInfoError, setShowAdditionalInfoModal, setSaving, onInvalid, setMarkSnapshotAfterSave, setInvoiceNumberWarning, navigate]);
+  }, [form, items, invoice, task, taskId, clientId, selectedContractId, canEditEffective, invoiceNumberWarning, additionalInfoError, customFields, specCustomFields, packingCustomFields, visibleColumns, columnLabels, columnOrder, customColumns, fieldLayout, pdfFontSizes, packagingTypes, newInvoiceTaskForm, setForm, setItems, setInvoice, setTask, setSelectedContractId, setAdditionalInfoError, setShowAdditionalInfoModal, setSaving, onInvalid, setMarkSnapshotAfterSave, setInvoiceNumberWarning, navigate]);
 
   return { handleSubmit, showItemErrors, tareWarnings, answerTare };
 }

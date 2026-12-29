@@ -28,7 +28,7 @@ function Harness({ editable, report }: { editable: boolean; report: (next: Probe
   const [additionalInfoVisible, updateHidden] = useState<Record<string, boolean>>({});
   const result = useInvoiceSnapshot({
     form: { ...DEFAULT_INVOICE_FORM_STATE, notes }, items: [], selectedContractId: '', customFields: [], specCustomFields: [], packingCustomFields: [],
-    layout: { visibleColumns: DEFAULT_VISIBLE_COLUMNS, columnLabels: {}, columnOrder: DEFAULT_COLUMN_ORDER, additionalInfoVisible, fieldLayout: DEFAULT_FIELD_LAYOUT, pdfFontSizes: {} },
+    layout: { visibleColumns: DEFAULT_VISIBLE_COLUMNS, columnLabels: {}, columnOrder: DEFAULT_COLUMN_ORDER, fieldLayout: { ...DEFAULT_FIELD_LAYOUT, visible: additionalInfoVisible }, pdfFontSizes: {} },
     loading, editable,
   });
   useEffect(() => report({ result, setNotes: updateNotes, setLoading: updateLoading, setHidden: updateHidden }));

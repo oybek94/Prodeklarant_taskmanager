@@ -1,7 +1,7 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import type { RegionCode, FssFilePrefix } from '../types';
 import type { PdfFontSizes } from '../pdf/pdfFontSizes';
-import { DEFAULT_FIELD_LAYOUT, type FieldLayout } from '../fieldLayout';
+import { DEFAULT_FIELD_LAYOUT, fieldVisibility, toggleFieldVisibility, type FieldLayout } from '../fieldLayout';
 
 export const useInvoiceModalsState = () => {
   const [showAdditionalInfoModal, setShowAdditionalInfoModal] = useState(false);
@@ -11,11 +11,15 @@ export const useInvoiceModalsState = () => {
   /** Faqat "Упаковочный лист" tabida ko'rinadigan maydonlar (masalan datchik seriya raqami) */
   const [packingCustomFields, setPackingCustomFields] = useState<Array<{ id: string; label: string; value: string }>>([]);
 
-  const [additionalInfoVisible, setAdditionalInfoVisible] = useState<Record<string, boolean>>({});
+  /** Qo'shimcha maydonlar tartibi, hujjatdagi joyi va yashirilganlari */
+  const [fieldLayout, setFieldLayout] = useState<FieldLayout>(DEFAULT_FIELD_LAYOUT);
   const toggleAdditionalInfoVisible = useCallback((key: string) => {
-    setAdditionalInfoVisible((prev) => ({ ...prev, [key]: prev[key] === false }));
-  }, []);
-  const isAdditionalInfoVisible = useCallback((key: string) => additionalInfoVisible[key] !== false, [additionalInfoVisible]);
+    setFieldLayout((prev) => toggleFieldVisibility(prev, key, customFields, packingCustomFields));
+  }, [customFields, packingCustomFields]);
+  const isAdditionalInfoVisible = useMemo(
+    () => fieldVisibility(fieldLayout, customFields, packingCustomFields),
+    [fieldLayout, customFields, packingCustomFields]
+  );
 
   const [showAddFieldModal, setShowAddFieldModal] = useState(false);
   const [newFieldLabel, setNewFieldLabel] = useState('');
@@ -28,8 +32,6 @@ export const useInvoiceModalsState = () => {
   const [fssAutoDownload, setFssAutoDownload] = useState(true);
 
   const [addressCopySuccess, setAddressCopySuccess] = useState(false);
-  /** Qo'shimcha maydonlar tartibi va hujjatdagi joyi */
-  const [fieldLayout, setFieldLayout] = useState<FieldLayout>(DEFAULT_FIELD_LAYOUT);
 
   /** PDF bo'limlari uchun qo'lda belgilangan shrift o'lchamlari (pt) */
   const [showPdfFontSizeModal, setShowPdfFontSizeModal] = useState(false);
@@ -46,8 +48,6 @@ export const useInvoiceModalsState = () => {
     setSpecCustomFields,
     packingCustomFields,
     setPackingCustomFields,
-    additionalInfoVisible,
-    setAdditionalInfoVisible,
     toggleAdditionalInfoVisible,
     isAdditionalInfoVisible,
     showAddFieldModal,

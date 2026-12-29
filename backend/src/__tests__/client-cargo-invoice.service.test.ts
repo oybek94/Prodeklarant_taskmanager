@@ -62,9 +62,11 @@ describe('prepareCargoInvoice', () => {
   it("maydonlar joylashuvi shartnomada oxirgi belgilanganidan, qolgani oxirgi invoysdan", async () => {
     m.invoiceFindFirst.mockImplementation(async (args: { where?: { invoiceNumber?: string } }) =>
       args.where?.invoiceNumber ? null : { additionalInfo: { manufacturer: 'Завод', additionalFieldsOrder: ['origin'] } });
-    m.invoiceFindMany.mockResolvedValue([{ additionalInfo: { fieldLayoutAt: '2026-02-01T00:00:00.000Z', fieldPlacement: { gln: 'row' }, additionalFieldsOrder: ['gln'] } }]);
+    m.invoiceFindMany.mockResolvedValue([{ additionalInfo: { fieldLayoutAt: '2026-02-01T00:00:00.000Z', fieldPlacement: { gln: 'row' }, additionalFieldsOrder: ['gln'], visibleAdditionalInfoFields: { origin: false }, customFields: [{ id: 'x', label: 'Сорт', value: '1' }] } }]);
     const result = await prepare();
-    expect(result.ok && result.plan.input.additionalInfo).toMatchObject({ manufacturer: 'Завод', fieldPlacement: { gln: 'row' }, additionalFieldsOrder: ['gln'] });
+    const info = result.ok ? result.plan.input.additionalInfo : undefined;
+    expect(info).toMatchObject({ manufacturer: 'Завод', fieldPlacement: { gln: 'row' }, additionalFieldsOrder: ['gln'], visibleAdditionalInfoFields: { origin: false } });
+    expect(info).not.toHaveProperty('customFields');
   });
 
   it("reja: PSR yo'q vazifa, muallif — Telegram hisobi mos xodim", async () => {

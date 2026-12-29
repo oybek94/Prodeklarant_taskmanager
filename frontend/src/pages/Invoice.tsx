@@ -229,7 +229,6 @@ const Invoice = () => {
     customFields, setCustomFields,
     specCustomFields, setSpecCustomFields,
     packingCustomFields, setPackingCustomFields,
-    additionalInfoVisible, setAdditionalInfoVisible,
     toggleAdditionalInfoVisible, isAdditionalInfoVisible,
     showAddFieldModal, setShowAddFieldModal,
     newFieldLabel, setNewFieldLabel,
@@ -316,7 +315,7 @@ const Invoice = () => {
 
   const { setMarkSnapshotAfterSave, isDirty, templatesDisabled } = useInvoiceSnapshot({
     form, items, selectedContractId, customFields, specCustomFields, packingCustomFields,
-    layout: { visibleColumns, columnLabels, columnOrder, additionalInfoVisible, fieldLayout, pdfFontSizes },
+    layout: { visibleColumns, columnLabels, columnOrder, fieldLayout, pdfFontSizes },
     editable: canEditEffective,
     saving, loading,
   });
@@ -406,7 +405,6 @@ const Invoice = () => {
     setColumnLabels,
     setColumnOrder,
     setCustomColumns,
-    setAdditionalInfoVisible,
     setFieldLayout,
     setPdfFontSizes,
     setContractDeliveryTerms,
@@ -454,7 +452,6 @@ const Invoice = () => {
     customFields,
     specCustomFields,
     packingCustomFields,
-    additionalInfoVisible,
     visibleColumns,
     columnLabels,
     columnOrder,

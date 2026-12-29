@@ -680,7 +680,7 @@ export function AdditionalInfoModal({
             ))}
             {canEditEffective && (
               <p className="m-0 text-xs text-[#5B6178]">
-                Joylashuv eslab qolinadi: shu shartnomaning keyingi yangi invoyslari ham shunday ochiladi. Eski invoyslar o&apos;zgarmaydi.
+                Joylashuv va yashirilgan maydonlar eslab qolinadi: shu shartnomaning keyingi yangi invoyslari ham shunday ochiladi. Eski invoyslar o&apos;zgarmaydi.
               </p>
             )}
           </SectionCard>

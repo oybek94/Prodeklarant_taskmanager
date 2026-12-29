@@ -82,10 +82,11 @@ describe('buildInvoicePdfProps', () => {
   });
 
   it("maydonlar joylashuvini invoysdan oladi, yaroqsizini tashlaydi", () => {
-    expect(buildInvoicePdfProps(source()).fieldLayout).toEqual({ order: [], placement: {} });
-    const additionalInfo = { ...invoice.additionalInfo, additionalFieldsOrder: ['gln', 5], fieldPlacement: { gln: 'row', origin: 'chap' } };
-    expect(buildInvoicePdfProps(parseInvoicePdfSource({ invoice: { ...invoice, additionalInfo }, contract, task })).fieldLayout)
-      .toEqual({ order: ['gln'], placement: { gln: 'row' } });
+    expect(buildInvoicePdfProps(source()).fieldLayout).toEqual({ order: [], placement: {}, visible: { destination: false } });
+    const additionalInfo = { ...invoice.additionalInfo, additionalFieldsOrder: ['gln', 5], fieldPlacement: { gln: 'row', origin: 'chap' }, visibleAdditionalInfoFields: { 'custom:серийный номер датчика': false } };
+    const props = buildInvoicePdfProps(parseInvoicePdfSource({ invoice: { ...invoice, additionalInfo }, contract, task }));
+    expect(props.fieldLayout).toMatchObject({ order: ['gln'], placement: { gln: 'row' } });
+    expect(props.isAdditionalInfoVisible('custom_c1')).toBe(false);
   });
 
   it('tekshiruv nusxasi pechat va imzosiz', () => {

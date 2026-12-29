@@ -534,6 +534,50 @@ describe('Jadval qatorlari va menyular', () => {
     expect(asks()).toBe(false);
   });
 
+  it("yashirilgan maydon invoys bilan saqlanadi va shartnomaning yangi invoysida ham yashirin ochiladi", async () => {
+    saved = { additionalInfo: { ...invoice.additionalInfo, temperature: '+2', customFields: [{ id: '1', label: 'Калибр', value: '65' }] } };
+    await open();
+    await click('Tahrirlash');
+    for (const label of ['Калибр:', 'Температура:']) {
+      const row = [...document.querySelectorAll('[role="dialog"] [draggable="true"]')].find((el) => el.textContent?.includes(label))!;
+      await act(async () => row.querySelector<HTMLElement>('button[title="Invoysda yashirish"]')!.click());
+    }
+    await click('Yopish');
+    await wait(400);
+    expect(document.querySelector('#invoice-screenshot-area')!.textContent).not.toMatch(/Калибр|Температура/);
+    await click('Bekor qilish');
+    await click('Saqlash va chiqish');
+    const { visibleAdditionalInfoFields } = (vi.mocked(apiClient.post).mock.calls[0][1] as { additionalInfo: { visibleAdditionalInfoFields: Record<string, boolean> } }).additionalInfo;
+    expect(visibleAdditionalInfoFields).toEqual({ 'custom:калибр': false, temperature: false });
+
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    contractLayout = { fieldLayoutAt: '2026-12-29T00:00:00.000Z', visibleAdditionalInfoFields: { origin: false } };
+    await open('/invoices/client/2/contract/3');
+    const card = document.querySelector('.invoice-additional-info-card')!.textContent;
+    expect(card).toContain('Условия поставки');
+    expect(card).not.toContain('Происхождение товара');
+  });
+
+  it("nusxa: shartnomada belgilanmagan bo'lsa asl invoysning ko'rinishi, belgilangan bo'lsa shartnomaniki", async () => {
+    const source = { ...invoice, additionalInfo: { ...invoice.additionalInfo, destination: 'Самара', visibleAdditionalInfoFields: { origin: false } } };
+    const get = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string, config?: object) => (url === '/invoices/5' ? { data: source } : get(url, config)));
+    const copy = { pathname: '/invoices/client/2/contract/3', state: { duplicateInvoiceId: 5 } };
+    const card = () => document.querySelector('.invoice-additional-info-card')!.textContent;
+    contractLayout = { visibleAdditionalInfoFields: { destination: false } };
+    await open(copy);
+    expect(card()).not.toContain('Происхождение товара');
+    expect(card()).toContain('Место назначения');
+
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    contractLayout = { fieldLayoutAt: '2026-12-29T00:00:00.000Z', visibleAdditionalInfoFields: { destination: false } };
+    await open(copy);
+    expect(card()).toContain('Происхождение товара');
+    expect(card()).not.toContain('Место назначения');
+  });
+
   it("inglizcha PDF: tarjima qilinmagan matn aytiladi, tarjima xizmati ishlamasa PDF yuklanmaydi", async () => {
     stages = [{ name: 'Invoys', status: 'TAYYOR' }];
     URL.createObjectURL ??= () => ''; URL.revokeObjectURL ??= () => {};

@@ -14,3 +14,5 @@
 - Yozilmagan maydon standart joyida: Урожай va xodim maydonlari pastda, qolgani tepada. Eski invoyslar o'zgarmaydi.
 - Eslab qolish: joylashuv o'zgarganda server invoysga `fieldLayoutAt` qo'yadi; yangi invoys shu shartnomaning eng oxirgi belgilangan joylashuvini oladi (sahifada ham, bot yaratganda ham). Prisma sxemasi o'zgarmaydi.
 - Sahifa, ruscha/inglizcha PDF va bot PDF'i bitta `fieldLayout.ts` dan oladi.
+- Yashirish («ko'z») ham shartnoma bo'yicha eslanadi (foydalanuvchi so'ragan, 2026-12-29): `visibleAdditionalInfoFields`, xodim maydoni kaliti yorliq bo'yicha. Eski `custom_<id>` yozuvi o'z invoysida ishlayveradi, boshqa invoysga ko'chganda yorliqqa aylantiriladi (`portableFieldLayout`).
+- Shartnomada hali belgilanmagan bo'lsa yangi invoys oxirgi invoysdagi holatni oladi (bot ham shunday); nusxa olinganda esa asl invoysning ko'rinishi qoladi.

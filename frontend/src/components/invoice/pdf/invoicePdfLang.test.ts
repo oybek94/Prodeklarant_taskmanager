@@ -234,7 +234,7 @@ describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
 
   it("Урожай va xodim maydonlari «Сумма прописью» dan keyin, tepada takrorlanmaydi", async () => {
     for (const viewTab of ['invoice', 'spec', 'packing'] as const) {
-      const lines = await renderLines({ ...baseProps(viewTab), ...goods, fieldLayout: { order: ['custom_b', 'temperature', 'harvestYear'], placement: {} } });
+      const lines = await renderLines({ ...baseProps(viewTab), ...goods, fieldLayout: { order: ['custom_b', 'temperature', 'harvestYear'], placement: {}, visible: {} } });
       const at = (text: string) => lines.indexOf(text);
       expect(at('Квант')).toBeGreaterThan(lines.findIndex((line) => line.startsWith(viewTab === 'packing' ? 'Всего' : 'Сумма прописью')));
       // Xodim qo'ygan tartib saqlanadi; bo'sh maydon katak olmaydi
@@ -266,6 +266,7 @@ describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
     const fieldLayout: FieldLayout = {
       order: ['harvestYear', 'deliveryTerms', 'custom:квант', 'vehicleNumber', 'packing:маркировка мест'],
       placement: { harvestYear: 'top', deliveryTerms: 'row', vehicleNumber: 'cell', 'packing:маркировка мест': 'cell' },
+      visible: {},
     };
     const props = { ...baseProps('packing'), ...goods, fieldLayout };
     const ru = await renderLines(props);

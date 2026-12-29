@@ -23,9 +23,11 @@ export interface FieldLayout {
   order: string[];
   /** Faqat standart joyidan ko'chirilganlari */
   placement: Record<string, FieldPlacement>;
+  /** `false` — hujjatda yashirilgan ("ko'z"). Kaliti `layoutKey`, eski yozuvlarda `custom_<id>` */
+  visible: Record<string, boolean>;
 }
 
-export const DEFAULT_FIELD_LAYOUT: FieldLayout = { order: [], placement: {} };
+export const DEFAULT_FIELD_LAYOUT: FieldLayout = { order: [], placement: {}, visible: {} };
 
 /** Standart tartib */
 const BASE_FIELDS = [
@@ -37,7 +39,7 @@ export type BaseFieldKey = (typeof BASE_FIELDS)[number];
 const LEAD_FIELDS: readonly string[] = BASE_FIELDS.slice(0, 3);
 
 export interface LayoutField {
-  /** Asosiy maydon nomi, `custom_<id>` yoki `packing_<id>` — "ko'z" belgisi va tarjima shu kalit bilan */
+  /** Asosiy maydon nomi, `custom_<id>` yoki `packing_<id>` — tarjima shu kalit bilan */
   key: string;
   /** Joylashuv kaliti. Xodim maydonida id emas, YORLIQ: id har invoysda boshqa, joylashuv esa shartnoma bo'yicha eslanadi */
   layoutKey: string;
@@ -50,21 +52,43 @@ export interface LayoutField {
 type FieldValues = Partial<Record<BaseFieldKey, string | null>>;
 
 const isPlacement = (value: unknown): value is FieldPlacement => value === 'top' || value === 'cell' || value === 'row';
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
+const readRecord = <T,>(value: unknown, isValid: (item: unknown) => item is T): Record<string, T> =>
+  typeof value === 'object' && value !== null
+    ? Object.fromEntries(Object.entries(value).filter((entry): entry is [string, T] => isValid(entry[1])))
+    : {};
+
+export interface SavedFieldLayout {
+  additionalFieldsOrder?: unknown;
+  fieldPlacement?: unknown;
+  visibleAdditionalInfoFields?: unknown;
+}
 
 /** Invoysning additionalInfo'sidan (yoki serverdan) kelgan joylashuv; yaroqsizi tashlanadi */
-export const readFieldLayout = (info: { additionalFieldsOrder?: unknown; fieldPlacement?: unknown } | null | undefined): FieldLayout => {
-  const { additionalFieldsOrder: order, fieldPlacement: placement } = info ?? {};
+export const readFieldLayout = (info: SavedFieldLayout | null | undefined): FieldLayout => {
+  const { additionalFieldsOrder: order, fieldPlacement, visibleAdditionalInfoFields } = info ?? {};
   return {
     order: Array.isArray(order) ? order.filter((key): key is string => typeof key === 'string') : [],
-    placement: typeof placement === 'object' && placement !== null
-      ? Object.fromEntries(Object.entries(placement).filter((entry): entry is [string, FieldPlacement] => isPlacement(entry[1])))
-      : {},
+    placement: readRecord(fieldPlacement, isPlacement),
+    visible: readRecord(visibleAdditionalInfoFields, isBoolean),
   };
 };
 
-/** Ikki joylashuv bir xilmi: solishtirish uchun matn */
-export const fieldLayoutKey = ({ order, placement }: FieldLayout): string =>
-  JSON.stringify([order, Object.entries(placement).sort(([a], [b]) => (a < b ? -1 : 1))]);
+/** `readFieldLayout` ning teskarisi: invoys bilan saqlanadigan ko'rinish */
+export const savedFieldLayout = ({ order, placement, visible }: FieldLayout) => ({
+  additionalFieldsOrder: order,
+  fieldPlacement: placement,
+  visibleAdditionalInfoFields: visible,
+});
+
+/** Ikki joylashuv bir xilmi: solishtirish uchun matn. Ko'z yopib ochilsa {a: true} qoladi — ma'no o'zgarmagan */
+export const fieldLayoutKey = ({ order, placement, visible }: FieldLayout): string =>
+  JSON.stringify([
+    order,
+    Object.entries(placement).sort(([a], [b]) => (a < b ? -1 : 1)),
+    Object.keys(visible).filter((key) => !visible[key]).sort(),
+  ]);
 
 const defaultPlacement = (key: string): FieldPlacement =>
   key === 'harvestYear' || key.startsWith('custom_') ? 'cell' : 'top';
@@ -80,13 +104,48 @@ const labelKeys = (prefix: 'custom' | 'packing', fields: CustomField[]): string[
   });
 };
 
-const fieldsInDefaultOrder = (form: FieldValues, customFields: CustomField[], packingCustomFields: CustomField[]): Omit<LayoutField, 'placement'>[] => {
-  const own = (prefix: 'custom' | 'packing', fields: CustomField[]) => {
+/** Xodim maydonlarining `custom_<id>` / `packing_<id>` kalitidan joylashuv kaliti */
+const ownLayoutKeys = (customFields: CustomField[], packingCustomFields: CustomField[]): Map<string, string> =>
+  new Map(([['custom', customFields], ['packing', packingCustomFields]] as const).flatMap(([prefix, fields]) => {
     const keys = labelKeys(prefix, fields);
-    return fields.map((field, index) => ({
-      key: `${prefix}_${field.id}`, layoutKey: keys[index], label: field.label, value: String(field.value || ''),
-    }));
+    return fields.map((field, index): [string, string] => [`${prefix}_${field.id}`, keys[index]]);
+  }));
+
+/** Maydon hujjatda ko'rinadimi. `key` — `LayoutField.key` */
+export const fieldVisibility = ({ visible }: FieldLayout, customFields: CustomField[], packingCustomFields: CustomField[]) => {
+  const layoutKeys = ownLayoutKeys(customFields, packingCustomFields);
+  return (key: string): boolean => visible[layoutKeys.get(key) ?? key] ?? visible[key] ?? true;
+};
+
+/** "Ko'z" bosildi */
+export const toggleFieldVisibility = (layout: FieldLayout, key: string, customFields: CustomField[], packingCustomFields: CustomField[]): FieldLayout => {
+  const { [key]: _byId, ...others } = layout.visible;
+  const layoutKey = ownLayoutKeys(customFields, packingCustomFields).get(key) ?? key;
+  return { ...layout, visible: { ...others, [layoutKey]: !fieldVisibility(layout, customFields, packingCustomFields)(key) } };
+};
+
+/** Boshqa invoysga ko'chirish uchun: eski yozuvdagi id o'rniga yorliq (id u yerda boshqa); egasi topilmagani tashlanadi */
+export const portableFieldLayout = (layout: FieldLayout, customFields: CustomField[], packingCustomFields: CustomField[]): FieldLayout => {
+  const layoutKeys = ownLayoutKeys(customFields, packingCustomFields);
+  const isById = (key: string) => /^(custom|packing)_/.test(key);
+  const portable = (key: string) => layoutKeys.get(key) ?? key;
+  const visible = Object.entries(layout.visible);
+  return {
+    ...layout,
+    order: [...new Set(layout.order.map(portable))].filter((key) => !isById(key)),
+    visible: Object.fromEntries(
+      [...visible.filter(([key]) => isById(key)).map(([key, value]) => [portable(key), value] as const), ...visible.filter(([key]) => !isById(key))]
+        .filter(([key]) => !isById(key))
+    ),
   };
+};
+
+const fieldsInDefaultOrder = (form: FieldValues, customFields: CustomField[], packingCustomFields: CustomField[]): Omit<LayoutField, 'placement'>[] => {
+  const layoutKeys = ownLayoutKeys(customFields, packingCustomFields);
+  const own = (prefix: 'custom' | 'packing', fields: CustomField[]) => fields.map((field) => {
+    const key = `${prefix}_${field.id}`;
+    return { key, layoutKey: layoutKeys.get(key)!, label: field.label, value: String(field.value || '') };
+  });
   return [
     ...BASE_FIELDS.map((key) => ({
       key, layoutKey: key, label: PDF_LABELS.ru[key],
@@ -167,7 +226,7 @@ export const moveField = (
 
   const order = fullOrder(fields, layout.order).filter((key) => key !== moved.layoutKey);
   order.splice(order.indexOf(target.layoutKey) + (target.side === 'after' ? 1 : 0), 0, moved.layoutKey);
-  return { order, placement: nextPlacement };
+  return { ...layout, order, placement: nextPlacement };
 };
 
 const MAX_CELLS_PER_ROW = 4;

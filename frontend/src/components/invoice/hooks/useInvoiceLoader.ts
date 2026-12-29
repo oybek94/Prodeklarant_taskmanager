@@ -31,7 +31,6 @@ interface UseInvoiceLoaderParams {
   setColumnLabels: (updater: any) => void;
   setColumnOrder?: (updater: any) => void;
   setCustomColumns?: (updater: any) => void;
-  setAdditionalInfoVisible: (vis: Record<string, boolean>) => void;
   setFieldLayout: (layout: FieldLayout) => void;
   setPdfFontSizes?: (sizes: PdfFontSizes) => void;
   setContractDeliveryTerms: (terms: string[]) => void;
@@ -64,7 +63,6 @@ export function createLoadData({
   setColumnLabels,
   setColumnOrder,
   setCustomColumns,
-  setAdditionalInfoVisible,
   setFieldLayout,
   setPdfFontSizes,
   setContractDeliveryTerms,
@@ -144,9 +142,6 @@ export function createLoadData({
               if (dupVisible) setVisibleColumns(dupVisible);
               if (dupAi?.columnLabels && typeof dupAi.columnLabels === 'object') {
                 setColumnLabels((prev: any) => ({ ...prev, ...normalizeSavedColumnLabels(dupAi.columnLabels as Record<string, string>) }));
-              }
-              if (dupAi?.visibleAdditionalInfoFields && typeof dupAi.visibleAdditionalInfoFields === 'object') {
-                setAdditionalInfoVisible(dupAi.visibleAdditionalInfoFields as Record<string, boolean>);
               }
               if (setColumnOrder && Array.isArray(dupAi?.columnOrder)) {
                 setColumnOrder(dupAi.columnOrder as string[]);
@@ -299,9 +294,6 @@ export function createLoadData({
             if (savedVisible) setVisibleColumns(savedVisible);
             if (ai?.columnLabels && typeof ai.columnLabels === 'object') {
               setColumnLabels((prev: any) => ({ ...prev, ...normalizeSavedColumnLabels(ai.columnLabels as Record<string, string>) }));
-            }
-            if (ai?.visibleAdditionalInfoFields && typeof ai.visibleAdditionalInfoFields === 'object') {
-              setAdditionalInfoVisible(ai.visibleAdditionalInfoFields as Record<string, boolean>);
             }
             if (setColumnOrder && Array.isArray(ai?.columnOrder)) {
               setColumnOrder(ai.columnOrder as string[]);

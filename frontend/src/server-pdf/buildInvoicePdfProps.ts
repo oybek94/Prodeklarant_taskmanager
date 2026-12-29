@@ -4,7 +4,7 @@
 
 import type { InvoicePDFDocumentProps } from '../components/invoice/pdf/InvoicePDFDocument';
 import { sanitizePdfFontSizes } from '../components/invoice/pdf/pdfFontSizes';
-import { readFieldLayout } from '../components/invoice/fieldLayout';
+import { fieldVisibility, readFieldLayout } from '../components/invoice/fieldLayout';
 import { normalizeItem } from '../components/invoice/invoiceUtils';
 import {
   getContractCurrency,
@@ -69,8 +69,9 @@ export const buildInvoicePdfProps = ({
     ...(isObject(savedLabels) ? normalizeSavedColumnLabels(savedLabels as Record<string, string>) : {}),
   };
   const invoiceCurrency = getContractCurrency(contract);
-  const savedVisibility = additionalInfo?.visibleAdditionalInfoFields;
-  const hidden: Record<string, unknown> = isObject(savedVisibility) ? savedVisibility : {};
+  const fieldLayout = readFieldLayout(additionalInfo);
+  const customFields = parseSavedFields(additionalInfo?.customFields);
+  const packingCustomFields = parseSavedFields(additionalInfo?.packingCustomFields);
 
   return {
     viewTab: 'invoice',
@@ -80,11 +81,11 @@ export const buildInvoicePdfProps = ({
     contracts: contract ? [contract] : [],
     task,
     ...getPartyRoles(contract),
-    isAdditionalInfoVisible: (key: string) => hidden[key] !== false,
-    customFields: parseSavedFields(additionalInfo?.customFields),
+    isAdditionalInfoVisible: fieldVisibility(fieldLayout, customFields, packingCustomFields),
+    customFields,
     specCustomFields: parseSavedFields(additionalInfo?.specCustomFields),
-    packingCustomFields: parseSavedFields(additionalInfo?.packingCustomFields),
-    fieldLayout: readFieldLayout(additionalInfo),
+    packingCustomFields,
+    fieldLayout,
     items,
     orderedVisibleColumns: orderVisibleColumns(columnOrder, visibleColumns, items),
     columnLabels,

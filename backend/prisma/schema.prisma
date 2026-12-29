@@ -1846,3 +1846,42 @@ enum PricingMode {
   BHM
   FIXED
 }
+
+// cabinet.karantin.uz dan Chrome kengaytmasi o'qigan oxirgi holat (korxona INN i bo'yicha).
+// Oferta qoldig'i mijoz botida (/oferta), sertifikatlar Singlewindow to'ldirgichida ishlatiladi.
+model KarantinCompany {
+  id           Int                   @id @default(autoincrement())
+  tin          String                @unique
+  name         String
+  // Saytdan o'qilgan payt — eskirog'i yangisining ustidan yozilmaydi
+  capturedAt   DateTime
+  capturedById Int?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  offers       KarantinOffer[]
+  certificates KarantinCertificate[]
+}
+
+model KarantinOffer {
+  id          Int             @id @default(autoincrement())
+  companyId   Int
+  number      String
+  // Saytdagi xizmat turi: 3 — fumigatsiya, 4 — FSS, 5 — ichki FSS, 6 — laboratoriya
+  serviceType Int
+  region      String
+  balance     Decimal         @db.Decimal(12, 2)
+  company     KarantinCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, number])
+}
+
+model KarantinCertificate {
+  id              Int             @id @default(autoincrement())
+  companyId       Int
+  number          String
+  transportNumber String
+  issuedAt        DateTime
+  company         KarantinCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, number])
+}

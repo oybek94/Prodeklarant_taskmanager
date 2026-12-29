@@ -3,6 +3,7 @@ import cron from 'node-cron';
 import { sendText, startBotPolling } from './telegram-bot-runtime';
 import { buildMenuKeyboard, commandPattern, DEBITOR_COMMAND, GROUP_COMMANDS, syncAllDebitorMenus, syncGroupMenu } from './client-cargo-bot-commands';
 import { hasAccounts, refreshDueAccounts } from './econtract.service';
+import { getOfferMessages } from './karantin.service';
 import { linkGroupByCode, migrateBotGroupChatId } from './client-cargo-bot-link.service';
 import { actorFromTelegramUser, buildNewCargoReply, parseDraftCallback, type DraftCallbackAction } from './client-cargo-draft-bot';
 import { buildDraftKeyboard } from './client-cargo-draft-message';
@@ -181,6 +182,23 @@ function registerHandlers(bot: Bot, miniAppLink: string | undefined, botToken: s
       });
     } catch (e) {
       reportError('/debitor', msg.chat.id, e);
+    }
+  });
+
+  // Qoldiqni xodim karantin saytiga kirganda kengaytma yozib qo'yadi — bot oxirgi holatni ko'rsatadi
+  onText(commandPattern('oferta'), async (msg) => {
+    try {
+      if (!(await requireGroup(msg))) return;
+      const clientId = await getClientIdByGroup(String(msg.chat.id));
+      if (!clientId) {
+        await sendText(api, msg.chat.id, 'Bu guruh hali mijozga ulanmagan. Avval /ulash KOD yozing.');
+        return;
+      }
+      const messages = await getOfferMessages(clientId);
+      if (messages.length === 0) messages.push("Oferta qoldig'i hali bizga kelmagan. Deklarantdan so'rang — u karantin kabinetini ochgach shu yerda ko'rinadi.");
+      for (const text of messages) await sendText(api, msg.chat.id, text);
+    } catch (e) {
+      reportError('/oferta', msg.chat.id, e);
     }
   });
 

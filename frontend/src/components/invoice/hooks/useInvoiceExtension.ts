@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { InvoiceItem, Contract } from '../types';
 import type { InvoiceServiceAgreement } from './useInvoiceServiceAgreement';
+import { loadLocalFss } from './localFss';
 
 interface ExtensionForm {
   [key: string]: any;
@@ -10,7 +11,8 @@ interface ExtensionForm {
 /**
  * Chrome extension (AutoFill) integratsiyasi.
  * Extension `PRODEKLARANT_REQUEST_INVOICE` postMessage yuborganda,
- * javob sifatida PRODEKLARANT_INVOICE_DATA qaytaradi.
+ * javob sifatida PRODEKLARANT_INVOICE_DATA qaytaradi. So'rovda `include: ['localFss']`
+ * bo'lsa, mos ichki sertifikat ham qo'shiladi (faqat Singlewindow arizasiga kerak).
  */
 export function useInvoiceExtension(
   form: ExtensionForm | null,
@@ -22,7 +24,7 @@ export function useInvoiceExtension(
   serviceAgreements?: InvoiceServiceAgreement[] | null,
 ) {
   useEffect(() => {
-    const handleExtensionRequest = (event: MessageEvent) => {
+    const handleExtensionRequest = async (event: MessageEvent) => {
       // Faqat shu sahifaning o'zidan (kengaytma content-script'i) kelgan so'rov — iframe/boshqa oyna emas
       if (event.source !== window) return;
       if (event.data?.type !== 'PRODEKLARANT_REQUEST_INVOICE') return;
@@ -116,7 +118,12 @@ export function useInvoiceExtension(
         })),
       };
 
-      window.postMessage({ type: 'PRODEKLARANT_INVOICE_DATA', payload: exportData }, '*');
+      const include: unknown = event.data.include;
+      const localFss = Array.isArray(include) && include.includes('localFss')
+        ? await loadLocalFss(exppnInn, exportData.vehicleNumber)
+        : {};
+
+      window.postMessage({ type: 'PRODEKLARANT_INVOICE_DATA', payload: { ...exportData, ...localFss } }, '*');
     };
 
     window.addEventListener('message', handleExtensionRequest);

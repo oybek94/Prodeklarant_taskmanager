@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Prodeklarant",
-  "version": "2.1",
+  "version": "2.2",
   "description": "Prodeklarant invoysidan singlewindow.uz, app.expertiza.uz, cabinet.karantin.uz va cargo.customs.uz arizalarini to'ldiradi",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
@@ -28,6 +28,14 @@
     {
       "matches": ["*://*.singlewindow.uz/*", "*://singlewindow.uz/*", "*://app.expertiza.uz/*", "*://cabinet.karantin.uz/*", "*://cargo.customs.uz/*"],
       "js": ["content.js"]
+    },
+    {
+      "matches": ["*://cabinet.karantin.uz/*"],
+      "js": ["karantin-sync.js"]
+    },
+    {
+      "matches": ["https://app.prodeklarant.uz/*", "http://localhost/*"],
+      "js": ["prodeklarant-sync.js"]
     },
     {
       "matches": ["*://app.expertiza.uz/*"],

@@ -193,8 +193,8 @@ function runAction(request, sendResponse) {
     if (request.action === "fill_form") {
         const data = request.data;
         if (data) {
-            const warnings = fillForm(data);
-            sendResponse({ success: true, warnings });
+            const { warnings, note } = fillForm(data);
+            sendResponse({ success: true, warnings, note });
         } else {
             sendResponse({ success: false });
         }
@@ -332,6 +332,33 @@ function singlewindowResolveImporterCountry(value) {
     return partial.length === 1 ? partial[0].value : null;
 }
 
+// Bundan eski sertifikat shu mashinaning OLDINGI qatnoviniki bo'lishi mumkin
+const LOCAL_CERT_STALE_DAYS = 7;
+
+// "Внутренний фитосанитарный сертификат" bo'limi. LOCAL_FSS ni Prodeklarant beradi: karantin
+// kabinetidan eslab qolingan oxirgi sertifikatlardan shu korxona va mashinaga mosi.
+// Topilmasa "Нет" va bugungi sana yoziladi, xodim esa ogohlantiriladi.
+function localCertificateFields(data, warnings) {
+    const cert = data.LOCAL_FSS;
+    if (!cert || !cert.number || !/^\d{4}-\d{2}-\d{2}$/.test(cert.date || '')) {
+        const vehicle = String(data.vehicleNumber || '').trim();
+        const reason = data.LOCAL_FSS_FAILED
+            ? "ichki sertifikatni Prodeklarantdan olib bo'lmadi"
+            : vehicle
+                ? `${vehicle} uchun ichki sertifikat topilmadi`
+                : "invoysda mashina raqami yo'q, ichki sertifikat topilmadi";
+        warnings.push(`${reason} — «Нет» yozildi`);
+        return { number: "Нет", date: getTodayDate(), note: '' };
+    }
+    const [year, month, day] = cert.date.split('-');
+    const label = `Ichki sertifikat № ${cert.number} (${day}.${month}.${year})`;
+    const ageDays = Math.round((Date.parse(getTodayDate()) - Date.parse(cert.date)) / 86400000);
+    if (ageDays > LOCAL_CERT_STALE_DAYS) {
+        warnings.push(`ichki sertifikat ${ageDays} kun oldin olingan — shu yuknikimi, tekshiring`);
+    }
+    return { number: cert.number, date: cert.date, note: label };
+}
+
 function fillForm(data) {
     // "Страна-импортер" ro'yxati hozirgi sahifada bor — qiymatni hozir aniqlab,
     // topilmasa popup ogohlantirsin (500 ms dan keyin xabar berib bo'lmaydi)
@@ -343,6 +370,8 @@ function fillForm(data) {
     } else if (!importerCountry) {
         warnings.push(`«Страна-импортер» ro'yxatidan "${destination}" topilmadi — qo'lda tanlang`);
     }
+
+    const localCertificate = localCertificateFields(data, warnings);
 
     // 1. Birinchi navbatda avtoToldr chekvoksini bosish
     const avtoToldrCheckbox = document.querySelector('#avtoToldr');
@@ -371,9 +400,9 @@ function fillForm(data) {
             "EXP_CTDC_NO": data.EXP_CTDC_NO,
             "EXP_CVNT_DT": data.EXP_CVNT_DT,
 
-            // Maxsus yozuvlar
-            "EXP_L_CERT_NO": "Нет",
-            "EXP_L_CERT_DT": getTodayDate()
+            // Ichki fitosanitariya sertifikati
+            "EXP_L_CERT_NO": localCertificate.number,
+            "EXP_L_CERT_DT": localCertificate.date
         };
 
         for (const [name, value] of Object.entries(fieldsMap)) {
@@ -392,7 +421,7 @@ function fillForm(data) {
         }
     }, 500);
 
-    return warnings;
+    return { warnings, note: localCertificate.note };
 }
 
 // ---------------------------------------------------------------------------

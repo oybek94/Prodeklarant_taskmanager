@@ -16,6 +16,7 @@ export const GROUP_COMMANDS: BotCommand[] = [
   { command: 'arxiv', description: "Yakunlangan yuklar hujjatlarini olish" },
   { command: 'kod', description: 'Haydovchi uchun kod olish' },
   { command: 'fura', description: 'Fura qayerdaligini bilish' },
+  { command: 'oferta', description: "Karantin ofertalari qoldig'ini ko'rish" },
   { command: 'menu', description: 'Tugmali menyuni chiqarish' },
   { command: 'ulash', description: 'Guruhni mijozga ulash (KOD bilan)' },
 ];
@@ -29,6 +30,7 @@ export const MENU_LABELS = {
   arxiv: '📁 Arxiv',
   kod: '🔑 Haydovchi kodi',
   fura: '🚚 Fura qayerda',
+  oferta: "💰 Oferta qoldig'i",
   debitor: '📊 Debitor qarzdorlik',
 } as const;
 
@@ -41,8 +43,7 @@ export function commandPattern(command: MenuCommand): RegExp {
 
 /** one_time_keyboard: tugma bosilgach menyu yig'iladi, belgisi yozish maydonida qoladi */
 export function buildMenuKeyboard(withDebitor: boolean): ReplyKeyboardMarkup {
-  const rows: MenuCommand[][] = [['yangi', 'arxiv'], ['kod', 'fura']];
-  if (withDebitor) rows.push(['debitor']);
+  const rows: MenuCommand[][] = [['yangi', 'arxiv'], ['kod', 'fura'], withDebitor ? ['oferta', 'debitor'] : ['oferta']];
   return {
     keyboard: rows.map((row) => row.map((command) => ({ text: MENU_LABELS[command] }))),
     resize_keyboard: true,

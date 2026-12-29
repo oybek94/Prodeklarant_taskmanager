@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useNaviga
 import { MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { SocketProvider, useSocket } from './contexts/SocketContext';
+import { KarantinSyncBridge } from './components/KarantinSyncBridge';
 import { Toaster, toast } from 'react-hot-toast';
 import { useEffect, lazy, Suspense, useCallback } from 'react';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -343,6 +344,7 @@ const AppShell = () => (
     <XpAnimation />
     <PasswordPromptHost />
     <ConfirmHost />
+    <KarantinSyncBridge />
     {/* Xato xabari o'qib ulgurish uchun uzoqroq turadi; bir nechta qatorli izoh qatorma-qator chiqadi */}
     <Toaster position="top-right" toastOptions={{ style: { whiteSpace: 'pre-line' }, error: { duration: 7000 } }} />
   </SocketProvider>

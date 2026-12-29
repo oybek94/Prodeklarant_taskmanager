@@ -19,7 +19,8 @@ async function pickInvoiceTab() {
         : [...validTabs].sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
 }
 
-async function getProdeklarantData(statusDiv) {
+// include: invoysdan tashqari kerak bo'lgan ma'lumot (['localFss'] — ichki sertifikat)
+async function getProdeklarantData(statusDiv, include = []) {
     setStatus(statusDiv, "Ma'lumotlar olinmoqda...");
     try {
         let mockData = null;
@@ -30,7 +31,8 @@ async function getProdeklarantData(statusDiv) {
 
             const injectionResults = await chrome.scripting.executeScript({
                 target: { tabId: targetTabId },
-                func: () => {
+                args: [include],
+                func: (requested) => {
                     return new Promise((resolve) => {
                         const timeout = setTimeout(() => {
                             window.removeEventListener('message', handler);
@@ -46,7 +48,7 @@ async function getProdeklarantData(statusDiv) {
                         }
 
                         window.addEventListener('message', handler);
-                        window.postMessage({ type: 'PRODEKLARANT_REQUEST_INVOICE' }, '*');
+                        window.postMessage({ type: 'PRODEKLARANT_REQUEST_INVOICE', include: requested }, '*');
                     });
                 }
             });
@@ -142,12 +144,14 @@ function sendToContentScript(action, mockData, statusDiv) {
                 } else if (response && response.success) {
                     if (action === "fill_form" || action === "fill_st1_form" || action === "fill_karantin_fss" || action === "fill_fumigatsiya" || action === "fill_cargo_byud" || action === "fill_cargo_step2") {
                         const warnings = response.warnings || [];
+                        // Nima yozilganini ham ko'rsatadi (masalan, ichki sertifikat raqami)
+                        const note = response.note ? ` ${response.note}.` : '';
                         if (warnings.length > 0) {
                             // To'ldirilmagan maydonlar jim qolmasligi kerak — ayniqsa
                             // ro'yxatdan tanlanadiganlari ko'zga tashlanmaydi
-                            setStatus(statusDiv, `To'ldirildi, lekin: ${warnings.join('; ')}`, 'warn');
+                            setStatus(statusDiv, `To'ldirildi.${note} Lekin: ${warnings.join('; ')}`, 'warn');
                         } else {
-                            setStatus(statusDiv, "Shakl muvaffaqiyatli to'ldirildi!", 'ok');
+                            setStatus(statusDiv, `Shakl muvaffaqiyatli to'ldirildi!${note}`, 'ok');
                         }
                     } else if (action === "check_products") {
                         if (response.errors === 0) {
@@ -168,7 +172,7 @@ function sendToContentScript(action, mockData, statusDiv) {
 
 document.getElementById('fillFormBtn').addEventListener('click', async () => {
     const statusDiv = document.getElementById('status');
-    const mockData = await getProdeklarantData(statusDiv);
+    const mockData = await getProdeklarantData(statusDiv, ['localFss']);
     if (!mockData) return;
     sendToContentScript("fill_form", mockData, statusDiv);
 });

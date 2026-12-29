@@ -22,6 +22,15 @@ const application = (n: number, approved = true) => ({
 });
 const offer = (balance: unknown) => ({ number: '20260400001', service_type: 4, balance, region_name: { uz: 'Agentlik', ru: '-' }, customer_name: 'X' });
 
+describe('manifest.json', () => {
+  it("eslab qolingan ma'lumot faqat ish saytiga beriladi", () => {
+    const manifest = JSON.parse(source('manifest.json')) as { content_scripts: Array<{ matches: string[]; js: string[] }> };
+    const matchesOf = (file: string) => manifest.content_scripts.filter((s) => s.js.includes(file)).flatMap((s) => s.matches);
+    expect(matchesOf('prodeklarant-sync.js')).toEqual(['https://app.prodeklarant.uz/*']);
+    expect(matchesOf('karantin-sync.js')).toEqual(['*://cabinet.karantin.uz/*']);
+  });
+});
+
 describe('karantin-sync.js', () => {
   let stored: Record<string, Entry>;
   let user: string | null;

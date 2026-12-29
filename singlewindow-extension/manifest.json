@@ -34,7 +34,7 @@
       "js": ["karantin-sync.js"]
     },
     {
-      "matches": ["https://app.prodeklarant.uz/*", "http://localhost/*"],
+      "matches": ["https://app.prodeklarant.uz/*"],
       "js": ["prodeklarant-sync.js"]
     },
     {

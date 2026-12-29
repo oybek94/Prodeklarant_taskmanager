@@ -272,6 +272,12 @@ describe('Saqlanmagan o‘zgarishlar panelda', () => {
 
 describe('Tuman tanlash', () => {
   beforeEach(() => { stages = [{ name: 'Invoys', status: 'TAYYOR' }]; });
+  it("ro'yxat ko'p ishlatilgan tumanlar tartibida so'raladi", async () => {
+    await open();
+    await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith('Tuman'))!.click());
+    await wait(50);
+    expect(apiClient.get).toHaveBeenCalledWith('/region-codes', { params: { sort: 'usage' } });
+  });
   const choose = async () => {
     await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith('Tuman'))!.click());
     await wait(50);

@@ -10,7 +10,7 @@ const m = vi.hoisted(() => {
     details: [] as unknown[],
     db: {
       companySettings: table(), yearlyGoalConfig: table(), bXMConfig: table(), kpiConfig: table(), statePayment: table(), certifierFeeConfig: table(),
-      regionCode: table(), tnvedProduct: table(), packagingType: table(), branch: table(), processSettings: table(), task: table(),
+      regionCode: table(), tnvedProduct: table(), packagingType: table(), branch: table(), processSettings: table(), task: table(), invoice: table(),
     },
   };
 });
@@ -171,6 +171,38 @@ describe("ro'yxatlar", () => {
     m.role = 'ADMIN';
     expect((await call('DELETE', `/${path}/1`)).status).toBeLessThan(300);
     expect(m.details).toEqual([{ name: 'Olma' }]);
+  });
+
+  describe("tumanlar tartibi", () => {
+    const region = (id: number, name: string, internalCode: string) => ({ id, name, internalCode, externalCode: `17${internalCode}` });
+    const used = (fssRegionName?: string, fssRegionInternalCode?: string) => ({ additionalInfo: { fssRegionName, fssRegionInternalCode } });
+    const names = async (path: string) => (await call('GET', path)).body.map((r: { name: string }) => r.name);
+    beforeEach(() => {
+      m.db.regionCode.findMany.mockResolvedValue([region(1, 'Andijon', '01'), region(2, 'Bekobod', '02'), region(3, 'Quva', '03'), region(4, 'Zangiota', '04')]);
+    });
+
+    it("invoys oynasi uchun: ko'p ishlatilgani tepada, tengi va ishlatilmagani alifbo bo'yicha", async () => {
+      m.db.invoice.findMany.mockResolvedValue([used('Zangiota', '04'), used('Quva', '03'), used('Zangiota', '04'), used(), { additionalInfo: null }]);
+      expect(await names('/regions?sort=usage')).toEqual(['Zangiota', 'Quva', 'Andijon', 'Bekobod']);
+      // Hamma invoys emas, faqat so'nggilari o'qiladi
+      expect(m.db.invoice.findMany).toHaveBeenCalledWith({ select: { additionalInfo: true }, orderBy: { id: 'desc' }, take: 1000 });
+    });
+
+    it("nomi yoki kodi keyin tuzatilgan tuman eski invoyslarini yo'qotmaydi", async () => {
+      m.db.invoice.findMany.mockResolvedValue([used('Кува', ' 03 '), used('Кува', '03'), used('Bekobod', '99'), used("O'chirilgan", '77')]);
+      expect(await names('/regions?sort=usage')).toEqual(['Quva', 'Bekobod', 'Andijon', 'Zangiota']);
+    });
+
+    it("bir xil ichki kodli tumanlar nomi bo'yicha ajratiladi", async () => {
+      m.db.regionCode.findMany.mockResolvedValue([region(1, 'Andijon', '01'), region(2, 'Bekobod', '01')]);
+      m.db.invoice.findMany.mockResolvedValue([used('Bekobod', '01')]);
+      expect(await names('/regions?sort=usage')).toEqual(['Bekobod', 'Andijon']);
+    });
+
+    it('sozlamalarda alifbo tartibi qoladi, invoyslar sanalmaydi', async () => {
+      expect(await names('/regions')).toEqual(['Andijon', 'Bekobod', 'Quva', 'Zangiota']);
+      expect(m.db.invoice.findMany).not.toHaveBeenCalled();
+    });
   });
 
   it.each(lists)("%s: baza xatosi bo'sh ro'yxat bo'lib ko'rinmaydi", async (path, table) => {

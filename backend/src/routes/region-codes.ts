@@ -3,8 +3,12 @@ import { z } from 'zod';
 import { prisma } from '../prisma';
 import { setAuditDetail } from '../middleware/audit';
 import { requireAuth, AuthRequest } from '../middleware/auth';
+import { sortRegionsByUsage } from '../utils/region-usage';
 
 const router = Router();
+
+/** Tumanlar tartibi shuncha so'nggi invoysga qarab belgilanadi: mavsum almashsa, tartib ham almashadi */
+const USAGE_INVOICES = 1000;
 
 const regionCodeSchema = z.object({
   name: z.string({ message: 'Hudud nomini yozing' }).trim().min(1, 'Hudud nomini yozing'),
@@ -20,13 +24,15 @@ const notSeller = (req: AuthRequest, res: Response, next: NextFunction) => {
   next();
 };
 
-// GET /api/region-codes - Get all region codes
-router.get('/', requireAuth(), async (_req, res) => {
+// GET /api/region-codes - alifbo bo'yicha; ?sort=usage — invoyslarda ko'p tanlangani tepada
+router.get('/', requireAuth(), async (req, res) => {
   try {
     const regionCodes = await prisma.regionCode.findMany({
       orderBy: { name: 'asc' },
     });
-    res.json(regionCodes);
+    if (req.query.sort !== 'usage') return res.json(regionCodes);
+    const invoices = await prisma.invoice.findMany({ select: { additionalInfo: true }, orderBy: { id: 'desc' }, take: USAGE_INVOICES });
+    res.json(sortRegionsByUsage(regionCodes, invoices.map((i) => i.additionalInfo)));
   } catch (error) {
     console.error('Error fetching region codes:', error);
     res.status(500).json({ error: 'Hudud kodlarini yuklashda xatolik yuz berdi' });

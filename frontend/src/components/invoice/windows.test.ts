@@ -118,6 +118,15 @@ describe('oynalarning o‘zi', () => {
     expect(current[0].textContent).toContain('Quva');
   });
 
+  it("tuman oynasi: serverdan kelgan tartib saqlanadi va ro'yxat tepasidan ochiladi", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await render(regions);
+    const names = [...document.querySelectorAll('[role="dialog"] .divide-y button')].map((b) => text(b));
+    expect(names).toEqual([expect.stringContaining('Zangiota'), expect.stringContaining('Quva')]);
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it('xatoni baholash: baho bo‘sh, mukofot va jarima saqlashdan oldin yozib qo‘yilgan', async () => {
     await render(h(Errors));
     const rate = [...document.querySelectorAll('button')].find((b) => text(b)?.startsWith('Baholash'))!;

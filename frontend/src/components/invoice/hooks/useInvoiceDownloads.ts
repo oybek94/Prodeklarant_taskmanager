@@ -77,7 +77,8 @@ export function useInvoiceDownloads({
     if (regionCodesLoading) return regionCodes;
     setRegionCodesLoading(true);
     try {
-      const response = await apiClient.get('/region-codes');
+      // Ko'p ishlatiladigan tumanlar tepada
+      const response = await apiClient.get('/region-codes', { params: { sort: 'usage' } });
       const data = Array.isArray(response.data) ? (response.data as RegionCode[]) : [];
       setRegionCodes(data);
       return data;

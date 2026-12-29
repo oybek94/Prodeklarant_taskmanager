@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Icon } from '@iconify/react';
 import type { RegionCode } from './types';
 import { Button } from '../common/Button';
@@ -18,6 +18,8 @@ interface FssRegionModalProps {
 
 /**
  * Tuman tanlash oynasi (FSS — fitosanitar sertifikat kodi shu tumandan olinadi).
+ * Tartib serverdan keladi: ko'p ishlatilgani tepada. Shuning uchun ro'yxat hozirgi
+ * tumanga surilmaydi — u "Tanlangan" qatorida yozilgan.
  */
 export function FssRegionModal({
   regionCodes,
@@ -43,11 +45,6 @@ export function FssRegionModal({
 
   const isCurrent = (region: RegionCode) =>
     region.name === currentRegionName && (!currentRegionInternalCode || region.internalCode === currentRegionInternalCode);
-  const currentRef = useRef<HTMLButtonElement>(null);
-  // Ro'yxat uzun: hozirgi tuman ochilishi bilan ko'rinib tursin
-  useEffect(() => {
-    if (!regionCodesLoading) currentRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [regionCodesLoading]);
 
   return (
     <Modal
@@ -93,7 +90,6 @@ export function FssRegionModal({
                 return (
                   <button
                     key={region.id}
-                    ref={current ? currentRef : undefined}
                     type="button"
                     onClick={() => onSelect(region)}
                     aria-current={current || undefined}

@@ -230,30 +230,51 @@ export const moveField = (
 };
 
 const MAX_CELLS_PER_ROW = 4;
-/** Bundan uzun qiymat (masalan manzil) tor katakda ko'p qatorga bo'linib ketadi — u o'zi butun qatorni oladi */
-const LONG_VALUE = 40;
-export const isLongValue = (value: string): boolean => value.length > LONG_VALUE;
+/** Bitta katakka sig'adigan matn. Uzunrog'i (to'lov sharti, manzil) shuncha marta kengroq katak oladi */
+const CELL_VALUE_LENGTH = 40;
+const cellSpan = (value: string, maxPerRow: number): number =>
+  Math.min(maxPerRow, Math.max(1, Math.ceil(value.length / CELL_VALUE_LENGTH)));
+/** Yoniga boshqa katak sig'maydi: qiymat o'zi butun qatorni oladi */
+export const fillsRow = (value: string): boolean => cellSpan(value, MAX_CELLS_PER_ROW) === MAX_CELLS_PER_ROW;
 
-/** Yonma-yon kataklarni qatorlarga teng taqsimlaydi (5 ta → 3 + 2, 6 ta → 3 + 3), uzunlari oxirida alohida */
-const evenRows = <T extends { value: string }>(cells: T[], maxPerRow: number): T[][] => {
-  const short = cells.filter((cell) => !isLongValue(cell.value));
-  const rowCount = Math.ceil(short.length / maxPerRow);
+/** `span` — katak necha oddiy katakning o'rnini oladi */
+type Spanned<T> = T & { span: number };
+
+/** Katakning eni. Foizda, `flex` emas: unda chet bo'shliqlari enga qo'shilib, qatorlarning chiziqlari siljiydi */
+export const cellWidth = (cell: { span: number }, row: { span: number }[]): string =>
+  `${(cell.span / row.reduce((sum, { span }) => sum + span, 0)) * 100}%`;
+
+const packRows = <T extends { span: number }>(cells: T[], capacity: number): T[][] => {
   const rows: T[][] = [];
-  for (let row = 0, start = 0; row < rowCount; row++) {
-    const size = Math.ceil((short.length - start) / (rowCount - row));
-    rows.push(short.slice(start, start + size));
-    start += size;
+  let used = Infinity;
+  for (const cell of cells) {
+    if (used + cell.span > capacity) { rows.push([]); used = 0; }
+    rows[rows.length - 1].push(cell);
+    used += cell.span;
   }
-  return [...rows, ...cells.filter((cell) => isLongValue(cell.value)).map((cell) => [cell])];
+  return rows;
 };
 
-/** Kataklar qatorlari: "Butun qator" belgilangani aynan o'z o'rnida, qolgani yonma-yon */
-export const goodsInfoRows = <T extends { value: string; placement?: FieldPlacement }>(cells: T[], maxPerRow = MAX_CELLS_PER_ROW): T[][] => {
+/** Yonma-yon kataklarni eng kam qatorga, qatorlarga teng taqsimlaydi (5 ta → 3 + 2, 6 ta → 3 + 3); tartib o'zgarmaydi */
+const evenRows = <T extends { span: number }>(cells: T[], maxPerRow: number): T[][] => {
   const rows: T[][] = [];
-  let run: T[] = [];
+  for (let rest = cells; rest.length > 0; rest = rest.slice(rows[rows.length - 1].length)) {
+    const rowCount = packRows(rest, maxPerRow).length;
+    let capacity = Math.max(...rest.map((cell) => cell.span));
+    while (packRows(rest, capacity).length > rowCount) capacity++;
+    rows.push(packRows(rest, capacity)[0]);
+  }
+  return rows;
+};
+
+/** Kataklar qatorlari: "Butun qator" belgilangani alohida, qolgani yonma-yon; hammasi xodim qo'ygan tartibda */
+export const goodsInfoRows = <T extends { value: string; placement?: FieldPlacement }>(cells: T[], maxPerRow = MAX_CELLS_PER_ROW): Spanned<T>[][] => {
+  const rows: Spanned<T>[][] = [];
+  let run: Spanned<T>[] = [];
   for (const cell of cells) {
-    if (cell.placement !== 'row') { run.push(cell); continue; }
-    rows.push(...evenRows(run, maxPerRow), [cell]);
+    const spanned = { ...cell, span: cellSpan(cell.value, maxPerRow) };
+    if (cell.placement !== 'row') { run.push(spanned); continue; }
+    rows.push(...evenRows(run, maxPerRow), [spanned]);
     run = [];
   }
   return [...rows, ...evenRows(run, maxPerRow)];

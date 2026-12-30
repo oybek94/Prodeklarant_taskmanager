@@ -8,7 +8,7 @@ import type { Contract, CustomField, ViewTab, InvoiceFormData } from './types';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { customsAddressForTerm } from './customsAddress';
-import { isLongValue, layoutFields, moveField, type FieldLayout, type FieldPlacement, type LayoutField } from './fieldLayout';
+import { fillsRow, layoutFields, moveField, type FieldLayout, type FieldPlacement, type LayoutField } from './fieldLayout';
 
 interface AdditionalInfoModalProps {
   form: InvoiceFormData;
@@ -891,8 +891,8 @@ function PlacementButtons({ field, onToggleRow, onMove }: { field: LayoutField; 
           onClick={onToggleRow}
           aria-pressed={isRow}
           aria-label={`${field.label}: butun qator`}
-          title={!isRow && isLongValue(field.value)
-            ? "Matn uzun: o'zi butun qatorga, kataklar oxiriga chiqadi. Bossangiz, ro'yxatdagi o'rnida chiqadi"
+          title={!isRow && fillsRow(field.value)
+            ? "Matn juda uzun: yoniga boshqa katak sig'maydi"
             : "Katak butun qatorni egallaydi"}
           className={twMerge(cls, isRow ? 'border-indigo-600 bg-[#EEF0FB] text-[#3F3BC4]' : plain)}
         >

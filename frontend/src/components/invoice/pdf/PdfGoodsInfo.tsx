@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from '@react-pdf/renderer';
 import { sectionFont } from './pdfFontSizes';
 import { scaleFont } from './pdfScale';
-import { goodsInfoRows, type LayoutField } from '../fieldLayout';
+import { cellWidth, goodsInfoRows, type LayoutField } from '../fieldLayout';
 import { createPdfI18n, translateField, type PdfI18n } from './pdfI18n';
 
 interface PdfGoodsInfoProps {
@@ -39,7 +39,7 @@ export const PdfGoodsInfo: React.FC<PdfGoodsInfoProps> = ({ fields, scale = 1, f
             <View
               key={cell.key}
               style={{
-                flex: 1,
+                width: cellWidth(cell, row),
                 paddingVertical: sc(4),
                 paddingHorizontal: sc(8),
                 borderLeftWidth: index > 0 ? 1 : 0,

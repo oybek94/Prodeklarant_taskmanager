@@ -251,10 +251,18 @@ describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
     expect(drawn).not.toMatch(/Калибр|Урожай/);
   }, 60_000);
 
-  it("kataklar qatorlarga teng bo'linadi, uzun qiymat butun qatorni oladi", () => {
+  it("kataklar qatorlarga teng bo'linadi, uzun qiymat yonma-yon turadi va kengroq katak oladi", () => {
     const sizes = (values: string[]) => goodsInfoRows(values.map((value) => ({ value }))).map((row) => row.length);
-    expect([1, 3, 4, 5, 6, 9].map((n) => sizes(Array(n).fill('1')))).toEqual([[1], [3], [4], [3, 2], [3, 3], [3, 3, 3]]);
-    expect(sizes(['1', 'x'.repeat(41), '2'])).toEqual([2, 1]);
+    expect([0, 1, 3, 4, 5, 6, 9, 10].map((n) => sizes(Array(n).fill('1')))).toEqual([[], [1], [3], [4], [3, 2], [3, 3], [3, 3, 3], [4, 3, 3]]);
+    const spans = (values: string[], max?: number) => goodsInfoRows(values.map((value) => ({ value })), max).map((row) => row.map((c) => c.span));
+    // Foydalanuvchi holati: 41 belgili to'lov sharti Урожай yonida turishi kerak
+    expect(spans(['2026 год', 'платеж осуществляется в российских рублях'])).toEqual([[1, 2]]);
+    // Tartib saqlanadi: uzuni oxiriga surilmaydi
+    expect(spans(['1', 'x'.repeat(41), '2'])).toEqual([[1, 2, 1]]);
+    expect(spans(['x'.repeat(41), '1', '2', '3'])).toEqual([[2, 1], [1, 1]]);
+    // Juda uzunining yoniga hech narsa sig'maydi; telefonda (2 tadan) 41 belgining o'zi butun qator
+    expect(spans(['1', 'x'.repeat(121), '2'])).toEqual([[1], [4], [1]]);
+    expect(spans(['1', 'x'.repeat(41), '2'], 2)).toEqual([[1], [2], [1]]);
     // Telefonda qatorda 2 tadan
     expect(goodsInfoRows(Array(5).fill({ value: '1' }), 2).map((row) => row.length)).toEqual([2, 2, 1]);
     // «Butun qator» o'z o'rnida turadi, ikki yonidagilar alohida taqsimlanadi

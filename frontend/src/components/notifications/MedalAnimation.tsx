@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import Confetti from 'react-confetti';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useDialog } from '../common/useDialog';
@@ -8,20 +8,28 @@ import { useSocket } from '../../contexts/SocketContext';
 import { useAuth } from '../../contexts/AuthContext';
 import apiClient from '../../lib/api';
 import { fetchUnreadNotifications } from '../../lib/unreadNotifications';
+import { starYear } from '../yearStar/text';
+import type { YearStarProps } from '../yearStar/YearStar';
 
 interface MedalData {
   medalType: MedalType;
   cashBonus: number;
   xpBonus: number;
+  /** "2026-W52", "2026"; eski bildirishnomalarda yo'q */
+  period?: string;
   notificationId?: number;
 }
 
 const MedalAnimation: React.FC = () => {
   const { width, height } = useWindowSize();
   const socket = useSocket();
-  const userId = useAuth().user?.id;
+  const user = useAuth().user;
+  const userId = user?.id;
   const [data, setData] = useState<MedalData | null>(null);
   const [showContent, setShowContent] = useState(false);
+  /** Yil deklaranti sahifasi: faqat g'olibga yuklanadi. Yuklanmasa oddiy medal oynasi chiqadi */
+  const [YearStar, setYearStar] = useState<ComponentType<YearStarProps> | null>(null);
+  const starShown = useRef(false);
 
   const playFanfareSound = () => {
     try {
@@ -53,21 +61,41 @@ const MedalAnimation: React.FC = () => {
     }
   };
 
+  const show = useCallback(async (medal: MedalData) => {
+    // Yilning bosh mukofoti ochiq turganda boshqa medal uni almashtirmaydi: o'qilmagan bo'lib qoladi va keyin chiqadi
+    if (starShown.current) return;
+    if (medal.medalType === 'YEAR_STAR') {
+      starShown.current = true;
+      const page = await import('../yearStar/YearStar').catch(() => null);
+      if (page) {
+        setYearStar(() => page.default);
+        setData(medal);
+        return;
+      }
+      starShown.current = false;
+    }
+    setData(medal);
+    setShowContent(false);
+    playFanfareSound();
+    setTimeout(() => setShowContent(true), 500);
+  }, []);
+
   useEffect(() => {
     const fetchUnreadMedals = async () => {
       if (!userId) return;
       try {
         const notifications = await fetchUnreadNotifications();
-        const medalNotif = notifications.find((n: any) => n.metadata?.isMedalAnimation === true);
+        const medals = notifications.filter((n) => n.metadata?.isMedalAnimation === true);
+        // Yil boshida bir nechta medal birga keladi: eng kattasi birinchi
+        const medalNotif = medals.find((n) => n.metadata.medalType === 'YEAR_STAR') ?? medals[0];
         if (medalNotif) {
-          setData({
+          await show({
             medalType: medalNotif.metadata.medalType,
             cashBonus: medalNotif.metadata.cashBonus,
             xpBonus: medalNotif.metadata.xpBonus,
+            period: medalNotif.metadata.period,
             notificationId: medalNotif.id
           });
-          playFanfareSound();
-          setTimeout(() => setShowContent(true), 500);
         }
       } catch (err) {
         console.error("Failed to fetch medal notifications", err);
@@ -75,27 +103,23 @@ const MedalAnimation: React.FC = () => {
     };
 
     fetchUnreadMedals();
-  }, [userId]);
+  }, [userId, show]);
 
   useEffect(() => {
     if (!socket) return;
 
-    const handleMedalAwarded = (payload: MedalData) => {
-      setData(payload);
-      setShowContent(false);
-      playFanfareSound();
-      setTimeout(() => setShowContent(true), 500);
-    };
+    const handleMedalAwarded = (payload: MedalData) => { void show(payload); };
 
     socket.on('MEDAL_AWARDED', handleMedalAwarded);
 
     return () => {
       socket.off('MEDAL_AWARDED', handleMedalAwarded);
     };
-  }, [socket]);
+  }, [socket, show]);
 
-  const handleClose = async () => {
-    if (data?.notificationId) {
+  const handleClose = async (seen = true) => {
+    starShown.current = false;
+    if (seen && data?.notificationId) {
       try {
         await apiClient.patch(`/notifications/${data.notificationId}/read`);
       } catch (err) {
@@ -108,9 +132,13 @@ const MedalAnimation: React.FC = () => {
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
-  useDialog(dialogRef, { open: !!data, onClose: () => { void handleClose(); } });
+  const star = data?.medalType === 'YEAR_STAR' && YearStar !== null;
+  useDialog(dialogRef, { open: !!data && !star, onClose: () => { void handleClose(); } });
 
   if (!data) return null;
+  if (star) {
+    return <YearStar name={user?.name ?? ''} year={starYear(data.period)} cashBonus={data.cashBonus} xpBonus={data.xpBonus} onClose={(seen) => { void handleClose(seen); }} />;
+  }
 
   const details = MEDAL_DETAILS[data.medalType] || MEDAL_DETAILS['FAST_WORKER'];
 
@@ -194,7 +222,7 @@ const MedalAnimation: React.FC = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1 }}
-                onClick={handleClose}
+                onClick={() => { void handleClose(); }}
                 className="mt-10 px-10 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-lg transition-all hover:scale-105 shadow-xl"
               >
                 Ajoyib, davom etamiz!

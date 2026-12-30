@@ -95,6 +95,8 @@ describe('Yil yulduzi', () => {
     await MedalService.runRound('YEARLY', NEW_YEAR);
     expect(given('YEAR_STAR')).toEqual([{ userId: 3, medalType: 'YEAR_STAR', period: '2026', cashBonus: 10000000, xpBonus: 1000 }]);
     expect(ranking).toHaveBeenCalledWith(uzt('2026-05-01T00:00:00'), uzt('2026-12-31T23:59:59.999'), {}, true);
+    // Yil yulduzi sahifasi yilni shu yerdan oladi
+    expect(db.notifications.find((n) => n.userId === 3 && n.metadata?.isMedalAnimation)?.metadata).toMatchObject({ medalType: 'YEAR_STAR', period: '2026', cashBonus: 10000000, xpBonus: 1000 });
   });
 
   it("hech kim XP yig'magan bo'lsa berilmaydi", async () => {

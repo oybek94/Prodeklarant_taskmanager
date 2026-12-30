@@ -311,7 +311,7 @@ export class MedalService {
     for (const nom of nominations) {
       if (!eligible.has(nom.userId)) continue;
 
-      const metadata = { isMedalAnimation: true, medalType: nom.medalType, cashBonus: nom.cashBonus, xpBonus: nom.xpBonus };
+      const metadata = { isMedalAnimation: true, medalType: nom.medalType, period: nom.period, cashBonus: nom.cashBonus, xpBonus: nom.xpBonus };
       const notif = await serializable(async (tx) => {
         if (await tx.userMedal.findFirst({ where: alreadyGiven(nom) })) return null;
 

@@ -1,0 +1,151 @@
+/* Yil deklaranti sahifasi. O'lchamlar cqw/cqh da: telefonda ham, kompyuterda ham bitta ekranga sig'adi */
+.ys {
+  --gold: #F0D48A;
+  --line: #C79B45;
+  --display: 'Bodoni Moda', 'Didot', 'Bodoni MT', Georgia, serif;
+  --text: 'Onest', 'Segoe UI', system-ui, sans-serif;
+  position: relative;
+  height: 100%;
+  min-height: 620px;
+  overflow: hidden;
+  container-type: size;
+  background: #050A1C;
+  color: #F4F6FA;
+  font-family: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* index.css "harakatni kamaytirish"da hamma elementga transition beradi: yozuvlar kechikib ko'rinardi */
+.ys * { transition-property: none; }
+
+.ys h1,
+.ys p { margin: 0; font-variation-settings: 'opsz' 22; }
+.ys button { cursor: pointer; font-family: inherit; }
+.ys button:focus-visible { outline: 3px solid #46C4D6; outline-offset: 4px; }
+
+/* ── Yopiq parda ── */
+.ys-curtain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* WebGL bo'lmagan qurilmada oddiy parda, ochilganda so'nadi */
+.ys-curtain-plain { background: repeating-linear-gradient(90deg, #2A0207, #8E1424 38px, #5A0A16 66px, #2A0207 92px); }
+.ys-open .ys-curtain-plain { animation: ys-gone 1.6s 0.9s ease-in-out forwards; }
+
+.ys-intro { position: absolute; inset: 23cqh 24px 10cqh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ys-open .ys-intro { animation: ys-gone 0.5s forwards; pointer-events: none; }
+.ys-title { max-width: 8.4em; color: #FFE9B8; font-family: var(--display); font-weight: 700; font-size: min(12cqh, 12.6cqw); line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; text-shadow: 0 2px 1px #3B0209, 0 6px 26px #2A0106, 0 0 60px #2A0106; }
+.ys-title-year { white-space: nowrap; }
+.ys-title-year i { font-family: var(--text); font-style: normal; font-weight: 500; font-size: 0.8em; }
+.ys .ys-lead { margin-top: 2.6cqh; color: #FFF3EE; font-size: max(18px, 2.3cqh); line-height: 1.45; text-wrap: balance; text-shadow: 0 1px 2px #2A0106, 0 0 18px #2A0106; }
+
+.ys-primary { border: 1px solid var(--gold); border-radius: 2px; background: var(--gold); box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4px #8A6420; color: #10183A; font-weight: 700; white-space: nowrap; }
+.ys-primary:hover { background: #FFF1C2; }
+.ys-raise { margin-top: 4cqh; height: 62px; padding: 0 46px; box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4px #8A6420, 0 14px 34px #2A0106; color: #2E040A; font-size: 19px; }
+.ys-quiet { border: 1px solid var(--line); border-radius: 2px; background: #0A1644; color: #F4F6FA; font-weight: 500; white-space: nowrap; }
+.ys-quiet:hover { background: #16296B; }
+.ys-mute { position: absolute; top: clamp(24px, 3cqw, 42px); right: clamp(24px, 3cqw, 42px); width: 50px; height: 50px; padding: 0; border: 1px solid #D9B25C; border-radius: 50%; background: #3B0510; color: var(--gold); display: flex; align-items: center; justify-content: center; }
+.ys-open .ys-mute { background: #061240; }
+
+/* ── Sahna ── */
+.ys-scene { position: absolute; inset: 0; visibility: hidden; }
+.ys-open .ys-scene { visibility: visible; }
+.ys-halo { position: absolute; left: 50%; top: 32%; width: 0; height: 0; }
+.ys-glow { position: absolute; left: -60cqmax; top: -60cqmax; width: 120cqmax; height: 120cqmax; background: radial-gradient(circle, #2F62E6 0, #173C9E 14%, #0C2263 30%, #071238 48%, #050A1C 68%); }
+.ys-rosette { position: absolute; left: -52cqmax; top: -52cqmax; width: 104cqmax; height: 104cqmax; max-width: none; animation: ys-spin 160s linear infinite; }
+.ys-rosette-back { animation: ys-spin 220s linear infinite reverse; }
+.ys-frame { position: absolute; inset: 22px; border: 2px solid var(--line); pointer-events: none; }
+.ys-frame::after { content: ''; position: absolute; inset: 7px; border: 1px solid #7D6432; }
+.ys-foil { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ys-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 32%, #FFFFFF 0, #FFF1C2 22%, transparent 62%); }
+
+.ys-stack { position: absolute; inset: 0; box-sizing: border-box; padding: 4.5cqh 28px 5cqh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.7cqh; text-align: center; }
+.ys-award { --m: min(40cqh, 74cqw); --wreath: min(calc(var(--m) * 1.62), 96cqw); position: relative; flex: none; }
+.ys-laurel { position: absolute; left: 50%; top: 56%; width: var(--wreath); height: var(--wreath); max-width: none; margin: calc(var(--wreath) / -2) 0 0 calc(var(--wreath) / -2); filter: drop-shadow(0 8px 10px #02040D); }
+.ys-hang { position: relative; transform-origin: 50% -30%; }
+.ys-tilt { display: flex; flex-direction: column; align-items: center; transform: perspective(900px) rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg)); }
+.ys .ys-tilt { transition: transform 0.3s ease-out; }
+.ys-bar { position: relative; z-index: 1; box-sizing: border-box; width: calc(var(--m) * 0.575); height: calc(var(--m) * 0.11); margin-bottom: calc(var(--m) * -0.025); padding: 0 1.1cqh; border: 2px solid #8A6420; background: linear-gradient(180deg, #FFF6D6 0, #EBC977 28%, #B98A32 62%, #F3DC9A 100%); box-shadow: 0 6px 18px #02040D, inset 0 0 0 2px #FFF1C2; display: flex; align-items: center; justify-content: space-between; color: #2B1D05; font-family: var(--display); font-weight: 700; font-size: calc(var(--m) * 0.063); line-height: 1; font-variation-settings: 'opsz' 22; }
+.ys-bar svg { width: 1.7cqh; height: 1.7cqh; }
+.ys-medal { position: relative; display: block; height: var(--m); aspect-ratio: 284 / 351; padding: 0; border: 0; background: none; }
+.ys-medal img { display: block; width: 100%; height: 100%; max-width: none; filter: drop-shadow(0 22px 26px #02040D); }
+.ys-shine { position: absolute; inset: 0; overflow: hidden; -webkit-mask: var(--medal) center / 100% 100%; mask: var(--medal) center / 100% 100%; }
+.ys-shine i { position: absolute; top: 0; bottom: 0; left: 0; width: 34%; transform: translateX(-160%); background: linear-gradient(90deg, transparent, #FFFFFFB0 50%, transparent); animation: ys-sweep 5.5s 3.7s ease-in-out infinite; }
+.ys-glint { position: absolute; pointer-events: none; animation: ys-glint 5.6s ease-out infinite backwards; }
+
+.ys-who { position: relative; margin-top: 0.8cqh; display: flex; flex-direction: column; align-items: center; gap: 0.6cqh; }
+.ys-rank { color: var(--gold); font-family: var(--display); font-style: italic; font-weight: 500; font-size: max(26px, 4.4cqh); line-height: 1.2; }
+.ys-name { font-family: var(--display); font-weight: 700; line-height: 1.04; letter-spacing: -0.02em; }
+.ys-word { display: inline-block; white-space: nowrap; margin: 0 0.12em; }
+.ys-letter { display: inline-block; }
+.ys-why { max-width: 34em; color: #D5DEF5; font-size: max(16px, 2.1cqh); line-height: 1.45; text-wrap: balance; }
+
+.ys-prizes { display: flex; align-items: center; justify-content: center; gap: 1.6cqh 44px; }
+.ys-sum { color: var(--gold); font-family: var(--display); font-weight: 700; font-size: min(6.4cqh, 10.2cqw); line-height: 1.1; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.ys-sum i { font-family: var(--text); font-style: normal; font-weight: 500; }
+.ys-unit { color: #D5DEF5; font-size: max(15px, 1.8cqh); line-height: 1.4; }
+.ys-rule { flex: none; width: 1px; height: 7cqh; background: var(--line); }
+.ys-acts { display: flex; justify-content: center; gap: 14px; margin-top: 0.6cqh; }
+.ys-acts button { height: 54px; padding: 0 32px; font-size: 17px; }
+
+@container (max-width: 900px) and (orientation: portrait) {
+  .ys-award { --m: 29cqh; }
+  .ys-prizes { flex-direction: column; }
+  .ys-rule { width: 72px; height: 1px; }
+}
+@container (max-width: 640px) {
+  .ys-award { --m: min(40cqh, 74cqw); }
+  .ys-frame { inset: 10px; }
+  .ys-frame::after { inset: 5px; }
+  .ys-acts { align-self: stretch; }
+  .ys-acts button { flex: 1 1 0; padding: 0 8px; }
+}
+@container (max-width: 640px) and (max-height: 720px) {
+  .ys-award { --m: 29cqh; }
+}
+
+/* ── Harakat: soniyalar yil-tantana.m4a dagi zarblarga mos (3,2 — tarelka, 8,07 — katta akkord) ── */
+.ys-open .ys-halo { animation: ys-halo 1.5s 3.1s ease-out backwards; }
+.ys-open .ys-flash { animation: ys-flash 1s 3.15s ease-out; }
+.ys-open .ys-leaf { animation: ys-leaf 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.ys-open .ys-hang { animation: ys-drop 3.6s 2.55s backwards; }
+.ys-open .ys-rank,
+.ys-open .ys-why,
+.ys-open .ys-prizes,
+.ys-open .ys-acts { animation: ys-rise 0.9s 4.03s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.ys-open .ys-why { animation-delay: 5.7s; }
+.ys-open .ys-prizes { animation-delay: 6.2s; }
+.ys-open .ys-acts { animation-delay: 8.5s; }
+.ys-open .ys-letter { animation: ys-letter 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+@keyframes ys-spin { to { transform: rotate(360deg); } }
+@keyframes ys-gone { to { opacity: 0; visibility: hidden; } }
+@keyframes ys-flash { 12% { opacity: 0.75; } }
+@keyframes ys-halo { from { opacity: 0.3; transform: scale(0.72); } }
+@keyframes ys-leaf { from { opacity: 0; transform: scale(0.86); } }
+@keyframes ys-rise { from { opacity: 0; transform: translateY(26px); } }
+@keyframes ys-letter { from { opacity: 0; transform: translateY(0.35em) scale(1.25); filter: blur(8px); } }
+@keyframes ys-drop {
+  0% { transform: translateY(-110cqh); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.7); }
+  18% { transform: none; }
+  27% { transform: rotate(5deg); }
+  42% { transform: rotate(-3.6deg); }
+  57% { transform: rotate(2.2deg); }
+  72% { transform: rotate(-1.2deg); }
+  86% { transform: rotate(0.5deg); }
+}
+@keyframes ys-sweep {
+  0% { transform: translateX(-160%) skewX(-18deg); }
+  35%, 100% { transform: translateX(420%) skewX(-18deg); }
+}
+@keyframes ys-glint {
+  0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+  7% { transform: scale(1.35); opacity: 1; }
+  22%, 100% { transform: scale(0) rotate(30deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ys *,
+  .ys *::after { animation: none !important; }
+  .ys-open .ys-curtain,
+  .ys-open .ys-intro,
+  .ys-glint { display: none; }
+}

@@ -101,6 +101,31 @@ expectJson('ish hali yo\'q', [tasks, stages, rows, days, errors], [0, 0, [], [],
 for (const list of ['earnings?period=year', 'stages', 'activity']) expectJson(`ro'yxat: ${list}`, await api(list, `/workers/${me}/${list}`), []);
 expectJson('yillik maqsad', (await api('yillik maqsad', '/yearly-goal-config')).length, 1);
 
+// Yil yakuni: fura, jarayon, qo'ng'iroq va yangi mijoz haqiqiy bazada sanaladi
+const { year: storyYear } = await api('yil yakuni', '/year-review');
+const [worker, seller] = await (async () => {
+  const db = new PrismaClient();
+  try {
+    const at = new Date(Date.UTC(storyYear, 5, 10, 6));
+    const createUser = (name, role) => db.user.create({ data: { name, email: `${role.toLowerCase()}@local.test`, role, passwordHash: '-' } });
+    const users = [await createUser('CI Deklarant', 'DEKLARANT'), await createUser('CI Sotuvchi', 'SELLER')];
+    for (let i = 0; i < 12; i += 1) {
+      await db.task.create({ data: { title: `CI ${i}`, clientId, branchId: branch.id, createdById: me, stages: { create: [1, 2].map((stageOrder) => ({ name: `B${stageOrder}`, stageOrder, status: 'TAYYOR', completedAt: at, assignedToId: users[0].id })) } } });
+    }
+    const lead = await db.lead.create({ data: { companyName: 'CI LID', stage: 'CLOSED_WON', assignedToId: users[1].id } });
+    await db.leadActivity.createMany({ data: [...Array(11).fill('call'), 'stage_change'].map((type) => ({ leadId: lead.id, userId: users[1].id, type, createdAt: at })) });
+    return users;
+  } finally {
+    await db.$disconnect();
+  }
+})();
+const story = async ({ id }) => { const { total, details, bestDay, wonClients, team } = await api('istoriya', `/year-review/${id}`); return [total, details, bestDay?.count, wonClients, team]; };
+expectJson('deklarant istoriyasi', await story(worker), [12, 24, 12, null, 12]);
+expectJson('sotuvchi istoriyasi', await story(seller), [11, 1, 11, 1, 12]);
+expectJson('rahmat saqlanadi', (await api('rahmat yozish', `/year-review/${worker.id}/thanks`, { thanks: ' Rahmat! ' }, 'PUT')).thanks, 'Rahmat!');
+expectJson("yil yakuni ro'yxati", (await api("yil yakuni ro'yxati", '/year-review')).workers.map(({ name, total, thanks }) => [name, total, thanks]), [['CI Deklarant', 12, 'Rahmat!'], ['CI Sotuvchi', 11, null]]);
+expectJson("maqsad hali yo'q", await api('maqsad', `/year-review/${worker.id}/goal`), null);
+
 const result = spawnSync(
   process.execPath,
   [path.join(path.dirname(fileURLToPath(import.meta.url)), 'run-agreements-tests.mjs')],

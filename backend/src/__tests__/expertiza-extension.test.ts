@@ -111,6 +111,8 @@ describe('prodeklarant-sync.js', () => {
     };
     const posted: string[] = [];
     const handlers = new Set<(event: unknown) => void>();
+    // Kutish soatga emas, javobga bog'liq: band kompyuterda ham natija bir xil
+    let expire = () => {};
     const window = {
       addEventListener: (_type: string, fn: (event: unknown) => void) => handlers.add(fn),
       removeEventListener: (_type: string, fn: (event: unknown) => void) => handlers.delete(fn),
@@ -118,13 +120,13 @@ describe('prodeklarant-sync.js', () => {
         posted.push(message.type);
         const ok = answers[message.type];
         const type = message.type.replace('SNAPSHOT', 'RESPONSE');
-        if (ok !== undefined) setTimeout(() => [...handlers].forEach((fn) => fn({ source: window, data: { type, requestId: message.requestId, ok } })), 0);
+        setTimeout(ok === undefined ? expire : () => [...handlers].forEach((fn) => fn({ source: window, data: { type, requestId: message.requestId, ok } })), 0);
       },
     };
     vm.runInNewContext(source('prodeklarant-sync.js'), {
       console: { warn: vi.fn() }, window, Date, Math, Promise,
       // Ilova javob bermasa kutish shu zahoti tugaydi
-      setTimeout: (fn: () => void) => setTimeout(fn, 5), clearTimeout, setInterval: vi.fn(), clearInterval: vi.fn(),
+      setTimeout: (fn: () => void) => { expire = fn; }, clearTimeout: vi.fn(), setInterval: vi.fn(), clearInterval: vi.fn(),
       location: { origin: 'https://app.prodeklarant.uz' },
       navigator: { locks: { request: async (_name: string, _options: unknown, fn: (lock: unknown) => Promise<void>) => fn({}) } },
       chrome: {

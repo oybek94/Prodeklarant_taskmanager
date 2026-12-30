@@ -1,7 +1,8 @@
 import React from 'react';
-import { Text, View } from '@react-pdf/renderer';
+import { View } from '@react-pdf/renderer';
+import { Text } from './PdfText';
 import { styles } from './PdfStyles';
-import { formatNumber, formatNumberFixed, formatUnitPrice, getCurrencySymbol, sumItemTotals } from '../invoiceUtils';
+import { formatNumber, formatNumberFixed, formatUnitPrice, getCurrencySymbol, sumItemTotals, type NumberLocale } from '../invoiceUtils';
 import { scaleFont } from './pdfScale';
 import { createPdfI18n, type PdfI18n } from './pdfI18n';
 import { buildEffectiveColumnLabels } from './pdfColumnLabels';
@@ -26,7 +27,7 @@ interface PdfItemsTableProps {
   fontSize?: number;
 }
 
-const getCellText = (key: string, item: any): string => {
+const getCellText = (key: string, item: any, locale: NumberLocale): string => {
   switch (key) {
     case 'index': return '';
     case 'tnved': return item.tnvedCode || '';
@@ -34,13 +35,13 @@ const getCellText = (key: string, item: any): string => {
     case 'name': return item.name || '';
     case 'unit': return item.unit || '';
     case 'package': return item.packageType || '';
-    case 'quantity': return item.quantity === '-' ? '-' : (item.quantity != null && item.quantity !== 0 && item.quantity !== '' ? formatNumber(Number(item.quantity)) : '');
-    case 'shtCount': return item.customFields?.shtCount != null ? formatNumber(Number(item.customFields.shtCount)) : '';
-    case 'packagesCount': return item.packagesCount != null && item.packagesCount !== 0 ? formatNumber(item.packagesCount) : '';
-    case 'gross': return formatNumber(item.grossWeight || 0);
-    case 'net': return formatNumber(item.netWeight || 0);
-    case 'unitPrice': return formatUnitPrice(item.unitPrice);
-    case 'total': return item.totalPrice === 0 ? '' : formatNumberFixed(item.totalPrice);
+    case 'quantity': return item.quantity === '-' ? '-' : (item.quantity != null && item.quantity !== 0 && item.quantity !== '' ? formatNumber(Number(item.quantity), locale) : '');
+    case 'shtCount': return item.customFields?.shtCount != null ? formatNumber(Number(item.customFields.shtCount), locale) : '';
+    case 'packagesCount': return item.packagesCount != null && item.packagesCount !== 0 ? formatNumber(item.packagesCount, locale) : '';
+    case 'gross': return formatNumber(item.grossWeight || 0, locale);
+    case 'net': return formatNumber(item.netWeight || 0, locale);
+    case 'unitPrice': return formatUnitPrice(item.unitPrice, locale);
+    case 'total': return item.totalPrice === 0 ? '' : formatNumberFixed(item.totalPrice, locale);
     default:
       if (key.startsWith('custom_')) return item.customFields?.[key] || '';
       return '';
@@ -158,27 +159,28 @@ const widestWordEm = (text: string): number => {
  * (masalan Брутто: 20 577 → 246 924), shuning uchun ustun kengligini hisoblashda
  * ham shu matn hisobga olinishi shart.
  */
-const getFooterText = (key: string, items: any[], invoiceCurrency: string): string => {
+const getFooterText = (key: string, items: any[], invoiceCurrency: string, locale: NumberLocale): string => {
   const sumOf = (pick: (item: any) => number): number =>
     items.reduce((s, item) => s + (Number(pick(item)) || 0), 0);
 
   switch (key) {
     case 'quantity': {
       const t = sumOf(i => i.quantity);
-      return t !== 0 ? formatNumber(t) : '';
+      return t !== 0 ? formatNumber(t, locale) : '';
     }
     case 'shtCount': {
       const t = sumOf(i => i.customFields?.shtCount);
-      return t !== 0 ? formatNumber(t) : '';
+      return t !== 0 ? formatNumber(t, locale) : '';
     }
     case 'packagesCount':
-      return formatNumber(sumOf(i => i.packagesCount ?? 0));
+      return formatNumber(sumOf(i => i.packagesCount ?? 0), locale);
     case 'gross':
-      return formatNumber(sumOf(i => i.grossWeight));
+      return formatNumber(sumOf(i => i.grossWeight), locale);
     case 'net':
-      return formatNumber(sumOf(i => i.netWeight));
+      return formatNumber(sumOf(i => i.netWeight), locale);
     case 'total':
-      return `${getCurrencySymbol(invoiceCurrency)} ${formatNumberFixed(sumItemTotals(items))}`;
+      // Uzilmas bo'shliq: tor ustunda belgi sondan ajralib qolmasin
+      return `${getCurrencySymbol(invoiceCurrency)}\u00A0${formatNumberFixed(sumItemTotals(items), locale)}`;
     default:
       return '';
   }
@@ -214,19 +216,20 @@ const columnDemand = (
   invoiceCurrency: string,
   /** Shu ustunda "Всего:" yozuvi chiqadimi (yig'indi ustunlaridan oldingi ustun) */
   hasTotalLabel: boolean,
-  totalRowLabel: string
+  totalRowLabel: string,
+  locale: NumberLocale
 ): ColumnDemand => {
   const headerLabel = columnLabels[key] || key;
 
   // `index` ustunida getCellText bo'sh qaytaradi — chiziladigan qiymat tartib raqami
   const cellTexts = key === 'index'
     ? [String(items.length)]
-    : items.map(item => getCellText(key, item));
+    : items.map(item => getCellText(key, item, locale));
 
   const texts = [
     headerLabel,
     ...cellTexts,
-    getFooterText(key, items, invoiceCurrency),
+    getFooterText(key, items, invoiceCurrency, locale),
     hasTotalLabel ? totalRowLabel : '',
   ];
 
@@ -343,7 +346,7 @@ export const PdfItemsTable: React.FC<PdfItemsTableProps> = ({
   const SUM_COLUMNS = ['quantity', 'shtCount', 'packagesCount', 'gross', 'net', 'total'];
   const firstSumColIdx = orderedVisibleColumns.findIndex(key => SUM_COLUMNS.includes(key));
 
-  const { L, t, numberToWords } = i18n ?? createPdfI18n();
+  const { L, t, numberToWords, locale } = i18n ?? createPdfI18n();
 
   // Tarjima ustun kengligini o'zgartiradi ("Наименование товара" ≠ "Description"),
   // shuning uchun u kenglik hisobidan OLDIN qo'llanadi: quyidagi hisob-kitob ham,
@@ -374,7 +377,7 @@ export const PdfItemsTable: React.FC<PdfItemsTableProps> = ({
     demands[key] = columnDemand(
       key, items, effectiveColumnLabels, invoiceCurrency,
       firstSumColIdx > 0 && idx === firstSumColIdx - 1,
-      L.totalRow
+      L.totalRow, locale
     );
   });
 
@@ -450,7 +453,7 @@ export const PdfItemsTable: React.FC<PdfItemsTableProps> = ({
           <View key={index} style={styles.tableRow}>
             {orderedVisibleColumns.map((key) => (
               <View key={key} style={bCell(key)}>
-                <Text>{key === 'index' ? String(index + 1) : getCellText(key, item)}</Text>
+                <Text>{key === 'index' ? String(index + 1) : getCellText(key, item, locale)}</Text>
               </View>
             ))}
           </View>
@@ -479,7 +482,7 @@ export const PdfItemsTable: React.FC<PdfItemsTableProps> = ({
               return null;
             }
 
-            const content = getFooterText(key, items, invoiceCurrency);
+            const content = getFooterText(key, items, invoiceCurrency, locale);
 
             return (
               <View key={key} style={fCell(flexMap[key], jc(key))}>

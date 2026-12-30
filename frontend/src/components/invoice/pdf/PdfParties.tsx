@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from '@react-pdf/renderer';
+import { View } from '@react-pdf/renderer';
+import { Text } from './PdfText';
 import { styles } from './PdfStyles';
 import { sectionFont } from './pdfFontSizes';
 import { createPdfI18n, type PdfI18n } from './pdfI18n';

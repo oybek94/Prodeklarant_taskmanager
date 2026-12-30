@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from '@react-pdf/renderer';
+import { View } from '@react-pdf/renderer';
+import { Text } from './PdfText';
 import { sectionFont } from './pdfFontSizes';
 import { scaleFont } from './pdfScale';
 import { cellWidth, goodsInfoRows, type LayoutField } from '../fieldLayout';

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from '@react-pdf/renderer';
+import { View } from '@react-pdf/renderer';
+import { Text } from './PdfText';
 import { sectionFont, sectionTitleFont } from './pdfFontSizes';
 import { createPdfI18n, translateField, type PdfI18n } from './pdfI18n';
 import type { LayoutField } from '../fieldLayout';

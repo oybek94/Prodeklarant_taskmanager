@@ -16,7 +16,7 @@ import React from 'react';
 import { Font, pdf } from '@react-pdf/renderer';
 import { InvoicePDFDocument, type InvoicePDFDocumentProps } from './InvoicePDFDocument';
 import { buildPdfTranslatableTexts } from './pdfTranslatableTexts';
-import { createPdfI18n } from './pdfI18n';
+import { createPdfI18n, PDF_LABELS } from './pdfI18n';
 import { goodsInfoRows, type FieldLayout, type FieldPlacement } from '../fieldLayout';
 import { buildEffectiveColumnLabels } from './pdfColumnLabels';
 import { DEFAULT_ORIGIN_RU, fixedTranslation } from './pdfFixedTranslations';
@@ -435,6 +435,58 @@ describe('Invoys PDF — rekvizitlar joylashuvi', () => {
 
     for (const expected of detailsEn.split('\n')) {
       expect(lines).toContain(expected);
+    }
+  }, 60_000);
+});
+
+describe('Invoys PDF — yozuv qoidalari', () => {
+  const banks = { ...contract, sellerBankName: 'АКБ «Намуна Банк», Ферганский филиал', sellerBankSwift: 'NMNAUZ22' };
+
+  it("SWIFT kodi va lotincha nom qator oxirida bo'linmaydi", async () => {
+    const props = { ...baseProps('invoice'), selectedContract: banks, contracts: [banks] };
+    expect(await renderText(props)).toContain('SWIFT: NMNAUZ22');
+
+    const translations = { ...fakeTranslations(textsFor(props)), sellerBankName: 'JSCB «Namuna Bank», Fergana Branch',
+      sellerAddress: 'Republic of Uzbekistan, Fergana Region, Altyaryk District, Namunaviy Street, Building 15' };
+    const en = await renderText({ ...props, lang: 'en', translations });
+    expect(en).toContain('SWIFT: NMNAUZ22');
+    expect(en).toContain('Namunaviy Street');
+  }, 60_000);
+
+  it("barcha matn bo'linmaydigan `PdfText` orqali chiziladi", () => {
+    const sources = import.meta.glob<string>('./*.tsx', { query: '?raw', import: 'default', eager: true });
+    const direct = Object.entries(sources)
+      .filter(([file, code]) => file !== './PdfText.tsx' && /import \{[^}]*\bText\b[^}]*\} from '@react-pdf\/renderer'/.test(code))
+      .map(([file]) => file);
+    expect(Object.keys(sources).length).toBeGreaterThan(8);
+    expect(direct).toEqual([]);
+  });
+
+  it("ruscha hujjatda o'zbekcha yozuv yo'q", async () => {
+    const latin = Object.values(PDF_LABELS.ru).filter((label) => typeof label === 'string' && /[A-Za-z]/.test(label));
+    expect(latin.filter((label) => !['E-mail', PDF_LABELS.ru.gln].includes(label as string))).toEqual([]);
+
+    const drawn = await renderText({ ...baseProps('invoice'), selectedContract: banks, contracts: [banks] });
+    expect(drawn).toContain('Банковские реквизиты:');
+    expect(drawn).toContain('Расчётный счёт: 20208000000000000001');
+  }, 60_000);
+
+  it('sonlar hujjat tilida yoziladi', async () => {
+    const ru = await renderText(baseProps('invoice'));
+    for (const text of ['20 400', '9,50', '11 400,00', '$ 17 200,00']) expect(ru).toContain(text);
+
+    const en = await renderText({ ...baseProps('invoice'), lang: 'en', translations: fakeTranslations(texts('invoice')) });
+    for (const text of ['20,400', '9.50', '11,400.00', '$ 17,200.00', '30,000']) expect(en).toContain(text);
+    expect(en).not.toMatch(/\d,\d{2}\b(?!\d)/);
+  }, 60_000);
+
+  it("valyuta belgisi katta yig'indidan ajralib alohida qatorga tushmaydi", async () => {
+    const big = items.map((item) => ({ ...item, grossWeight: 660_000, netWeight: 600_000, totalPrice: 1_250_000 }));
+    const props = { ...baseProps('invoice'), items: big };
+    const translations = fakeTranslations(textsFor(props));
+    for (const lang of ['ru', 'en'] as const) {
+      const lines = (await renderLines({ ...props, lang, translations })).map(collapse);
+      expect(lines).toContain(lang === 'en' ? '$ 2,500,000.00' : '$ 2 500 000,00');
     }
   }, 60_000);
 });

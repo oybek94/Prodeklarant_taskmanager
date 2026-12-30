@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View, Image } from '@react-pdf/renderer';
+import { View, Image } from '@react-pdf/renderer';
+import { Text } from './PdfText';
 import { styles, SEAL_HEIGHT } from './PdfStyles';
 import { resolveUploadUrl } from '../types';
 import { scaleFont, SIGNATURE_HEIGHT } from './pdfScale';

@@ -15,7 +15,7 @@
  * qaysi matn ruscha qolganini sahifa foydalanuvchiga aytadi (`Invoice.tsx`).
  */
 
-import { numberToWordsRu, numberToWordsEn } from '../invoiceUtils';
+import { numberToWordsRu, numberToWordsEn, type NumberLocale } from '../invoiceUtils';
 import { fixedTranslation } from './pdfFixedTranslations';
 import type { BaseFieldKey } from '../fieldLayout';
 
@@ -111,16 +111,16 @@ const RU: PdfLabels = {
   consignee: 'Грузополучатель',
   tin: 'ИНН',
   ogrn: 'ОГРН',
-  bankDetails: "Bank ma'lumotlari:",
+  bankDetails: 'Банковские реквизиты:',
   paymentDetails: 'Платежные реквизиты:',
-  bank: 'Bank',
-  address: 'Manzil',
-  account: 'Hisob raqami',
-  correspondentBank: 'Korrespondent bank',
-  corrAccount: 'Kor. hisob',
-  tel: 'Tel',
-  email: 'Email',
-  noClient: 'Mijoz tanlanmagan',
+  bank: 'Банк',
+  address: 'Адрес',
+  account: 'Расчётный счёт',
+  correspondentBank: 'Банк-корреспондент',
+  corrAccount: 'Корр. счёт',
+  tel: 'Тел.',
+  email: 'E-mail',
+  noClient: 'Клиент не выбран',
 
   additionalInfoTitle: 'Дополнительная информация',
   deliveryTerms: 'Условия поставки',
@@ -223,6 +223,8 @@ export interface PdfI18n {
    * `source` — asl (ruscha) matn. Tarjima yo'q bo'lsa `source` qaytadi.
    */
   t: (key: string, source: string) => string;
+  /** Sonlar yozilishi: ruscha "2 500,00", inglizcha "2,500.00" */
+  locale: NumberLocale;
   /** Summani so'z bilan — hujjat tilida */
   numberToWords: (amount: number, currency: string) => string;
 }
@@ -236,6 +238,7 @@ export const createPdfI18n = (
       lang: 'ru',
       L: RU,
       t: (_key, source) => source,
+      locale: 'ru-RU',
       numberToWords: numberToWordsRu,
     };
   }
@@ -244,6 +247,7 @@ export const createPdfI18n = (
     lang: 'en',
     L: EN,
     t: (key, source) => fixedTranslation(key, source) ?? (translations?.[key]?.trim() || source),
+    locale: 'en-US',
     numberToWords: numberToWordsEn,
   };
 };

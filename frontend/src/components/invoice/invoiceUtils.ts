@@ -38,10 +38,13 @@ export const sumItemTotals = (items: Array<{ totalPrice?: number }>): number =>
 
 // --- Raqam formatlash ---
 
+/** Inglizcha PDF'dan boshqa hamma joyda sonlar ruscha yoziladi */
+export type NumberLocale = 'ru-RU' | 'en-US';
+
 /** Raqamni rus formatida chiqarish (vergul separator, 0-2 kasr) */
-export const formatNumber = (value?: number): string =>
+export const formatNumber = (value?: number, locale: NumberLocale = 'ru-RU'): string =>
   value !== undefined && value !== null && !Number.isNaN(value)
-    ? value.toLocaleString('ru-RU', {
+    ? value.toLocaleString(locale, {
         minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
         maximumFractionDigits: 2,
       })
@@ -51,9 +54,9 @@ export const formatNumber = (value?: number): string =>
  * Narxni rus formatida chiqarish — har doim kamida 2 kasr: 1 → "1,00", 0,1 → "0,10".
  * Uch kasrli narxlar (1,234) o'zgarishsiz qoladi.
  */
-export const formatUnitPrice = (value?: number): string =>
+export const formatUnitPrice = (value?: number, locale: NumberLocale = 'ru-RU'): string =>
   value !== undefined && value !== null && !Number.isNaN(value)
-    ? value.toLocaleString('ru-RU', {
+    ? value.toLocaleString(locale, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 3,
       })
@@ -71,9 +74,9 @@ export const formatPriceInputValue = (value?: number | null): string => {
 };
 
 /** Faktura qiymatini rus formatida chiqarish — har doim 2 kasr: "1,00", "0,10" */
-export const formatNumberFixed = (value?: number): string =>
+export const formatNumberFixed = (value?: number, locale: NumberLocale = 'ru-RU'): string =>
   value !== undefined && value !== null && !Number.isNaN(value)
-    ? round2(value).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    ? round2(value).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : '';
 
 /** Valyuta ramzini olish */

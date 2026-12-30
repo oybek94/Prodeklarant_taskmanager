@@ -211,10 +211,12 @@ const MedalAnimation: React.FC = () => {
                 transition={{ delay: 0.7, type: 'spring' }}
                 className="flex flex-col sm:flex-row items-center justify-center gap-4"
               >
-                <div className="flex items-center justify-center gap-3 py-4 px-8 bg-gradient-to-r from-amber-600 to-yellow-600 rounded-2xl text-white font-bold text-2xl shadow-lg shadow-yellow-500/40 transform hover:scale-105 transition-transform w-full sm:w-auto">
-                  <span className="text-3xl">✨</span>
-                  <span>+{data.xpBonus} XP</span>
-                </div>
+                {data.xpBonus > 0 && (
+                  <div className="flex items-center justify-center gap-3 py-4 px-8 bg-gradient-to-r from-amber-600 to-yellow-600 rounded-2xl text-white font-bold text-2xl shadow-lg shadow-yellow-500/40 transform hover:scale-105 transition-transform w-full sm:w-auto">
+                    <span className="text-3xl">✨</span>
+                    <span>+{data.xpBonus} XP</span>
+                  </div>
+                )}
                 
                 <div className="flex items-center justify-center gap-3 py-4 px-8 bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl text-white font-bold text-2xl shadow-lg shadow-emerald-500/40 transform hover:scale-105 transition-transform w-full sm:w-auto">
                   <span className="text-3xl">💰</span>

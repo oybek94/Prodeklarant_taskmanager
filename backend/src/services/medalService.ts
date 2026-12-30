@@ -12,6 +12,10 @@ import { socketEmitter } from './socketEmitter';
 const QUALITY_MEDAL = MedalType.GROWTH_CHAMPION;
 const QUALITY_MIN_TASKS = 100;
 const QUALITY_CASH_UZS = 1000000;
+const QUALITY_XP = 100;
+/** Oylik K/D medali ("Top Fragger") */
+const KD_CASH_UZS = 500000;
+const KD_XP = 100;
 const QUALITY_ROLES: Role[] = ['DEKLARANT', 'MANAGER', 'CERTIFICATE_WORKER'];
 
 /** Har bir medal uchun shu davrda eng kam ish: xodim kamida bitta bosqichini yopgan furalar (1 vazifa = 1 fura, Dashboard'dagi "ish") */
@@ -218,6 +222,11 @@ export class MedalService {
     const candidates = await this.getCandidates(startDate, endDate, MIN_TASKS.MONTHLY);
     const errors = await this.getErrorCounts(startDate, endDate);
 
+    // Yil yakuni oy tugamasdan boshlansa, K/D olgan xodim sifat shartini keyin bajarishi mumkin: unga faqat farqi
+    // qo'shiladi, ikkala mukofot to'liq berilmaydi
+    const kdMedals = await prisma.userMedal.findMany({ where: { medalType: MedalType.GOLDEN_KD, period }, select: { userId: true } });
+    const paidForKd = new Set(kdMedals.map((m) => m.userId));
+
     const nominations: MedalNomination[] = candidates
       .filter((c) => QUALITY_ROLES.includes(c.role) && c.taskIds.length >= QUALITY_MIN_TASKS && !errors.has(c.userId))
       .map((c) => ({
@@ -225,8 +234,8 @@ export class MedalService {
         medalType: QUALITY_MEDAL,
         period,
         reason: `${c.taskIds.length} ta furada birorta ham xato qilmadi`,
-        cashBonus: QUALITY_CASH_UZS,
-        xpBonus: 100,
+        cashBonus: QUALITY_CASH_UZS - (paidForKd.has(c.userId) ? KD_CASH_UZS : 0),
+        xpBonus: QUALITY_XP - (paidForKd.has(c.userId) ? KD_XP : 0),
         kpiTaskId: c.taskIds[0],
       }));
 
@@ -240,8 +249,8 @@ export class MedalService {
         medalType: 'GOLDEN_KD',
         period,
         reason: `Eng yuqori K/D nisbati (${topKd.kd.toFixed(2)})`,
-        cashBonus: 500000,
-        xpBonus: 100,
+        cashBonus: KD_CASH_UZS,
+        xpBonus: KD_XP,
       });
     }
 

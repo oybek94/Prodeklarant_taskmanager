@@ -143,6 +143,15 @@ describe('oylik sifat mukofoti', () => {
     expect(db.medals.map((m) => m.medalType)).toEqual(['GROWTH_CHAMPION']);
   });
 
+  it("oy tugamasdan K/D olib, keyin 100-furasini yopganga faqat farqi qo'shiladi: jami 1 mln", async () => {
+    work(2, 99, '2026-12-10');
+    await MedalService.runRound('MONTHLY', NEW_YEAR); // direktor 31-dekabr kunduzi boshlagan
+    expect(given('GOLDEN_KD')).toHaveLength(1);
+    db.stages.push({ assignedToId: 2, taskId: 9999, completedAt: uzt('2026-12-31T20:00:00') });
+    for (let i = 0; i < 2; i += 1) await MedalService.runRound('MONTHLY', NEW_YEAR); // 1-yanvardagi cron va qayta yurgizish
+    expect(db.medals.map(({ medalType, cashBonus, xpBonus }) => [medalType, cashBonus, xpBonus])).toEqual([['GOLDEN_KD', 500000, 100], ['GROWTH_CHAMPION', 500000, 0]]);
+  });
+
   it("eski nom bilan berilgan 1 mln shu oy uchun qayta berilmaydi", async () => {
     db.medals = [{ userId: 2, medalType: 'GOLDEN_KD', period: '2026-12', cashBonus: 1000000, xpBonus: 100 }];
     work(2, 150, '2026-12-10');

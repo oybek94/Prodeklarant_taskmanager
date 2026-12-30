@@ -72,10 +72,10 @@ export const scaleFont = (base: number, scale: number): number =>
 // Haqiqiy balandlik taxminlari (scale=1.0, pt):
 const H = {
   header: 55,          // sarlavha + kontrakt ma'lumotlari
-  divider: 18,         // border + marginVertical×2
+  gaps: 36,            // bloklar orasidagi bo'shliqlar
   parties: 100,        // sotuvchi + sotib oluvchi bloki
   addInfoTitle: 22,    // "Доп. информация" sarlavhasi + marginTop
-  addInfoRow: 16,      // har bir qo'shimcha maydon satri
+  addInfoRow: 18,      // har bir qo'shimcha maydon satri
   addInfoBottom: 10,
   tableOverhead: 52,   // jadval marginTop + header + footer + marginBottom
   tableRow: 23,        // har bir mahsulot qatori (paddingVertical×2 + fontSize×lineHeight; jadval shrifti 10pt)
@@ -223,7 +223,7 @@ export const estimateScale = (
 
   const partiesH = estimatePartiesHeight(selectedContract, task, isSellerShipper, isBuyerConsignee);
 
-  const fixed = H.header + H.divider * 3 + partiesH + addInfoH +
+  const fixed = H.header + H.gaps + partiesH + addInfoH +
                 H.tableOverhead + H.sumWords + sigH + notesHeight;
                 
   // Qatorlarni aniq hisoblaganimiz uchun overhead'ni kichraytiramiz

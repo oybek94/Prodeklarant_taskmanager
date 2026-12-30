@@ -98,8 +98,8 @@ export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplay
               key={row.key}
               className="flex flex-col gap-0 border-b border-[#F0F1F6] py-1.5 last:border-b-0 sm:min-h-8 sm:flex-row sm:items-center sm:gap-4 sm:py-1"
             >
-              <dt className="text-xs leading-snug text-[#5B6178] sm:w-[300px] sm:shrink-0 sm:text-sm">{row.label}:</dt>
-              <dd className="m-0 flex min-w-0 flex-1 items-center gap-2.5 text-sm font-medium leading-snug text-[#151827] sm:text-[15px]">
+              <dt className="text-xs leading-snug text-[#5B6178] sm:w-[220px] sm:shrink-0 sm:text-sm">{row.label}</dt>
+              <dd className="m-0 flex min-w-0 flex-1 items-center gap-2.5 text-sm font-semibold leading-snug text-[#151827] sm:text-[15px]">
                 <span className="min-w-0 break-words">{row.value}</span>
                 {row.key === 'vehicleNumber' && <CopyVehicleNumber value={row.value} />}
               </dd>

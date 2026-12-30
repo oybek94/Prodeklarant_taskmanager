@@ -124,11 +124,6 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({
     paddingHorizontal: sc(30),
   };
 
-  const dividerStyle = {
-    ...styles.divider,
-    marginVertical: sc(8),
-  };
-
   return (
     <Document onRender={onRender}>
       <Page size="A4" style={pageStyle}>
@@ -167,8 +162,6 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({
               fontSize={fs.additionalInfo}
               i18n={i18n}
             />
-
-            <View style={[dividerStyle, { borderTopWidth: 1.5, marginVertical: sc(8) }]} />
 
             <PdfItemsTable
               items={items}

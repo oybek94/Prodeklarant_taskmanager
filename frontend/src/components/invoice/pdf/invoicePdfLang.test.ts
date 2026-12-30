@@ -279,8 +279,10 @@ describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
     const props = { ...baseProps('packing'), ...goods, fieldLayout };
     const ru = await renderLines(props);
     const total = ru.findIndex((line) => line.startsWith('Всего'));
-    expect(ru.indexOf('Урожай: 2026')).toBeGreaterThan(-1);
-    expect(ru.indexOf('Урожай: 2026')).toBeLessThan(total);
+    // Tepadagi ro'yxat: nomi va qiymati alohida ustunda
+    expect(ru.indexOf('Урожай')).toBeGreaterThan(ru.indexOf('Дополнительная информация'));
+    expect(ru.indexOf('Урожай')).toBeLessThan(total);
+    expect(ru[ru.indexOf('Урожай') + 1]).toBe('2026');
     const start = ru.indexOf('Условия поставки');
     expect(start).toBeGreaterThan(total);
     // Uzun qiymat katakda ikki qatorga bo'linishi mumkin
@@ -290,7 +292,7 @@ describe("Tovar haqidagi ma'lumotlar jadval ostida", () => {
     expect(ru.filter((line) => /Условия поставки|Номер автотранспорта|Маркировка/.test(line))).toHaveLength(3);
 
     const en = await renderText({ ...props, lang: 'en', translations: fakeTranslations(textsFor(props)) });
-    expect(en).toContain('Harvest: 2026');
+    expect(en).toContain('Harvest 2026');
     expect(en).toContain('Delivery Terms');
     expect(en).toMatch(/Vehicle No 40232BAA/);
     expect(en).not.toMatch(/[А-Яа-яЁё]/);

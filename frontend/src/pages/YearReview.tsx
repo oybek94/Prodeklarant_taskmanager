@@ -6,14 +6,16 @@ import { ResourceBody } from '../components/common/ResourceCard';
 import { CARD, FIELD, LINK, MUTED, PRIMARY, SECONDARY } from '../components/common/ui';
 import { useResource } from '../components/common/useResource';
 import { roleLabel } from '../components/workers/roles';
-import { highlights, type YearReview as Review } from '../components/year/slides';
+import { highlights, openedText, type YearReview as Review } from '../components/year/slides';
 import apiClient from '../lib/api';
+import { confirmAction } from '../lib/confirmAction';
 import { formatCount } from '../lib/formatCount';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { useLeaveGuard } from '../utils/useLeaveGuard';
 
 interface Worker { id: number; name: string; role: string; unit: Review['unit']; total: number; thanks: string | null; goal: number | null }
-interface ReviewList { year: number; open: boolean; opensAt: string; workers: Worker[] }
+interface Opening { openedAt: string | null; star: string | null }
+interface ReviewList extends Opening { year: number; canStart: boolean; workers: Worker[] }
 
 const MAX_THANKS = 500;
 const CELL = 'px-4 py-3 align-middle';
@@ -72,15 +74,56 @@ function Editor({ worker, draft, onDraft, onSaved }: EditorProps) {
   );
 }
 
+/** Medallar va istoriya faqat shu tugma bilan chiqadi: direktor hamma yig'ilganda bosadi */
+function StartPanel({ list, missing, dirty, reload }: { list: ReviewList; missing: number; dirty: boolean; reload: () => void }) {
+  const { year, openedAt, star, canStart } = list;
+  const [starting, setStarting] = useState(false);
+  const start = async () => {
+    const warnings = [missing > 0 && `${missing} xodimga rahmat yozilmagan.`, dirty && 'Yozgan rahmatingiz hali saqlanmagan.'].filter(Boolean).join(' ');
+    const sure = await confirmAction({
+      title: 'Yil yakuni hozir boshlansinmi?',
+      message: `${warnings && `${warnings} `}Dekabr, 4-chorak va yil medallari mukofot puli bilan beriladi, istoriya hamma xodimga ochiladi. Bundan keyingi ish yil deklarantini o'zgartirmaydi. Buni qaytarib bo'lmaydi.`,
+      confirmLabel: 'Boshlash',
+      tone: 'primary',
+    });
+    if (!sure) return;
+    setStarting(true);
+    try {
+      const { data } = await apiClient.post<Opening>('/year-review/start');
+      toast.success(data.star ? `Boshlandi. Yil deklaranti: ${data.star}` : 'Boshlandi');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'Yil yakuni boshlanmadi'));
+    } finally {
+      setStarting(false);
+      reload();
+    }
+  };
+  return (
+    <section aria-label="Boshlash" className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl bg-[#062B52] px-6 py-5 text-[#FFFFFF]">
+      <div className="min-w-0 flex-1 basis-80">
+        <h2 className="m-0 text-[22px] leading-7 font-bold tracking-tight [overflow-wrap:anywhere]">{!openedAt ? "Hamma yig'ilganda boshlang" : star ? `Yil deklaranti: ${star}` : 'Yil yakuni boshlangan'}</h2>
+        <p className="m-0 mt-1 max-w-3xl text-[#DCE9F7]">{openedAt
+          ? `${openedText(openedAt)} da boshlangan. Istoriya xodimlarga ochiq, yangi yozgan rahmatingiz darrov ko'rinadi.`
+          : "Yil deklaranti aniqlanib, uning ekranida parda chiqadi. Hamma xodimga «Mening yilim» istoriyasi ochiladi. Siz bosmaguncha hech narsa chiqmaydi."}</p>
+      </div>
+      {!openedAt && (!canStart
+        ? <p className="m-0 font-semibold">25-dekabrdan boshlash mumkin</p>
+        : <button type="button" disabled={starting} onClick={() => void start()} className="flex h-14 flex-none cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#FFCB57] px-8 text-lg font-bold text-[#062B52] transition-colors hover:bg-[#FFD980] disabled:cursor-default disabled:opacity-60 max-sm:w-full"><Icon icon="solar:play-bold-duotone" className="h-6 w-6" aria-hidden="true" />{starting ? 'Boshlanmoqda…' : 'Boshlash'}</button>)}
+    </section>
+  );
+}
+
 function Content({ list, reload }: { list: ReviewList; reload: () => void }) {
-  const { workers, open, year } = list;
+  const { workers, year } = list;
+  const open = list.openedAt !== null;
   const [chosenId, setChosenId] = useState<number | null>(null);
   /** Boshqa xodimga o'tilsa ham yozilgani yo'qolmaydi */
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const editorRef = useRef<HTMLElement>(null);
   const chosen = workers.find(({ id }) => id === chosenId) ?? workers.find(({ thanks }) => !thanks) ?? workers[0];
   const isDirty = ({ id, thanks }: Worker): boolean => drafts[id] !== undefined && drafts[id].trim() !== (thanks ?? '');
-  useLeaveGuard(workers.some(isDirty), 'Yozilgan rahmat saqlanmagan');
+  const dirty = workers.some(isDirty);
+  useLeaveGuard(dirty, 'Yozilgan rahmat saqlanmagan');
   const written = workers.filter(({ thanks }) => thanks).length;
 
   // Telefonda yozish joyi jadval ostida: tanlangach unga suriladi
@@ -88,13 +131,11 @@ function Content({ list, reload }: { list: ReviewList; reload: () => void }) {
 
   if (!chosen) return <p className={`m-0 py-10 text-center ${MUTED}`}>Faol xodim yo'q</p>;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-        <p className={`m-0 min-w-0 flex-1 basis-80 ${MUTED}`}>{open ? 'Xodimlarga ochilgan. Yozgan rahmatingiz darrov ko\'rinadi.' : "Xodimlarga 1-yanvar soat 08:00 da ochiladi. Hozir faqat siz ko'ryapsiz."}</p>
-        <div className="flex w-80 max-w-full flex-col gap-2">
-          <p id="written" className="m-0 font-semibold tabular-nums">{workers.length} xodimdan {written} tasiga rahmat yozildi</p>
-          <progress aria-labelledby="written" max={workers.length} value={written} className="year-goal h-2 w-full" />
-        </div>
+    <div className="mt-2 flex flex-col gap-6">
+      <StartPanel list={list} missing={workers.length - written} dirty={dirty} reload={reload} />
+      <div className="flex w-80 max-w-full flex-col gap-2">
+        <p id="written" className="m-0 font-semibold tabular-nums">{workers.length} xodimdan {written} tasiga rahmat yozildi</p>
+        <progress aria-labelledby="written" max={workers.length} value={written} className="year-goal h-2 w-full" />
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.75fr)_minmax(340px,1fr)]">

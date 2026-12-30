@@ -4,7 +4,6 @@ import { MEDAL_DETAILS, type MedalType } from '../../types/medals';
 /** GET /year-review/:id; ko'rsatishga arzimaydigan raqam serverdan null bo'lib keladi */
 export interface YearReview {
   year: number;
-  open: boolean;
   name: string;
   /** FURA: xodim bosqich yopgan vazifa. CALL: sotuvchining qo'ng'irog'i */
   unit: 'FURA' | 'CALL';
@@ -88,13 +87,18 @@ export function highlights(review: YearReview): string[] {
 export const slideMs = (slide: Slide, review: YearReview): number =>
   slide === 'thanks' ? Math.max(8000, (review.thanks?.length ?? 0) * 65) : 6000;
 
-/** Yil yakuni mavsumi (Toshkent vaqti): dekabrda direktor tayyorlaydi, 1-yanvar 08:00 – 31-yanvar xodimlarga ochiq */
-export function reviewSeason(now: Date): { year: number; open: boolean } | null {
+/** Yil yakuni mavsumi (Toshkent vaqti): dekabr va yanvar. Qaysi yil haqida ekani; boshqa oylarda null */
+export function reviewSeason(now: Date): number | null {
   const local = new Date(now.getTime() + TASHKENT_MS);
   const [year, month] = [local.getUTCFullYear(), local.getUTCMonth()];
-  if (month === 11) return { year, open: false };
-  if (month === 0) return { year: year - 1, open: local.getTime() >= Date.UTC(year, 0, 1, 8) };
-  return null;
+  if (month === 11) return year;
+  return month === 0 ? year - 1 : null;
+}
+
+/** "31-dekabr, 17:04" (Toshkent vaqti) */
+export function openedText(iso: string): string {
+  const local = new Date(Date.parse(iso) + TASHKENT_MS).toISOString();
+  return `${dayName(local.slice(0, 10))}, ${local.slice(11, 16)}`;
 }
 
 const [NAVY, BLUE, AMBER, SKY, WHITE] = ['#062B52', '#004E98', '#FFCB57', '#D9E8F7', '#FFFFFF'];

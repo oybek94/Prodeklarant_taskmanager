@@ -80,6 +80,17 @@ describe('Yil deklaranti sahifasi', () => {
     expect(stage()).not.toBeNull();
   });
 
+  it("aloqa uzilgan paytda berilgan bosh mukofot qayta ulanganda chiqadi, ochiq medal esa qayta boshlanmaydi", async () => {
+    await render();
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+    vi.mocked(fetchUnreadNotifications).mockResolvedValue([medal(5, 'YEAR_STAR')]);
+    await act(async () => { listeners.connect({}); await import('./YearStar'); });
+    expect(stage()).not.toBeNull();
+    await click('Pardani ochish');
+    await act(async () => listeners.connect({}));
+    expect(stage()!.classList.contains('ys-open')).toBe(true);
+  });
+
   it("yili noma'lum yoki pulsiz medalda bo'sh raqam chiqmaydi", async () => {
     await render(medal(5, 'YEAR_STAR', { period: undefined, cashBonus: 0 }));
     expect(host.querySelector('.ys-title')!.textContent).toBe('Yilning bosh mukofoti');

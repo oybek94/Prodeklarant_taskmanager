@@ -1754,6 +1754,12 @@ model YearReview {
   @@unique([userId, year])
 }
 
+/// Direktor yil yakunini boshlagan payt. Yozuv yo'q bo'lsa istoriya xodimlarga yopiq
+model YearReviewOpening {
+  year     Int      @id
+  openedAt DateTime @default(now())
+}
+
 model UserMedal {
   id        Int       @id @default(autoincrement())
   userId    Int

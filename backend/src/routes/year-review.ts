@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { prisma } from '../prisma';
 import { requireAuth, requireSelfOrAdmin, type AuthRequest } from '../middleware/auth';
 import { getGoalProgress, getReviewList, getYearReview } from '../services/year-review';
-import { isReviewOpen, reviewOpensAt, reviewYear } from '../utils/review-year';
+import { getOpening, isReviewOpen, startYearReview } from '../services/year-review-start';
+import { reviewStartsAt, reviewYear } from '../utils/review-year';
 
 const router = Router();
 
@@ -26,14 +27,31 @@ const save = (userId: number, year: number, data: { thanks?: string | null; goal
 router.get('/', requireAuth('ADMIN'), async (_req: AuthRequest, res) => {
   const now = new Date();
   const year = reviewYear(now);
-  res.json({ year, open: isReviewOpen(year, now), opensAt: reviewOpensAt(year), workers: await getReviewList(year) });
+  const [opening, workers] = await Promise.all([getOpening(year), getReviewList(year)]);
+  res.json({ year, canStart: now >= reviewStartsAt(year), ...opening, workers });
+});
+
+// Dashboard'dagi havola uchun: istoriya xodimlarga ochilganmi
+router.get('/status', requireAuth(), async (_req: AuthRequest, res) => {
+  const year = reviewYear(new Date());
+  res.json({ year, open: await isReviewOpen(year) });
+});
+
+// Hamma yig'ilganda direktor bosadi: medallar beriladi va istoriya ochiladi
+router.post('/start', requireAuth('ADMIN'), async (_req: AuthRequest, res: Response) => {
+  const now = new Date();
+  const year = reviewYear(now);
+  if (now < reviewStartsAt(year)) return res.status(400).json({ error: `${year}-yil yakunini 25-dekabrdan boshlash mumkin` });
+  if (await isReviewOpen(year)) return res.status(400).json({ error: `${year}-yil yakuni allaqachon boshlangan` });
+  await startYearReview(year);
+  res.status(201).json(await getOpening(year));
 });
 
 // Istoriya. Ochilmaguncha faqat direktor oldindan ko'radi
 router.get('/:id', ownPage, async (req: AuthRequest, res: Response) => {
   const now = new Date();
   const year = reviewYear(now);
-  if (req.user?.role !== 'ADMIN' && !isReviewOpen(year, now)) return res.status(403).json({ error: `${year}-yil yakuni 1-yanvar soat 08:00 da ochiladi` });
+  if (req.user?.role !== 'ADMIN' && !(await isReviewOpen(year))) return res.status(403).json({ error: `${year}-yil yakuni hali ochilmagan. Ochilganda sizga xabar keladi` });
   const user = await findStaff(req, res);
   if (user) res.json(await getYearReview(user, year, now));
 });
@@ -52,11 +70,10 @@ router.put('/:id/thanks', requireAuth('ADMIN'), requireSelfOrAdmin('id'), async 
 
 // Maqsadni faqat xodimning o'zi qo'yadi, direktor ham uning o'rniga qo'ymaydi
 router.put('/:id/goal', ownPage, async (req: AuthRequest, res: Response) => {
-  const now = new Date();
-  const year = reviewYear(now);
+  const year = reviewYear(new Date());
   const id = parseInt(req.params.id, 10);
   if (req.user?.id !== id) return res.status(403).json({ error: "Maqsadni xodimning o'zi tanlaydi" });
-  if (!isReviewOpen(year, now)) return res.status(403).json({ error: `${year}-yil yakuni hali ochilmagan` });
+  if (!(await isReviewOpen(year))) return res.status(403).json({ error: `${year}-yil yakuni hali ochilmagan` });
   const parsed = goalSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
   res.json(await save(id, year, { goal: parsed.data.goal }));

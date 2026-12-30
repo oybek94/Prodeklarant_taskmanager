@@ -1,7 +1,7 @@
 import type { MedalType, Prisma, Role } from '@prisma/client';
 import { prisma } from '../prisma';
 import { medalEarnedAt } from '../utils/medal-period';
-import { isReviewOpen, yearRange } from '../utils/review-year';
+import { yearRange } from '../utils/review-year';
 import { tashkentDateKey, tashkentParts } from '../utils/tashkent-time';
 
 /** Fura: xodim kamida bitta bosqichini yopgan vazifa (medallardagi ta'rif). Sotuvchining ishi esa qo'ng'iroq */
@@ -22,7 +22,6 @@ const MIN_PACE_DAYS = 90;
 export interface ReviewMedal { type: MedalType; count: number; period: string }
 export interface YearReviewData {
   year: number;
-  open: boolean;
   name: string;
   unit: ReviewUnit;
   thanks: string | null;
@@ -100,7 +99,7 @@ async function loadWork(userId: number, unit: ReviewUnit, range: DateRange): Pro
 }
 
 async function loadMedals(userId: number, range: DateRange): Promise<ReviewMedal[]> {
-  // Yuqori chegara yo'q: yil medallari 1-yanvar kechasi beriladi, lekin o'tgan yilniki
+  // Yuqori chegara yo'q: yil medallari yanvarda berilsa ham o'tgan yilniki
   const medals = await prisma.userMedal.findMany({ where: { userId, awardedAt: { gte: range.gte } }, orderBy: [{ xpBonus: 'desc' }, { awardedAt: 'desc' }] });
   const byType = new Map<MedalType, ReviewMedal>();
   for (const medal of medals) {
@@ -126,7 +125,7 @@ export async function getYearReview(user: { id: number; name: string; role: Role
     unit === 'CALL' ? prisma.lead.count({ where: wonClientsWhere(user.id, range) }) : null,
   ]);
 
-  const base = { year, open: isReviewOpen(year, now), name: user.name, unit, thanks: saved?.thanks ?? null, medals, team, goal: saved?.goal ?? null };
+  const base = { year, name: user.name, unit, thanks: saved?.thanks ?? null, medals, team, goal: saved?.goal ?? null };
   const total = new Set(events.map(({ key }) => key)).size;
   if (total < MIN_TOTAL) {
     return { ...base, since: null, total: null, details: null, months: null, bestMonth: null, bestDay: null, flawlessDays: null, foundErrors: null, wonClients: wonClients || null, suggestedGoal: null, monthlyAverage: null };

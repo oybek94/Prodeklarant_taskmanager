@@ -6,9 +6,8 @@ export function reviewYear(now: Date): number {
   return month === 11 ? year : year - 1;
 }
 
-/** Xodimga ochiladigan payt: 1-yanvar 08:00. Yillik medallar shu kecha 00:20 da beriladi (cron.ts) */
-export const reviewOpensAt = (year: number): Date => tashkentDate(year + 1, 0, 1, 8);
-export const isReviewOpen = (year: number, now: Date): boolean => now >= reviewOpensAt(year);
+/** Direktor yil yakunini shu kundan boshlay oladi: ertaroq bosilsa dekabr medallari yarim oylik ish bo'yicha ketardi */
+export const reviewStartsAt = (year: number): Date => tashkentDate(year, 11, 25);
 
 export function yearRange(year: number): { gte: Date; lte: Date } {
   return { gte: tashkentDate(year, 0, 1), lte: new Date(tashkentDate(year + 1, 0, 1).getTime() - 1) };

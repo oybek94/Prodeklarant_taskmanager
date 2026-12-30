@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildWall, digitPair, gridCols } from './blocks';
-import { countedSince, dayName, highlights, medalPeriod, reviewSeason, slideMs, slidesOf, type YearReview } from './slides';
+import { countedSince, dayName, highlights, medalPeriod, openedText, reviewSeason, slideMs, slidesOf, type YearReview } from './slides';
 
 const full: YearReview = {
-  year: 2026, open: true, name: 'Ali', unit: 'FURA', thanks: 'Rahmat!', since: '2026-01-05T06:00:00.000Z', total: 412, details: 1280,
+  year: 2026, name: 'Ali', unit: 'FURA', thanks: 'Rahmat!', since: '2026-01-05T06:00:00.000Z', total: 412, details: 1280,
   months: [20, 25, 30, 35, 30, 28, 32, 36, 40, 61, 45, 30], bestMonth: { month: 9, count: 61 }, bestDay: { date: '2026-11-14', count: 9 },
   flawlessDays: 47, foundErrors: 12, wonClients: null, medals: [{ type: 'SHIELD', count: 2, period: '2026-W45' }], team: 3900, goal: null, suggestedGoal: 450, monthlyAverage: 34,
 };
@@ -33,13 +33,13 @@ describe('yozuvlar', () => {
   });
 });
 
-it('mavsum: dekabrda tayyorlash, 1-yanvar 08:00 dan 31-yanvargacha ochiq', () => {
+it('mavsum: dekabr va yanvar, Toshkent vaqti bilan', () => {
   const at = (iso: string) => reviewSeason(new Date(iso));
   expect(at('2026-11-30T18:59:00Z')).toBeNull();
-  expect(at('2026-12-30T10:00:00Z')).toEqual({ year: 2026, open: false });
-  expect(at('2027-01-01T02:59:00Z')).toEqual({ year: 2026, open: false });
-  expect(at('2027-01-01T03:00:00Z')).toEqual({ year: 2026, open: true });
+  expect(at('2026-12-30T10:00:00Z')).toBe(2026);
+  expect(at('2026-12-31T19:30:00Z')).toBe(2026); // Toshkentda 1-yanvar
   expect(at('2027-01-31T19:00:00Z')).toBeNull();
+  expect(openedText('2026-12-31T19:04:00.000Z')).toBe('1-yanvar, 00:04');
 });
 
 describe('konteynerlar', () => {

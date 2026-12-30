@@ -51,6 +51,9 @@ Har birining istoriyasini oldindan ko'radi (`/yilim/:id`) va rahmatni yozadi (50
 
 ## Ochilishi
 
+- **O'zgardi (2026-12-30):** vaqt bo'yicha ochilmaydi. Direktor hamma yig'ilganda /yil-yakuni dagi «Boshlash»ni
+  bosadi (25-dekabrdan): dekabr, 4-chorak va yil medallari beriladi, istoriya ochiladi, ochiq ekranlarda darhol xabar
+  chiqadi. Yil medali cron'dan olib tashlangan. Quyidagi 08:00 va cron eski reja.
 - Xodimga 2027-01-01 08:00 da ochiladi (medallar 00:20 da tugaydi); undan oldin server faqat ADMIN ga beradi.
 - Shu paytda bildirishnoma (cron), 31-yanvargacha Dashboard tepasida havola va hamma sahifada
   qo'ng'iroqcha yonida «2026» doirachasi: ko'pchilik Dashboard'dan emas, Invoyslar yoki CRM dan boshlaydi.

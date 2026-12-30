@@ -102,7 +102,7 @@ for (const list of ['earnings?period=year', 'stages', 'activity']) expectJson(`r
 expectJson('yillik maqsad', (await api('yillik maqsad', '/yearly-goal-config')).length, 1);
 
 // Yil yakuni: fura, jarayon, qo'ng'iroq va yangi mijoz haqiqiy bazada sanaladi
-const { year: storyYear } = await api('yil yakuni', '/year-review');
+const { year: storyYear, canStart, openedAt } = await api('yil yakuni', '/year-review');
 const [worker, seller] = await (async () => {
   const db = new PrismaClient();
   try {
@@ -125,6 +125,15 @@ expectJson('sotuvchi istoriyasi', await story(seller), [11, 1, 11, 1, 12]);
 expectJson('rahmat saqlanadi', (await api('rahmat yozish', `/year-review/${worker.id}/thanks`, { thanks: ' Rahmat! ' }, 'PUT')).thanks, 'Rahmat!');
 expectJson("yil yakuni ro'yxati", (await api("yil yakuni ro'yxati", '/year-review')).workers.map(({ name, total, thanks }) => [name, total, thanks]), [['CI Deklarant', 12, 'Rahmat!'], ['CI Sotuvchi', 11, null]]);
 expectJson("maqsad hali yo'q", await api('maqsad', `/year-review/${worker.id}/goal`), null);
+// Boshlash tugmasi: yil deklaranti haqiqiy bazada bir marta tanlanadi va istoriya ochiladi. 1–24-dekabrda hali bosib bo'lmaydi
+expectJson('yil yakuni hali yopiq', [openedAt, await api('holati', '/year-review/status')], [null, { year: storyYear, open: false }]);
+if (canStart) {
+  expectJson('yil deklaranti', (await api('boshlash', '/year-review/start', undefined, 'POST')).star, 'CI Deklarant');
+  expectJson('istoriya ochildi', await api('holati', '/year-review/status'), { year: storyYear, open: true });
+  expectJson('medali istoriyasida', (await api('istoriya', `/year-review/${worker.id}`)).medals.map(({ type, period }) => [type, period]), [['YEAR_STAR', String(storyYear)]]);
+  const again = await fetch(`${baseUrl}/year-review/start`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } });
+  expectStatus('ikkinchi marta boshlanmaydi', again, 400);
+}
 
 const result = spawnSync(
   process.execPath,

@@ -52,7 +52,7 @@ export interface MedalNomination {
 
 const ROUND_TITLES: Record<MedalRound, string> = {
   WEEKLY: 'Hafta qahramonlari aniqlandi! Barcha yutuqdorlarni tabriklaymiz!',
-  MONTHLY: 'Oylik qahramonlar aniqlandi! O\'tgan oyning eng zo\'rlari:',
+  MONTHLY: 'Oylik qahramonlar aniqlandi! Oyning eng zo\'rlari:',
   QUARTERLY: 'Choraklik qahramonlar aniqlandi! Ular haqiqiy afsonalar:',
   YEARLY: 'Yil yulduzlari aniqlandi! Butun kompaniya qahramoni:',
 };

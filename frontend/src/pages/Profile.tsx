@@ -10,6 +10,7 @@ import { BonusCard } from '../components/profile/BonusCard';
 import { MedalsCard } from '../components/profile/MedalsCard';
 import { greeting, realEmail } from '../components/profile/profileText';
 import { WorkCard } from '../components/profile/WorkCard';
+import { GoalCard } from '../components/year/YearLinks';
 import { OnlineMark } from '../components/workers/OnlineMark';
 import { initials, ROLE_META, roleLabel } from '../components/workers/roles';
 import { WorkerWindow, type EditableWorker } from '../components/workers/WorkerWindow';
@@ -49,7 +50,7 @@ function Header({ name, role, overline, details, archived, actions }: HeaderProp
   );
 }
 
-function Sections({ workerId, role }: { workerId: number; role: string }) {
+function Sections({ workerId, role, own = false }: { workerId: number; role: string; own?: boolean }) {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="flex min-w-0 flex-col gap-4">
@@ -58,6 +59,7 @@ function Sections({ workerId, role }: { workerId: number; role: string }) {
         <ActivityCard workerId={workerId} />
       </div>
       <div className="flex min-w-0 flex-col gap-4">
+        {role !== 'ADMIN' && <GoalCard workerId={workerId} own={own} />}
         <BonusCard workerId={workerId} />
         <MedalsCard workerId={workerId} />
       </div>
@@ -83,7 +85,7 @@ function OwnProfile() {
         overline={greeting(new Date().getHours())}
         details={<>{branch && <Detail icon="solar:map-point-bold-duotone">{branch}</Detail>}{email && <Detail icon="solar:letter-bold-duotone">{email}</Detail>}</>}
       />
-      <Sections workerId={user.id} role={user.role} />
+      <Sections workerId={user.id} role={user.role} own />
     </div>
   );
 }

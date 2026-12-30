@@ -79,6 +79,7 @@ model User {
   completedNotes     DashboardNote[]          @relation("NoteCompletedBy")
   fumigationReminders FumigationReminder[]    @relation("FumigationReminderCreatedBy")
   userMedals         UserMedal[]
+  yearReviews        YearReview[]
   assignedClients    Client[]                 @relation("ClientAssignedUser")
   clientAssignmentBonuses ClientAssignmentBonus[] @relation("ClientAssignmentBonusUser")
   staffSessions      StaffSession[]
@@ -1736,6 +1737,21 @@ model FumigationReminder {
 
   @@index([sentAt, remindAt])
   @@index([createdById])
+}
+
+/// Yil yakuni istoriyasi: direktorning rahmati va xodim o'zi tanlagan keyingi yil maqsadi. Raqamlar saqlanmaydi
+model YearReview {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  /// Yakunlangan yil; maqsad keyingi yil uchun
+  year      Int
+  thanks    String?
+  goal      Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
 }
 
 model UserMedal {

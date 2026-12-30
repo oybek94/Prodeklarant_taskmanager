@@ -20,6 +20,8 @@ const Transactions = lazy(() => import('./pages/Transactions'));
 const Clients = lazy(() => import('./pages/Clients'));
 const Workers = lazy(() => import('./pages/Workers'));
 const Profile = lazy(() => import('./pages/Profile'));
+const YearStory = lazy(() => import('./pages/YearStory'));
+const YearReview = lazy(() => import('./pages/YearReview'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Training = lazy(() => import('./pages/Training'));
 const TrainingDetail = lazy(() => import('./pages/TrainingDetail'));
@@ -124,6 +126,8 @@ const AppRoutes = () => {
       />
       <Route path="/tg/cargo" element={<TgMiniApp />} />
       <Route path="/d/:token" element={<SharedDocuments />} />
+      {/* Istoriya butun ekranda: yon menyusiz */}
+      <Route path="/yilim/:id?" element={<ProtectedRoute><YearStory /></ProtectedRoute>} />
       <Route
         element={
           <ProtectedRoute>
@@ -289,6 +293,7 @@ const AppRoutes = () => {
           }
         />
         <Route path="/workers/:id" element={<Profile />} />
+        <Route path="/yil-yakuni" element={<ProtectedRoute allowedRoles={['ADMIN']}><YearReview /></ProtectedRoute>} />
         {/* Hisobot sahifasi profilga qo'shilgan: eski havolalar ishlayversin */}
         <Route path="/workers/:id/report" element={<Navigate to=".." relative="path" replace />} />
         <Route

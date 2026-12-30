@@ -1,6 +1,6 @@
 # «Mening yilim»: har bir xodimning shaxsiy yil yakuni
 
-Sana: 2026-12-30. Holati: tasdiq kutilmoqda.
+Sana: 2026-12-30. Holati: tasdiqlangan (dizayni bilan: claude.ai/artifact/1DW4mcvEVzDe6q3zaSMvFo).
 
 ## Maqsad
 
@@ -21,14 +21,18 @@ direktor nomidan avtomatik yozilgan matn.
 
 ## Xodim nimani ko'radi (`/yilim`)
 
-1. **Rahmat** — direktor yozgan 1–2 jumla. Yozilmagan bo'lsa blok chiqmaydi.
-2. **Yutuqlar** — furalar, jarayonlar, medallar; eng zo'r oy va kun; eng uzun xatosiz davr; topgan xatolari.
-3. **Birgalikda** — kompaniya bo'yicha 2026-yilgi furalar soni.
-4. **2027-yil maqsadi** — xodim o'zi tanlaydi. Taklif: 2026-yil natijasi + 10%, yaxlitlangan; raqamni
-   o'zgartirsa bo'ladi. Keyin Profilda «120 / 450 fura» ko'rinishida turadi. Pulga bog'liq emas.
+Instagram istoriyasi: har bir ma'lumot butun ekranda. Uzun sahifa varianti rad etilgan. O'ngni bossa keyingisi,
+chapni bossa oldingisi, bosib tursa to'xtaydi; bosmasa 6 soniyada o'tadi (rahmat 8). Tizimda «harakatni
+kamaytirish» yoqilgan bo'lsa o'zi o'tmaydi. Kompyuterda o'rtada, yonida o'q tugmalari; klaviaturada ← → va Escape.
 
-Sotuvchida fura o'rniga: qo'ng'iroqlar (`LeadActivity.type = 'call'`), ishlagan lidlari, mijozga aylangan
-lidlari (hozir `CLOSED_WON`, 2026-yilda yozuvi bor). Maqsadi ham mijozlar sonida.
+1. Kirish («Boshlash») 2. Rahmat 3. Furalar, har biri bitta konteyner 4. Eng zo'r oy 5. Eng zo'r kun
+6. Xatosiz davr 7. Topgan xatolari 8. Medallar 9. Butun jamoa 10. 2027-yil maqsadi.
+
+Ko'rsatkichi yo'q yoki kuchsiz istoriya chiqmaydi. Maqsad: 2026-yil sur'ati + 10%, 10 ga yaxlitlangan; yil
+o'rtasida kelgan xodimda to'liq yilga hisoblanadi. Keyin Profilda «120 / 450 fura» bo'lib turadi, pulga bog'liq emas.
+
+Sotuvchida fura o'rniga qo'ng'iroqlar (`LeadActivity.type = 'call'`), 6–7 o'rniga mijozga aylangan lidlar (hozir
+`CLOSED_WON`, shu yilda yozuvi bor). Maqsadi ham mijozlar sonida.
 
 ## Hisob qoidalari
 
@@ -42,13 +46,14 @@ lidlari (hozir `CLOSED_WON`, 2026-yilda yozuvi bor). Maqsadi ham mijozlar sonida
 
 ## Direktor nimani ko'radi
 
-Shu manzilda ADMIN ga faol xodimlar ro'yxati (ADMIN lardan tashqari): kimga rahmat yozilgan, kim maqsad qo'ygan.
-Har birini ochib, xodim ko'radigan sahifani oldindan ko'radi va rahmatni yozadi (500 belgigacha).
+`/yil-yakuni` da ADMIN ga faol xodimlar ro'yxati (ADMIN lardan tashqari): kimga rahmat yozilgan, kim maqsad qo'ygan.
+Har birining istoriyasini oldindan ko'radi (`/yilim/:id`) va rahmatni yozadi (500 belgigacha).
 
 ## Ochilishi
 
 - Xodimga 2027-01-01 08:00 da ochiladi (medallar 00:20 da tugaydi); undan oldin server faqat ADMIN ga beradi.
-- Shu paytda bildirishnoma (cron), 31-yanvargacha Dashboard tepasida havola. Bildirishnoma ketmay qolsa ham havola turadi.
+- Shu paytda bildirishnoma (cron), 31-yanvargacha Dashboard tepasida havola va hamma sahifada
+  qo'ng'iroqcha yonida «2026» doirachasi: ko'pchilik Dashboard'dan emas, Invoyslar yoki CRM dan boshlaydi.
 - Xodim faqat o'zinikini, ADMIN hammanikini ko'radi (`requireSelfOrAdmin`).
 
 ## Texnik

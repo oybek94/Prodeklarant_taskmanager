@@ -968,3 +968,11 @@ body {
   100% { transform: translateX(400%); }
 }
 
+/* Yil maqsadi va rahmatlar soni: brauzerning o'z chizig'i o'rniga */
+.year-goal { appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: #E9EDF2; }
+.year-goal::-webkit-progress-bar { background: #E9EDF2; }
+.year-goal::-webkit-progress-value { background: #004E98; border-radius: 999px; }
+.year-goal::-moz-progress-bar { background: #004E98; border-radius: 999px; }
+.dark .year-goal, .dark .year-goal::-webkit-progress-bar { background: #3A3A3A; }
+.dark .year-goal::-webkit-progress-value { background: #8FBFEA; }
+.dark .year-goal::-moz-progress-bar { background: #8FBFEA; }

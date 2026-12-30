@@ -19,6 +19,7 @@ import { DashboardProcessTimes } from '../components/dashboard/DashboardProcessT
 import { DashboardTopClients } from '../components/dashboard/DashboardTopClients';
 import { DashboardActiveTasks } from '../components/dashboard/DashboardActiveTasks';
 import { DashboardUnfinishedTasks, type UnfinishedFilter } from '../components/dashboard/DashboardUnfinishedTasks';
+import { YearBanner } from '../components/year/YearLinks';
 import type { UserMedal } from '../types/medals';
 
 const Dashboard = () => {
@@ -87,6 +88,7 @@ const Dashboard = () => {
     <div className="px-2 pb-8 pt-4 sm:px-6 lg:px-8">
       <div className="@container mx-auto max-w-[1600px]">
         <div className="flex flex-col gap-4 sm:gap-6">
+          <YearBanner />
           <div className="grid gap-4 sm:gap-6 @min-[680px]:grid-cols-2 @min-[1240px]:grid-cols-3">
             <div className="min-w-0 @min-[680px]:col-span-2 @min-[1240px]:col-span-1">
               <DashboardHeader

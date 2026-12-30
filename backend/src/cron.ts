@@ -3,7 +3,10 @@ import { checkDiskSpace } from './services/disk-space';
 import { prisma } from './prisma';
 import { BackupService } from './services/backup.service';
 import { MedalService } from './services/medalService';
+import { notify } from './services/notificationService';
+import { reviewStaff } from './services/year-review';
 import type { MedalRound } from './utils/medal-period';
+import { reviewYear } from './utils/review-year';
 
 const scheduleMedals = (rule: string, round: MedalRound, label: string) => {
   cron.schedule(rule, async () => {
@@ -36,6 +39,22 @@ export const initCronJobs = () => {
   scheduleMedals('10 0 1 * *', 'MONTHLY', 'Oylik'); // oyning 1-sanasi 00:10
   scheduleMedals('15 0 1 1,4,7,10 *', 'QUARTERLY', 'Choraklik'); // chorak boshi 00:15
   scheduleMedals('20 0 1 1 *', 'YEARLY', 'Yillik'); // 1-yanvar 00:20
+
+  // Yil yakuni istoriyasi ochildi: vaqti utils/review-year.ts dagi bilan bir xil
+  cron.schedule('0 8 1 1 *', async () => {
+    try {
+      const staff = await prisma.user.findMany({ where: reviewStaff, select: { id: true } });
+      await notify({
+        userIds: staff.map(({ id }) => id),
+        type: 'SYSTEM',
+        title: `${reviewYear(new Date())}-yilingiz tayyor`,
+        message: "Bir yilda qilgan ishlaringizni istoriya ko'rinishida ko'ring.",
+        actionUrl: '/yilim',
+      });
+    } catch (e) {
+      console.error('[CRON] Yil yakuni bildirishnomasi yuborilmadi:', e);
+    }
+  }, { timezone: 'Asia/Tashkent' });
 
   // Disk hajmi: har soatda, 80% dan oshsa admin guruhiga xabar (sutkada bir marta)
   cron.schedule('17 * * * *', async () => {

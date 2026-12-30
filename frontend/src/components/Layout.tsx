@@ -13,6 +13,7 @@ import { loadCurrentBxmUzs } from '../lib/currentBxm';
 import { confirmAction } from '../lib/confirmAction';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import BXMModal from './tasks/BxmModal';
+import { YearRing } from './year/YearLinks';
 import { formatMoney } from './tasks/taskHelpers';
 
 // Vaqt formatini olish
@@ -575,6 +576,7 @@ const Layout = () => {
               )}
               <div className="flex-1" />
               <div className="flex items-center gap-2">
+                <YearRing />
                 <button
                   onClick={toggleTheme}
                   className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 rounded-lg transition-colors"

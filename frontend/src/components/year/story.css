@@ -1,0 +1,42 @@
+/* Yil yakuni istoriyasi. O'lchamlar cqw/cqh da: past telefonda ham, kompyuterda ham bitta ekranga sig'adi */
+.story-stage {
+  container-type: size;
+  font-family: 'Onest', 'Segoe UI', system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* index.css "harakatni kamaytirish"da hamma elementga transition beradi: slayd rangi almashganda ichidagi matn eski rangda qolardi */
+.story-stage,
+.story-stage * {
+  transition-property: none;
+}
+
+.story-fill {
+  transform-origin: left;
+  animation: story-fill var(--story-ms) linear backwards;
+}
+
+.story-rise {
+  animation: story-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.story-rise-late {
+  animation-delay: 0.18s;
+}
+
+@keyframes story-fill {
+  from { transform: scaleX(0); }
+}
+
+@keyframes story-rise {
+  from { transform: translateY(28px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-fill,
+  .story-rise {
+    animation: none;
+  }
+}

@@ -1,10 +1,10 @@
 import { addDays, startOfTashkentMonth, startOfTashkentWeek, tashkentDate, tashkentParts } from './tashkent-time';
 
-export const MEDAL_ROUNDS = ['WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'] as const;
+export const MEDAL_ROUNDS = ['WEEKLY', 'MONTHLY', 'YEARLY'] as const;
 export type MedalRound = (typeof MEDAL_ROUNDS)[number];
 
 export interface MedalPeriod {
-  /** UserMedal.period: "2026-W52", "2026-12", "2026-Q4", "2026" */
+  /** UserMedal.period: "2026-W52", "2026-12", "2026"; to'xtatilgan choraklik medallarda "2026-Q3" */
   key: string;
   start: Date;
   end: Date;
@@ -34,14 +34,6 @@ export function medalPeriodAt(round: MedalRound, at: Date): MedalPeriod {
       end: lastMomentBefore(tashkentDate(year, month + 1)),
     };
   }
-  if (round === 'QUARTERLY') {
-    const quarter = Math.floor(month / 3);
-    return {
-      key: `${year}-Q${quarter + 1}`,
-      start: tashkentDate(year, quarter * 3),
-      end: lastMomentBefore(tashkentDate(year, quarter * 3 + 3)),
-    };
-  }
   // Yil: Dashboard'dagi mavsum kabi 1-maydan boshlanadi, 31-dekabrda tugaydi
   return { key: `${year}`, start: tashkentDate(year, 4, 1), end: lastMomentBefore(tashkentDate(year + 1, 0)) };
 }
@@ -59,7 +51,8 @@ function periodEnd(key: string): Date | null {
   const y = Number(year);
   // 4-yanvar doim 1-haftada bo'ladi
   if (week) return medalPeriodAt('WEEKLY', addDays(tashkentDate(y, 0, 4), (Number(week) - 1) * 7)).end;
-  if (quarter) return medalPeriodAt('QUARTERLY', tashkentDate(y, Number(quarter) * 3 - 1)).end;
+  // Choraklik medallar 2026-12-31 dan berilmaydi, lekin eskilarining XP si shu davrga yoziladi
+  if (quarter) return lastMomentBefore(tashkentDate(y, Number(quarter) * 3));
   if (month) return medalPeriodAt('MONTHLY', tashkentDate(y, Number(month) - 1)).end;
   return medalPeriodAt('YEARLY', tashkentDate(y, 11)).end;
 }

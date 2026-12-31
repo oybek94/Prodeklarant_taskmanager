@@ -17,11 +17,17 @@ beforeAll(() => {
 
 describe('medal jadvali', () => {
   it.each([
-    ['5 0 * * 1', 'WEEKLY'], ['10 0 1 * *', 'MONTHLY'], ['15 0 1 1,4,7,10 *', 'QUARTERLY'],
+    ['5 0 * * 1', 'WEEKLY'], ['10 0 1 * *', 'MONTHLY'],
   ])('%s: %s', async (rule, round) => {
     runRound.mockReset().mockResolvedValue([]);
     await jobs.get(rule)?.();
     expect(runRound.mock.calls).toEqual([[round]]);
+  });
+
+  it("choraklik medallar to'xtatilgan: jadvalda ham yo'q", async () => {
+    runRound.mockReset().mockResolvedValue([]);
+    for (const [rule, job] of jobs) if (/^\d+ \d+ 1 /.test(rule)) await job();
+    expect(runRound.mock.calls).toEqual([['MONTHLY']]);
   });
 
   it("sifat mukofoti oylik hisobda beriladi, alohida vazifasi yo'q", () => {

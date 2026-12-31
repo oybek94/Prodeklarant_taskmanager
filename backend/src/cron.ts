@@ -34,7 +34,6 @@ export const initCronJobs = () => {
   // yig'ilganda «Boshlash» tugmasi bilan e'lon qiladi (services/year-review-start.ts).
   scheduleMedals('5 0 * * 1', 'WEEKLY', 'Haftalik'); // dushanba 00:05
   scheduleMedals('10 0 1 * *', 'MONTHLY', 'Oylik'); // oyning 1-sanasi 00:10
-  scheduleMedals('15 0 1 1,4,7,10 *', 'QUARTERLY', 'Choraklik'); // chorak boshi 00:15
 
   // Disk hajmi: har soatda, 80% dan oshsa admin guruhiga xabar (sutkada bir marta)
   cron.schedule('17 * * * *', async () => {

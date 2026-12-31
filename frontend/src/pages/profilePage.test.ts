@@ -21,6 +21,7 @@ let balance: Balance;
 let work: Work;
 let worker: Record<string, unknown>;
 let failing: RegExp | null;
+let extraMedals: Record<string, unknown>[];
 let agree: boolean;
 let asked: ConfirmRequest[];
 let root: Root;
@@ -31,6 +32,7 @@ const success = vi.spyOn(toast, 'success').mockReturnValue('');
 beforeEach(() => {
   role = 'DEKLARANT';
   failing = null;
+  extraMedals = [];
   agree = true;
   asked = [];
   success.mockClear();
@@ -61,7 +63,7 @@ beforeEach(() => {
     if (url.endsWith('/activity')) return { data: [{ date: new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10), count: 4 }] };
     if (url.endsWith('/client-bonuses')) return { data: { totalBonusUzs: 500_000, paidBonusUzs: 200_000, balanceBonusUzs: 300_000, bonuses: [{ id: 8, bonusUzs: 500_000, clientName: 'Agro', taskTitle: 'AB-3', createdAt: '2026-12-05T06:00:00Z' }] } };
     if (url.endsWith('/bonus')) return { data: { earnedUzs: 100_000, paidUzs: 0, balanceUzs: 100_000 } };
-    if (url.endsWith('/medals')) return { data: [{ id: 1, userId: 1, medalType: 'SHIELD', period: '2026-W50', xpBonus: 10, awardedAt: '' }] };
+    if (url.endsWith('/medals')) return { data: [...extraMedals, { id: 1, userId: 1, medalType: 'SHIELD', period: '2026-W50', xpBonus: 10, awardedAt: '' }] };
     throw new Error(`kutilmagan so'rov: ${url}`);
   });
 });
@@ -153,6 +155,7 @@ it("yuklash xatosi 0 bo'lib ko'rinmaydi, har blok o'zi qayta yuklanadi", async (
   expect(document.querySelectorAll('[role="alert"]').length).toBeGreaterThanOrEqual(5);
   expect(textOf()).not.toMatch(/(?<!\d)0 so'm|0 ta|yo'q/);
   failing = null;
+  extraMedals = [];
   await click('Qayta urinish: Qolgan haq');
   expect(textOf(card('Qolgan haq'))).toContain("3 000 000 so'm");
   expect(textOf(card('Bajarilgan ish'))).toContain("yuklab bo'lmadi");
@@ -293,7 +296,14 @@ it("medal izohida uni olish sharti ham aytiladi", async () => {
   expect(await conditionOf('Entry Fragger')).toContain('Shart: haftada kamida 10 ta fura');
   expect(await conditionOf('Overwatch')).toContain('Shart: haftada kamida 10 ta fura va admin tasdiqlagan 2 ta xato');
   expect(await conditionOf('Midnight Operative')).toContain('Shart: oyda kamida 35 ta fura');
-  expect(await conditionOf('Clutch Master')).toContain('Shart: chorakda kamida 100 ta fura va admin tasdiqlagan 5 ta xato');
+});
+
+it("to'xtatilgan choraklik medallar faqat oldin olgan xodimda ko'rinadi", async () => {
+  extraMedals = [{ id: 9, userId: 1, medalType: 'COMPANY_PILLAR', period: '2026-Q3', xpBonus: 300, awardedAt: '' }];
+  await open();
+  expect(textOf(card('Medallar'))).not.toContain('Clutch Master');
+  await click('The Global Elite');
+  expect(textOf(card('Medallar'))).toContain('Bu medal endi berilmaydiOlingan: 2026-yil 3-chorak');
 });
 
 it("medal bosilsa izohi ochiladi, olinmagani so'z bilan aytiladi", async () => {

@@ -54,7 +54,7 @@ export const ASSISTANT_TABLES: Partial<Record<Prisma.ModelName, AssistantTable>>
     columns: ['id', 'userId', 'medalType', 'period', 'cashBonus', 'xpBonus', 'awardedAt'],
     notes: [
       '"cashBonus" — medal uchun hisoblangan pul, doim so\'mda.',
-      '"awardedAt" — hisoblangan sana. "period" — medal qaysi davr uchun: "2026-W17" (hafta), "2026-04" (oy), "2026-Q1" (chorak), "2026" (yil). "Qaysi oyda hisoblangan" deyilsa "awardedAt" bo\'yicha guruhlang.',
+      '"awardedAt" — hisoblangan sana. "period" — medal qaysi davr uchun: "2026-W17" (hafta), "2026-04" (oy), "2026-Q1" (chorak), "2026" (yil). Choraklik medallar (The Global Elite, Clutch Master) 2026-12-31 dan berilmaydi. "Qaysi oyda hisoblangan" deyilsa "awardedAt" bo\'yicha guruhlang.',
       `"medalType" qiymatlari: ${medalList}.`,
       'To\'langan medal puli "Transaction" da: "type" = \'SALARY\' va "salarySource" = \'MEDAL_BONUS\'. Qoldiq = hisoblangan − to\'langan.',
     ],

@@ -24,11 +24,11 @@ interface Nomination {
 
 interface MedalsNominationPanelProps {
   onClose: () => void;
-  initialTab?: 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+  initialTab?: 'WEEKLY' | 'MONTHLY' | 'YEARLY';
 }
 
 const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, initialTab = 'WEEKLY' }) => {
-  const [activeTab, setActiveTab] = useState<'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'WEEKLY' | 'MONTHLY' | 'YEARLY'>(initialTab);
   const [nominations, setNominations] = useState<Nomination[]>([]);
   const [periodStr, setPeriodStr] = useState<string>('');
   const [loading, setLoading] = useState(false);
@@ -138,7 +138,7 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
 
         {/* Tabs */}
         <div className="flex p-4 gap-2 border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
-          {['WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'].map((tab) => (
+          {['WEEKLY', 'MONTHLY', 'YEARLY'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab as any)}
@@ -148,7 +148,7 @@ const MedalsNominationPanel: React.FC<MedalsNominationPanelProps> = ({ onClose, 
                   : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
               }`}
             >
-              {tab === 'WEEKLY' ? 'Haftalik' : tab === 'MONTHLY' ? 'Oylik' : tab === 'QUARTERLY' ? 'Choraklik' : 'Yillik'}
+              {tab === 'WEEKLY' ? 'Haftalik' : tab === 'MONTHLY' ? 'Oylik' : 'Yillik'}
             </button>
           ))}
           

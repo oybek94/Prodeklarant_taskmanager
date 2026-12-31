@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastFinishedPeriod, medalEarnedAt, medalPeriodAt } from '../utils/medal-period';
+import { lastFinishedPeriod, MEDAL_ROUNDS, medalEarnedAt, medalPeriodAt } from '../utils/medal-period';
 
 /** Toshkent vaqti bilan yozilgan lahza */
 const uzt = (iso: string) => new Date(`${iso}+05:00`);
@@ -30,9 +30,6 @@ describe('lastFinishedPeriod', () => {
     expect(lastFinishedPeriod('MONTHLY', uzt('2027-01-01T00:10:00'))).toEqual({
       key: '2026-12', start: uzt('2026-12-01T00:00:00'), end: uzt('2026-12-31T23:59:59.999'),
     });
-    expect(lastFinishedPeriod('QUARTERLY', uzt('2027-01-01T00:15:00'))).toEqual({
-      key: '2026-Q4', start: uzt('2026-10-01T00:00:00'), end: uzt('2026-12-31T23:59:59.999'),
-    });
     expect(lastFinishedPeriod('YEARLY', uzt('2027-01-01T00:20:00')).key).toBe('2026');
   });
 
@@ -50,6 +47,11 @@ describe('medalEarnedAt', () => {
     }
     expect(medalEarnedAt({ period: '2026-W52', awardedAt: uzt('2026-12-28T00:05:00') })).toEqual(uzt('2026-12-27T23:59:59.999'));
     expect(medalEarnedAt({ period: '2030-W1', awardedAt: uzt('2030-01-07T00:05:00') })).toEqual(uzt('2030-01-06T23:59:59.999'));
+  });
+
+  it("choraklik medal endi berilmaydi, lekin eskisining davri o'qiladi", () => {
+    expect(MEDAL_ROUNDS).toEqual(['WEEKLY', 'MONTHLY', 'YEARLY']);
+    expect(medalEarnedAt({ period: '2026-Q3', awardedAt: uzt('2026-10-01T00:15:00') })).toEqual(uzt('2026-09-30T23:59:59.999'));
   });
 
   it("davr tugamay berilgan yoki davri noma'lum medal berilgan vaqtida qoladi", () => {

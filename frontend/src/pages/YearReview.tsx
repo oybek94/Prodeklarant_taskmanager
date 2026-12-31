@@ -82,7 +82,7 @@ function StartPanel({ list, missing, dirty, reload }: { list: ReviewList; missin
     const warnings = [missing > 0 && `${missing} xodimga rahmat yozilmagan.`, dirty && 'Yozgan rahmatingiz hali saqlanmagan.'].filter(Boolean).join(' ');
     const sure = await confirmAction({
       title: 'Yil yakuni hozir boshlansinmi?',
-      message: `${warnings && `${warnings} `}Dekabr, 4-chorak va yil medallari mukofot puli bilan beriladi, istoriya hamma xodimga ochiladi. Bundan keyingi ish yil deklarantini o'zgartirmaydi. Buni qaytarib bo'lmaydi.`,
+      message: `${warnings && `${warnings} `}Dekabr va yil medallari mukofot puli bilan beriladi, istoriya hamma xodimga ochiladi. Bundan keyingi ish yil deklarantini o'zgartirmaydi. Buni qaytarib bo'lmaydi.`,
       confirmLabel: 'Boshlash',
       tone: 'primary',
     });

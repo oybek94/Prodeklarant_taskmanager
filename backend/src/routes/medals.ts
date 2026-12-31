@@ -39,7 +39,7 @@ router.get('/nominations', requireAuth('ADMIN'), async (req, res) => {
 
 const awardSchema = z.object({
   userId: z.number(),
-  medalType: z.enum(['FAST_WORKER', 'SHIELD', 'EAGLE_EYE', 'GOLDEN_KD', 'NIGHT_OWL', 'COMPANY_PILLAR', 'PROBLEM_SOLVER', 'YEAR_STAR']),
+  medalType: z.enum(['FAST_WORKER', 'SHIELD', 'EAGLE_EYE', 'GOLDEN_KD', 'NIGHT_OWL', 'YEAR_STAR']),
   period: z.string(),
   cashBonus: z.number(),
   xpBonus: z.number(),

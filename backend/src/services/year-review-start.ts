@@ -6,8 +6,8 @@ import { notify } from './notificationService';
 import { socketEmitter } from './socketEmitter';
 import { reviewStaff } from './year-review';
 
-/** Tartibi muhim: yil deklaranti hisobiga dekabr va 4-chorak medallarining XP si ham kiradi */
-const ROUNDS = ['MONTHLY', 'QUARTERLY', 'YEARLY'] as const;
+/** Tartibi muhim: yil deklaranti hisobiga dekabr medallarining XP si ham kiradi */
+const ROUNDS = ['MONTHLY', 'YEARLY'] as const;
 
 export async function isReviewOpen(year: number): Promise<boolean> {
   return (await prisma.yearReviewOpening.findUnique({ where: { year } })) !== null;

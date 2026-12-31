@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
-import { formatPeriod, MEDAL_DETAILS, TIER_LABELS, type MedalType, type UserMedal } from '../../types/medals';
+import { DISCONTINUED_MEDALS, formatPeriod, MEDAL_DETAILS, TIER_LABELS, type MedalType, type UserMedal } from '../../types/medals';
 import { ResourceBody, ResourceCard } from '../common/ResourceCard';
 import { MUTED } from '../common/ui';
 import { useResource } from '../common/useResource';
@@ -14,8 +14,12 @@ function MedalDetail({ type, periods }: { type: MedalType; periods: string[] }) 
     <>
       <p className="m-0 font-semibold">{name} <span className={`font-normal ${MUTED}`}>· {TIER_LABELS[tier]}</span></p>
       <p className="m-0 mt-1">{description}</p>
-      <p className="m-0 mt-1.5">Shart: {condition}</p>
-      <p className="m-0 mt-1.5 font-medium tabular-nums">Mukofoti: {money(cashBonus)} va {xpBonus} XP</p>
+      {DISCONTINUED_MEDALS.includes(type) ? <p className="m-0 mt-1.5">Bu medal endi berilmaydi</p> : (
+        <>
+          <p className="m-0 mt-1.5">Shart: {condition}</p>
+          <p className="m-0 mt-1.5 font-medium tabular-nums">Mukofoti: {money(cashBonus)} va {xpBonus} XP</p>
+        </>
+      )}
       <p className={`m-0 mt-1.5 text-[13px] ${MUTED}`}>{periods.length > 0 ? `Olingan: ${periods.map(formatPeriod).join(', ')}` : 'Hali olinmagan'}</p>
     </>
   );
@@ -34,7 +38,7 @@ export function MedalsCard({ workerId }: { workerId: number }) {
         return (
           <div className="flex flex-col gap-4">
             <ul className="m-0 grid list-none grid-cols-4 gap-x-1 gap-y-2 p-0">
-              {TYPES.map((type) => {
+              {TYPES.filter((type) => !DISCONTINUED_MEDALS.includes(type) || periodsOf(type).length > 0).map((type) => {
                 const { name, image } = MEDAL_DETAILS[type];
                 const count = periodsOf(type).length;
                 return (

@@ -167,7 +167,7 @@ describe('oylik sifat mukofoti', () => {
   });
 });
 
-describe('eng kam ish: haftada 10, oyda 35, chorakda 100', () => {
+describe('eng kam ish: haftada 10, oyda 35', () => {
   const FEBRUARY = uzt('2027-02-01T00:10:00');
 
   it("haftada 9 ta ish bilan hech qanday medal yo'q, 10 ta bilan bor", async () => {
@@ -194,16 +194,6 @@ describe('eng kam ish: haftada 10, oyda 35, chorakda 100', () => {
     await MedalService.runRound('MONTHLY', FEBRUARY);
     expect(db.medals.map((m) => [m.medalType, m.userId])).toEqual([['GOLDEN_KD', 3], ['NIGHT_OWL', 3]]);
   });
-
-  it('chorakda 99 ta ish yetmaydi, 100 ta yetadi', async () => {
-    work(2, 99, '2026-11-10');
-    found(2, 3, 6);
-    await MedalService.runRound('QUARTERLY', NEW_YEAR);
-    expect(db.medals).toEqual([]);
-    db.stages.push({ assignedToId: 2, taskId: 9999, completedAt: uzt('2026-12-01T12:00:00') });
-    await MedalService.runRound('QUARTERLY', NEW_YEAR);
-    expect(db.medals.map((m) => m.medalType)).toEqual(['COMPANY_PILLAR', 'PROBLEM_SOLVER']);
-  });
 });
 
 describe('xato topish medallari', () => {
@@ -228,16 +218,6 @@ describe('xato topish medallari', () => {
     found(3, 3, 4);
     await MedalService.runRound('WEEKLY', MONDAY);
     expect(given('EAGLE_EYE')).toEqual([]);
-  });
-
-  it('chorakda 4 ta tasdiqlangan xato yetmaydi, 5 ta yetadi', async () => {
-    work(2, 100, '2026-11-10');
-    found(2, 3, 4);
-    await MedalService.runRound('QUARTERLY', NEW_YEAR);
-    expect(given('PROBLEM_SOLVER')).toEqual([]);
-    found(2, 3, 1);
-    await MedalService.runRound('QUARTERLY', NEW_YEAR);
-    expect(given('PROBLEM_SOLVER').map((m) => m.userId)).toEqual([2]);
   });
 });
 

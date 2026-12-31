@@ -20,9 +20,9 @@ const KD_XP = 100;
 const QUALITY_ROLES: Role[] = ['DEKLARANT', 'MANAGER', 'CERTIFICATE_WORKER'];
 
 /** Har bir medal uchun shu davrda eng kam ish: xodim kamida bitta bosqichini yopgan furalar (1 vazifa = 1 fura, Dashboard'dagi "ish") */
-const MIN_TASKS = { WEEKLY: 10, MONTHLY: 35, QUARTERLY: 100 };
-/** Xato topish medallari uchun eng kam tasdiqlangan xato */
-const MIN_FOUND_ERRORS = { EAGLE_EYE: 2, PROBLEM_SOLVER: 5 };
+const MIN_TASKS = { WEEKLY: 10, MONTHLY: 35 };
+/** Xato topish medali (Overwatch) uchun eng kam tasdiqlangan xato */
+const MIN_FOUND_ERRORS = 2;
 
 /** Medalga da'vogar xodimning davrdagi ishi */
 interface Candidate {
@@ -58,7 +58,6 @@ export interface MedalNomination {
 const ROUND_TITLES: Record<MedalRound, string> = {
   WEEKLY: 'Hafta qahramonlari aniqlandi! Barcha yutuqdorlarni tabriklaymiz!',
   MONTHLY: 'Oylik qahramonlar aniqlandi! Oyning eng zo\'rlari:',
-  QUARTERLY: 'Choraklik qahramonlar aniqlandi! Ular haqiqiy afsonalar:',
   YEARLY: 'Yil yulduzlari aniqlandi! Butun kompaniya qahramoni:',
 };
 
@@ -120,7 +119,7 @@ export class MedalService {
   }
 
   /** Hamkasblarining eng ko'p xatosini topgan. Faqat admin 0 dan yuqori ball qo'ygan xato sanaladi */
-  private static async getTopFinder(startDate: Date, endDate: Date, candidates: Candidate[], minErrors: number) {
+  private static async getTopFinder(startDate: Date, endDate: Date, candidates: Candidate[]) {
     const errors = await prisma.taskError.findMany({
       where: { date: { gte: startDate, lte: endDate }, adminRating: { gt: 0 } },
       select: { createdById: true, workerId: true },
@@ -130,7 +129,7 @@ export class MedalService {
         userId,
         found: errors.filter((e) => e.createdById === userId && e.workerId !== null && e.workerId !== userId).length,
       }))
-      .filter(({ found }) => found >= minErrors);
+      .filter(({ found }) => found >= MIN_FOUND_ERRORS);
     return best(finders, (f) => f.found);
   }
 
@@ -142,7 +141,6 @@ export class MedalService {
   static nominate(round: MedalRound, { start, end, key }: MedalPeriod): Promise<MedalNomination[]> {
     if (round === 'WEEKLY') return this.calculateWeeklyWinners(start, end, key);
     if (round === 'MONTHLY') return this.calculateMonthlyWinners(start, end, key);
-    if (round === 'QUARTERLY') return this.calculateQuarterlyWinners(start, end, key);
     return this.calculateYearlyWinners(start, end, key);
   }
 
@@ -158,7 +156,7 @@ export class MedalService {
     const errors = await this.getErrorCounts(startDate, endDate);
     const fastest = best(candidates, (c) => c.stages);
     const flawless = best(candidates.filter((c) => !errors.has(c.userId)), (c) => c.stages);
-    const finder = await this.getTopFinder(startDate, endDate, candidates, MIN_FOUND_ERRORS.EAGLE_EYE);
+    const finder = await this.getTopFinder(startDate, endDate, candidates);
 
     const nominations: MedalNomination[] = [];
     if (fastest) {
@@ -240,36 +238,6 @@ export class MedalService {
         reason: `Kechasi 22:00-06:00 oralig'ida eng ko'p jarayon bajardi (${owl.nightStages} ta)`,
         cashBonus: 200000,
         xpBonus: 40,
-      });
-    }
-    return nominations;
-  }
-
-  // Choraklik medallar: COMPANY_PILLAR, PROBLEM_SOLVER
-  static async calculateQuarterlyWinners(startDate: Date, endDate: Date, period: string): Promise<MedalNomination[]> {
-    const candidates = await this.getCandidates(startDate, endDate, MIN_TASKS.QUARTERLY);
-    const topKd = this.getTopKd(candidates, await this.getErrorCounts(startDate, endDate));
-    const finder = await this.getTopFinder(startDate, endDate, candidates, MIN_FOUND_ERRORS.PROBLEM_SOLVER);
-
-    const nominations: MedalNomination[] = [];
-    if (topKd) {
-      nominations.push({
-        userId: topKd.userId,
-        medalType: 'COMPANY_PILLAR',
-        period,
-        reason: `Chorak davomida eng baland K/D (${topKd.kd.toFixed(2)})`,
-        cashBonus: 1500000,
-        xpBonus: 300,
-      });
-    }
-    if (finder) {
-      nominations.push({
-        userId: finder.userId,
-        medalType: 'PROBLEM_SOLVER',
-        period,
-        reason: `Chorakda eng ko'p xato topdi (${finder.found} ta)`,
-        cashBonus: 1000000,
-        xpBonus: 200,
       });
     }
     return nominations;

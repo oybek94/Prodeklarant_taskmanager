@@ -57,6 +57,9 @@ export function formatPeriod(period: string) {
   return period;
 }
 
+/** 2026-12-31 dan berilmaydi. Oldin olgan xodimning medali profilida qoladi */
+export const DISCONTINUED_MEDALS: readonly MedalType[] = ['COMPANY_PILLAR', 'PROBLEM_SOLVER'];
+
 export const MEDAL_DETAILS: Record<MedalType, { name: string; description: string; /** Olish sharti: backend medalService.ts MIN_TASKS bilan bir xil bo'lsin */ condition: string; icon: string; image: string; color: string; bgClass: string; tier: 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY'; cashBonus: number; xpBonus: number }> = {
   FAST_WORKER: {
     name: 'Entry Fragger',

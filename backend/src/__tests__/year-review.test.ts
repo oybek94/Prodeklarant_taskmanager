@@ -225,10 +225,10 @@ describe('API', () => {
       m.db.userMedal.findFirst.mockResolvedValue({ user: { name: 'Ali' } });
     });
 
-    it("avval dekabr, 4-chorak va yil medallari, keyin istoriya va xabar", async () => {
+    it("avval dekabr va yil medallari, keyin istoriya va xabar", async () => {
       expect(await call('POST', '/start')).toEqual({ status: 201, body: { openedAt: OPENED.openedAt, star: 'Ali' } });
-      expect(m.runRound.mock.calls.map(([round, now]) => [round, lastFinishedPeriod(round, now).key])).toEqual([['MONTHLY', '2026-12'], ['QUARTERLY', '2026-Q4'], ['YEARLY', '2026']]);
-      expect(m.runRound.mock.invocationCallOrder[2]).toBeLessThan(m.db.yearReviewOpening.create.mock.invocationCallOrder[0]);
+      expect(m.runRound.mock.calls.map(([round, now]) => [round, lastFinishedPeriod(round, now).key])).toEqual([['MONTHLY', '2026-12'], ['YEARLY', '2026']]);
+      expect(m.runRound.mock.invocationCallOrder[1]).toBeLessThan(m.db.yearReviewOpening.create.mock.invocationCallOrder[0]);
       expect(m.db.yearReviewOpening.create).toHaveBeenCalledWith({ data: { year: 2026 } });
       expect(m.db.user.findMany).toHaveBeenCalledWith({ where: { active: true, role: { not: 'ADMIN' } }, select: { id: true } });
       expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ userIds: [7, 8], title: '2026-yilingiz tayyor', actionUrl: '/yilim' }));
@@ -238,7 +238,7 @@ describe('API', () => {
     it('yanvarda bosilsa ham tugagan yil uchun', async () => {
       vi.setSystemTime(at('2027-01-05T06:00:00Z'));
       expect((await call('POST', '/start')).status).toBe(201);
-      expect(m.runRound.mock.calls.map(([round, now]) => lastFinishedPeriod(round, now).key)).toEqual(['2026-12', '2026-Q4', '2026']);
+      expect(m.runRound.mock.calls.map(([round, now]) => lastFinishedPeriod(round, now).key)).toEqual(['2026-12', '2026']);
     });
 
     it("faqat direktor, 25-dekabrdan, bir marta", async () => {

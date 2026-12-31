@@ -11,7 +11,13 @@ const m = vi.hoisted(() => ({ state: {} as State }));
 
 vi.mock('../prisma', () => ({
   prisma: {
-    task: { findUnique: vi.fn(async () => m.state.task) },
+    task: {
+      findUnique: vi.fn(async ({ include }: { include?: { kpiLogs?: { where?: { stageName?: { not?: string } } } } } = {}) => {
+        const skip = include?.kpiLogs?.where?.stageName?.not;
+        const logs = m.state.task?.kpiLogs as { stageName: string }[] | undefined;
+        return m.state.task && logs && skip ? { ...m.state.task, kpiLogs: logs.filter((l) => l.stageName !== skip) } : m.state.task;
+      }),
+    },
     statePayment: { findFirst: vi.fn(async () => m.state.statePayment) },
     certifierFeeConfig: { findFirst: vi.fn(async () => m.state.certConfig) },
   },
@@ -115,6 +121,15 @@ describe('getTaskDetail — moliyaviy hisobot', () => {
   it.each(scenarios)('%s', async (_n, state) => {
     m.state = state;
     expect(norm(await getTaskDetail(1, rate))).toMatchSnapshot();
+  });
+
+  it("Ace medalining eski jurnal yozuvi fura xarajatiga kirmaydi", async () => {
+    const base = scenarios[0][1];
+    m.state = base;
+    const before = await getTaskDetail(1, rate);
+    const medalLog = kpi(2, 'MANAGER', { id: 99, stageName: 'Sifat Indeksi (Quality Score)', amount: D(0), currency: 'UZS', amount_uzs: D(1000000) });
+    m.state = { ...base, task: { ...base.task, kpiLogs: [...(base.task?.kpiLogs as unknown[]), medalLog] } };
+    expect(norm(await getTaskDetail(1, rate))).toEqual(norm(before));
   });
 
   it("KPI javobida role chiqmaydi, passwordHash so'ralmaydi", async () => {

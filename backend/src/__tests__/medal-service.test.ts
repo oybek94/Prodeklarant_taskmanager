@@ -54,7 +54,7 @@ vi.mock('../prisma', () => {
     notification: {
       create: async ({ data }: { data: Omit<Notif, 'id'> }) => { const row = { id: db.notifications.length + 1, ...data }; db.notifications.push(row); return row; },
     },
-    kpiLog: { create: async () => ({}) },
+    // kpiLog ataylab yo'q: medal puli fura xarajatiga yozilmasligi kerak, yozilsa test yiqiladi
     $transaction: async (run: (tx: unknown) => Promise<unknown>) => {
       if (db.conflicts > 0) { db.conflicts -= 1; throw Object.assign(new Error('conflict'), { code: 'P2034' }); }
       return run(prisma);

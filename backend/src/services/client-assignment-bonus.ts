@@ -2,6 +2,7 @@ import { PrismaClient, Prisma, ContractPaymentType } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { computeContractPaymentSplit } from './contract-payment-split';
 import { amountInUzs, warnSkippedUzs } from '../utils/money';
+import { stageKpiOnly } from '../utils/stage-kpi';
 
 const XIZMAT_HAQI_CONTRACT_TYPES: ContractPaymentType[] = ['TRANSFER_ONLY', 'CASH_ONLY', 'MIXED'];
 
@@ -67,6 +68,7 @@ export async function computeClientAssignmentBonusBreakdown(
     include: {
       client: true,
       kpiLogs: {
+        where: stageKpiOnly,
         include: { user: { select: { id: true, role: true, name: true } } },
         orderBy: { createdAt: 'asc' },
       },

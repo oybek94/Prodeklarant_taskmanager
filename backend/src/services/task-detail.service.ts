@@ -6,6 +6,7 @@ import { getExchangeRate } from './exchange-rate';
 import { calculateAmountUzs } from './monetary-validation';
 import { shouldDeductGovernmentFees, computeContractPaymentSplit } from './contract-payment-split';
 import { psrIn } from './task-money';
+import { stageKpiOnly } from '../utils/stage-kpi';
 
 /**
  * Vazifa kartochkasi — GET /tasks/:id.
@@ -73,6 +74,7 @@ const taskDetailInclude = {
   transactions: true,
   // Bitta so'rov: hisobot uchun role, javob uchun id/name/email (oldin ikki marta o'qilardi)
   kpiLogs: {
+    where: stageKpiOnly,
     orderBy: { createdAt: 'asc' },
     include: { user: { select: { id: true, name: true, email: true, role: true } } },
   },

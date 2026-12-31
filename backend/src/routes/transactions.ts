@@ -11,6 +11,7 @@ import { buildTransactionListArgs, TRANSACTION_ORDER } from './transactions.quer
 import { monthPeriods, monthlyStats, TOTALS_SELECT, totalsByDay, totalsOf } from './transactions.totals';
 import { getClientBonusBalance } from '../services/client-assignment-bonus';
 import { getMedalBonusBalance } from '../services/medal-bonus';
+import { stageKpiOnly } from '../utils/stage-kpi';
 import { warnSkippedUzs } from '../utils/money';
 import { endOfTashkentDay, startOfTashkentDay, tashkentDateKey } from '../utils/tashkent-time';
 
@@ -187,6 +188,7 @@ router.get('/worker-stats', requireAuth('ADMIN'), async (req: AuthRequest, res) 
   try {
     // KPI jami ishlab topilgan summa — aggregate bilan (findMany o'rniga)
     const kpiAgg = await prisma.kpiLog.aggregate({
+      where: stageKpiOnly,
       _sum: {
         amount_uzs: true,
       },

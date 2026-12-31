@@ -51,8 +51,6 @@ export interface MedalNomination {
   reason: string;
   cashBonus: number;
   xpBonus: number;
-  /** Sifat mukofoti KpiLog'ga ham yoziladi (amount = 0), unga vazifa kerak */
-  kpiTaskId?: number;
 }
 
 const ROUND_TITLES: Record<MedalRound, string> = {
@@ -211,7 +209,6 @@ export class MedalService {
         reason: `${c.taskIds.length} ta furada birorta ham xato qilmadi`,
         cashBonus: QUALITY_CASH_UZS - (paidForKd.has(c.userId) ? KD_CASH_UZS : 0),
         xpBonus: QUALITY_XP - (paidForKd.has(c.userId) ? KD_XP : 0),
-        kpiTaskId: c.taskIds[0],
       }));
 
     // Sifat mukofotini (1 mln) olgan odamga shu oy uchun yana K/D mukofoti qo'shilmaydi
@@ -273,21 +270,6 @@ export class MedalService {
           data: { userId: nom.userId, medalType: nom.medalType, period: nom.period, cashBonus: nom.cashBonus, xpBonus: nom.xpBonus },
         });
         await tx.user.update({ where: { id: nom.userId }, data: { xp: { increment: nom.xpBonus } } });
-        if (nom.kpiTaskId) {
-          await tx.kpiLog.create({
-            data: {
-              userId: nom.userId,
-              taskId: nom.kpiTaskId,
-              stageName: 'Sifat Indeksi (Quality Score)',
-              amount: 0,
-              currency: 'UZS',
-              amount_uzs: nom.cashBonus,
-              amount_original: nom.cashBonus,
-              currency_universal: 'UZS',
-              exchange_rate: 1,
-            },
-          });
-        }
         return tx.notification.create({
           data: {
             userId: nom.userId,

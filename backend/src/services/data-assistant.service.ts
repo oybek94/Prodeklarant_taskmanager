@@ -1,6 +1,7 @@
 import OpenAIClient from '../ai/openai.client';
 import { Client } from 'pg';
 import { z } from 'zod';
+import { assistantSystemPrompt } from '../ai/data-assistant-schema';
 import { assistantModel, samplingParams } from '../ai/models';
 import { redactSensitive } from '../middleware/audit';
 
@@ -84,37 +85,13 @@ export async function runReadOnlyQuery(query: string): Promise<QueryResult> {
   }
 }
 
-// AI tushunishi uchun bazaning qisqartirilgan sxemasi (System Prompt uchun)
-const DATABASE_SCHEMA = `
-Siz Prodeklarant biznes tizimining ma'lumotlar tahlilchisisiz.
-Quyida PostgreSQL bazasidagi asosiy jadvallar va ularning ustunlari keltirilgan.
-
-MUHIM QOIDA (PostgreSQL va Prisma uchun):
-Jadval va ustun nomlari case-sensitive (katta-kichik harfga sezgir) bo'lgani uchun, SQL yozayotganda barcha jadval va ustun nomlarini DOIM qo'shtirnoqqa (double quotes) oling!
-Masalan: SELECT "id", "name" FROM "User" WHERE "role" = 'ADMIN'; (SELECT * FROM User deb yozish XATO!)
-
-Jadvallar (Aynan shu nomlar bilan qo'shtirnoq ichida yozing):
-1. "User" (xodimlar): "id", "name", "email", "role", "branchId", "xp", "active".
-2. "Branch" (filiallar): "id", "name".
-3. "Client" (mijozlar): "id", "name", "phone", "dealAmount".
-4. "Task" (ishlar/topshiriqlar): "id", "clientId", "branchId", "status", "createdById", "createdAt", "snapshotDealAmount".
-5. "TaskStage" (ish bosqichlari): "id", "taskId", "name", "status", "assignedToId", "price".
-6. "Transaction" (moliya/to'lovlar): "id", "type", "amount", "currency", "paymentMethod", "date", "clientId", "workerId", "branchId".
-7. "Invoice" (hisob-fakturalar): "id", "invoiceNumber", "taskId", "clientId", "branchId", "totalAmount", "currency", "date".
-8. "KpiLog" (xodimlar bonusi): "id", "userId", "taskId", "stageName", "amount", "createdAt", "currency".
-
-Qo'shimcha Qoidalar: 
-- So'rovlar (query) xavfsiz va faqat o'qish (SELECT) uchun mo'ljallangan bo'lishi shart.
-- Vaqtlar UTC da saqlanadi, sanalarni hisoblashda buni inobatga oling.
-`;
-
 export class DataAssistantService {
   /**
    * Foydalanuvchining savoliga javob berish uchun Agent mantig'i
    */
   public async askQuestion(question: string, conversationHistory: AssistantHistory = []): Promise<string> {
     const messages: any[] = [
-      { role: 'system', content: DATABASE_SCHEMA },
+      { role: 'system', content: assistantSystemPrompt() },
       ...conversationHistory,
       { role: 'user', content: question },
     ];

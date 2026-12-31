@@ -112,6 +112,14 @@ describe('calculateWorkerRanking', () => {
     expect(yearly.find((r) => r.userId === 2)?.completedStages).toBe(13);
   });
 
+  it("teng XP da ko'proq fura, keyin kamroq xato qilgan oldinda", async () => {
+    m.errorFindMany.mockResolvedValue([]);
+    m.noteGroupBy.mockResolvedValue([]);
+    m.stageFindMany.mockResolvedValue([[1, 10], [1, 10], [2, 11], [2, 12], [3, 13], [3, 14]].map(([assignedToId, taskId]) => ({ assignedToId, taskId })));
+    m.errorGroupBy.mockResolvedValue([{ workerId: 2, _count: 1 }]);
+    expect((await calculateWorkerRanking(START, END, {})).map((r) => r.name)).toEqual(['Vali', 'Bek', 'Ali']);
+  });
+
   it('workerId/branchId filtri bosqich so\'roviga tushadi', async () => {
     await calculateWorkerRanking(START, END, { workerId: 7, branchId: 2 });
     const where = m.stageFindMany.mock.calls[0][0].where;

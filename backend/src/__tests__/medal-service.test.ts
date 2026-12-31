@@ -196,6 +196,49 @@ describe('eng kam ish: haftada 10, oyda 35', () => {
   });
 });
 
+describe('teng natija', () => {
+  const MONDAY = uzt('2026-12-28T00:05:00');
+  /** `stages` ta bosqich `tasks` ta furada; oxirgisi `last` da yopilgan */
+  const close = (userId: number, stages: number, tasks: number, last: string) => {
+    for (let i = 0; i < stages; i++) db.stages.push({ assignedToId: userId, taskId: userId * 1000 + (i % tasks), completedAt: uzt(i === stages - 1 ? last : '2026-12-21T09:00:00') });
+  };
+  const weekly = async () => { await MedalService.runRound('WEEKLY', MONDAY); return db.medals.map((m) => [m.medalType, m.userId]); };
+
+  it("bosqichlar teng bo'lsa ko'proq fura qilganga beriladi", async () => {
+    close(2, 31, 12, '2026-12-22T10:00:00');
+    close(3, 31, 16, '2026-12-25T10:00:00');
+    expect(await weekly()).toEqual([['FAST_WORKER', 3], ['SHIELD', 3]]);
+  });
+
+  it("furalar ham teng bo'lsa kamroq xato qilganga beriladi", async () => {
+    close(2, 31, 12, '2026-12-22T10:00:00');
+    close(3, 31, 12, '2026-12-25T10:00:00');
+    found(3, 2, 1);
+    expect(await weekly()).toEqual([['FAST_WORKER', 3], ['SHIELD', 3]]);
+  });
+
+  it("hammasi teng bo'lsa natijaga oldin yetganga beriladi", async () => {
+    close(2, 31, 12, '2026-12-25T10:00:00');
+    close(3, 31, 12, '2026-12-22T10:00:00');
+    expect(await weekly()).toEqual([['FAST_WORKER', 3], ['SHIELD', 3]]);
+  });
+
+  it("natija teng bo'lmasa fura soni hal qilmaydi", async () => {
+    close(2, 32, 12, '2026-12-25T10:00:00');
+    close(3, 31, 16, '2026-12-22T10:00:00');
+    expect(await weekly()).toEqual([['FAST_WORKER', 2], ['SHIELD', 2]]);
+  });
+
+  it("topilgan xatolar soni teng bo'lsa ham shu qoida", async () => {
+    close(2, 30, 12, '2026-12-22T10:00:00');
+    close(3, 20, 16, '2026-12-22T10:00:00');
+    found(2, 3, 2);
+    found(3, 2, 2);
+    await weekly();
+    expect(given('EAGLE_EYE').map((m) => m.userId)).toEqual([3]);
+  });
+});
+
 describe('xato topish medallari', () => {
   const MONDAY = uzt('2026-12-28T00:05:00');
   beforeEach(() => { work(2, 20, '2026-12-23'); work(3, 15, '2026-12-23'); });

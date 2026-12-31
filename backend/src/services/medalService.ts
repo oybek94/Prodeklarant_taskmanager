@@ -32,11 +32,20 @@ interface Candidate {
   taskIds: number[];
   /** 22:00–06:00 da yopilgan bosqichlar, Toshkent vaqti */
   nightStages: number;
+  /** Davrdagi oxirgi bosqichini yopgan lahza (ms) */
+  lastStageAt: number;
 }
 
-/** Eng katta natija egasi; teng bo'lsa ro'yxatda oldin turgani */
-function best<T>(items: T[], score: (item: T) => number): T | undefined {
-  return items.reduce<T | undefined>((top, item) => (top === undefined || score(item) > score(top) ? item : top), undefined);
+type ErrorCounts = Map<number | null, number>;
+
+/** Eng katta natija egasi. Teng bo'lsa: ko'proq fura, keyin kamroq xato, keyin natijaga oldin yetgani */
+function best(candidates: Candidate[], errors: ErrorCounts, score: (c: Candidate) => number): Candidate | undefined {
+  const errorsOf = (c: Candidate) => errors.get(c.userId) ?? 0;
+  return [...candidates].sort((a, b) =>
+    score(b) - score(a)
+    || b.taskIds.length - a.taskIds.length
+    || errorsOf(a) - errorsOf(b)
+    || a.lastStageAt - b.lastStageAt)[0];
 }
 
 const isNight = (date: Date) => {
@@ -100,13 +109,14 @@ export class MedalService {
           stages: own.length,
           taskIds: [...new Set(own.map((s) => s.taskId))],
           nightStages: own.filter((s) => s.completedAt && isNight(s.completedAt)).length,
+          lastStageAt: Math.max(...own.map((s) => Number(s.completedAt))),
         };
       })
       .filter((c) => c.taskIds.length >= minTasks);
   }
 
   /** Xodim bo'yicha qilingan xatolar soni. Admin 0 ball qo'ygani xato emas; hali baholanmagani sanaladi */
-  private static async getErrorCounts(startDate: Date, endDate: Date): Promise<Map<number | null, number>> {
+  private static async getErrorCounts(startDate: Date, endDate: Date): Promise<ErrorCounts> {
     const errors = await prisma.taskError.groupBy({
       by: ['workerId'],
       // `not: 0` yozilsa, SQL da baholanmagan (null) xatolar ham tushib qolardi
@@ -117,23 +127,21 @@ export class MedalService {
   }
 
   /** Hamkasblarining eng ko'p xatosini topgan. Faqat admin 0 dan yuqori ball qo'ygan xato sanaladi */
-  private static async getTopFinder(startDate: Date, endDate: Date, candidates: Candidate[]) {
-    const errors = await prisma.taskError.findMany({
+  private static async getTopFinder(startDate: Date, endDate: Date, candidates: Candidate[], errors: ErrorCounts) {
+    const confirmed = await prisma.taskError.findMany({
       where: { date: { gte: startDate, lte: endDate }, adminRating: { gt: 0 } },
       select: { createdById: true, workerId: true },
     });
-    const finders = candidates
-      .map(({ userId }) => ({
-        userId,
-        found: errors.filter((e) => e.createdById === userId && e.workerId !== null && e.workerId !== userId).length,
-      }))
-      .filter(({ found }) => found >= MIN_FOUND_ERRORS);
-    return best(finders, (f) => f.found);
+    const foundBy = ({ userId }: Candidate) => confirmed.filter((e) => e.createdById === userId && e.workerId !== null && e.workerId !== userId).length;
+    const top = best(candidates.filter((c) => foundBy(c) >= MIN_FOUND_ERRORS), errors, foundBy);
+    return top && { userId: top.userId, found: foundBy(top) };
   }
 
   /** K/D: bosqichlar soni ÷ xatolar soni */
-  private static getTopKd(candidates: Candidate[], errors: Map<number | null, number>) {
-    return best(candidates.map(({ userId, stages }) => ({ userId, kd: stages / (errors.get(userId) || 1) })), (c) => c.kd);
+  private static getTopKd(candidates: Candidate[], errors: ErrorCounts) {
+    const kdOf = (c: Candidate) => c.stages / (errors.get(c.userId) || 1);
+    const top = best(candidates, errors, kdOf);
+    return top && { userId: top.userId, kd: kdOf(top) };
   }
 
   static nominate(round: MedalRound, { start, end, key }: MedalPeriod): Promise<MedalNomination[]> {
@@ -152,9 +160,9 @@ export class MedalService {
   static async calculateWeeklyWinners(startDate: Date, endDate: Date, period: string): Promise<MedalNomination[]> {
     const candidates = await this.getCandidates(startDate, endDate, MIN_TASKS.WEEKLY);
     const errors = await this.getErrorCounts(startDate, endDate);
-    const fastest = best(candidates, (c) => c.stages);
-    const flawless = best(candidates.filter((c) => !errors.has(c.userId)), (c) => c.stages);
-    const finder = await this.getTopFinder(startDate, endDate, candidates);
+    const fastest = best(candidates, errors, (c) => c.stages);
+    const flawless = best(candidates.filter((c) => !errors.has(c.userId)), errors, (c) => c.stages);
+    const finder = await this.getTopFinder(startDate, endDate, candidates, errors);
 
     const nominations: MedalNomination[] = [];
     if (fastest) {
@@ -226,7 +234,7 @@ export class MedalService {
       });
     }
 
-    const owl = best(candidates.filter((c) => c.nightStages > 0), (c) => c.nightStages);
+    const owl = best(candidates.filter((c) => c.nightStages > 0), errors, (c) => c.nightStages);
     if (owl) {
       nominations.push({
         userId: owl.userId,

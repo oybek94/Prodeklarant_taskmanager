@@ -150,7 +150,8 @@ export async function calculateWorkerRanking(
       invoiceCount: uniqueTasks.get(w.id)?.size || 0,
       errorCount: errorCount.get(w.id) || 0,
     }))
-    .sort((a, b) => (b.completedStages - a.completedStages) || a.name.localeCompare(b.name));
+    // Teng XP da medallardagi qoida: ko'proq fura, keyin kamroq xato
+    .sort((a, b) => (b.completedStages - a.completedStages) || (b.invoiceCount - a.invoiceCount) || (a.errorCount - b.errorCount) || a.name.localeCompare(b.name));
 }
 
 async function getWorkerCompletionRanking(f: StatsFilters) {

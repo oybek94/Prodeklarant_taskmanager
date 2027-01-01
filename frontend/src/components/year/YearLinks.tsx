@@ -9,15 +9,15 @@ import { useResource } from '../common/useResource';
 import { isStorySeen, reviewSeason } from './slides';
 import { useReviewOpen } from './useReviewOpen';
 
-/** Kimga qaysi havola: direktorga tayyorlash sahifasi, xodimga ochilgach istoriyasi */
+/** Kimga qaysi havola: direktorga boshlaguncha tayyorlash sahifasi, xodimga boshlangach istoriyasi */
 function useYearLink() {
   const { user } = useAuth();
   const year = reviewSeason(new Date());
   const { open, justOpened } = useReviewOpen(user ? year : null);
   if (!user || year === null || open === undefined) return null;
   const admin = user.role === 'ADMIN';
-  if (!admin && !open) return null;
-  return { year, open, justOpened, admin, name: user.name, to: admin ? '/yil-yakuni' : '/yilim' };
+  if (admin === open) return null;
+  return { year, justOpened, admin, name: user.name, to: admin ? '/yil-yakuni' : '/yilim' };
 }
 
 const GOLD = 'flex h-12 flex-none items-center justify-center rounded-xl bg-[#FFCB57] px-6 font-bold text-[#062B52] no-underline transition-colors hover:bg-[#FFD980]';
@@ -61,8 +61,7 @@ export function YearRing() {
 /** Dashboard tepasidagi lenta */
 export function YearBanner() {
   const link = useYearLink();
-  // Ochilgach direktorda qiladigan ish qolmaydi
-  if (!link || (link.admin && link.open)) return null;
+  if (!link) return null;
   return (
     <section aria-label={`${link.year}-yil yakuni`} className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl bg-[#062B52] px-6 py-5 text-[#FFFFFF]">
       <span aria-hidden="true" className="flex h-[76px] w-[76px] flex-none rounded-full border-4 border-[#FFCB57] p-1">

@@ -245,8 +245,8 @@ it('havolalar: xodimga ochilgach, direktorga boshlaguncha; profilda maqsad', asy
   expect(await show()).toEqual(['/yilim']);
   me = { id: 1, name: 'Direktor', role: 'ADMIN' };
   expect(await show()).toEqual(['/yil-yakuni', '/yil-yakuni', '/yilim']);
-  opened = true;
-  expect(await show()).toEqual(['/yil-yakuni', '/yilim']);
+  opened = true; // boshlangach direktorda ish qolmaydi: faqat profildagi havola
+  expect(await show()).toEqual(['/yilim']);
   vi.setSystemTime(new Date('2027-12-05T06:00:00Z')); // endi /yilim yangi yil haqida
   opened = false;
   expect(await show()).toEqual(['/yil-yakuni', '/yil-yakuni']);

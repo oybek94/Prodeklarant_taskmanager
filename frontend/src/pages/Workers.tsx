@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '@iconify/react';
-import { Link } from 'react-router-dom';
 import { ResourceBody } from '../components/common/ResourceCard';
 import { CARD, choice, DANGER, FIELD, MUTED, PRIMARY, SECONDARY } from '../components/common/ui';
 import { useResource } from '../components/common/useResource';
@@ -70,13 +69,10 @@ export default function Workers() {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 text-[#151A22] dark:text-gray-100">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0 text-[26px] leading-8 font-bold tracking-tight">Xodimlar</h1>
-        <div className="flex flex-wrap gap-2.5">
-          <Link to="/yil-yakuni" className={`${SECONDARY} no-underline`}><Icon icon="solar:play-circle-bold-duotone" className="h-5 w-5" aria-hidden="true" />Yil yakuni</Link>
-          <button type="button" onClick={() => setEditing('new')} className={PRIMARY}>
-            <Icon icon="solar:add-circle-bold-duotone" className="h-5 w-5" aria-hidden="true" />
-            Xodim qo'shish
-          </button>
-        </div>
+        <button type="button" onClick={() => setEditing('new')} className={PRIMARY}>
+          <Icon icon="solar:add-circle-bold-duotone" className="h-5 w-5" aria-hidden="true" />
+          Xodim qo'shish
+        </button>
       </div>
 
       <ResourceBody title="Xodimlar" resource={resource}>

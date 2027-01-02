@@ -259,143 +259,82 @@ export const checkItemsTare = (
 
 // --- Son -> So'z (rus tilida) ---
 
-/** Sonni rus tilida so'z bilan yozish (valyuta bilan) */
+/** Son bilan keladigan so'zning uch shakli: [1 доллар, 2 доллара, 5 долларов] */
+type RuForms = [one: string, few: string, many: string];
+
+const RU_CURRENCY_FORMS: Record<string, { unit: RuForms; sub: RuForms }> = {
+  USD: { unit: ['доллар США', 'доллара США', 'долларов США'], sub: ['цент', 'цента', 'центов'] },
+  RUB: { unit: ['рубль РФ', 'рубля РФ', 'рублей РФ'], sub: ['копейка', 'копейки', 'копеек'] },
+  EUR: { unit: ['евро', 'евро', 'евро'], sub: ['евроцент', 'евроцента', 'евроцентов'] },
+  UZS: { unit: ['узбекский сум', 'узбекских сума', 'узбекских сум'], sub: ['тиин', 'тиин', 'тиин'] },
+};
+
+const RU_SCALES: { value: number; forms: RuForms; feminine?: boolean }[] = [
+  { value: 1_000_000_000, forms: ['миллиард', 'миллиарда', 'миллиардов'] },
+  { value: 1_000_000, forms: ['миллион', 'миллиона', 'миллионов'] },
+  { value: 1000, forms: ['тысяча', 'тысячи', 'тысяч'], feminine: true },
+];
+
+/** Oxirgi raqamga qaraladi: 21 доллар, 22 доллара; 11–14 esa doim ko'plikda — 11 долларов */
+const ruForm = (n: number, [one, few, many]: RuForms): string => {
+  const lastTwo = n % 100;
+  const last = n % 10;
+  if (lastTwo >= 11 && lastTwo <= 14) return many;
+  if (last === 1) return one;
+  return last >= 2 && last <= 4 ? few : many;
+};
+
+const RU_ONES = [
+  '', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять',
+  'десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать',
+  'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать',
+];
+const RU_TENS = ['', '', 'двадцать', 'тридцать', 'сорок', 'пятьдесят', 'шестьдесят', 'семьдесят', 'восемьдесят', 'девяносто'];
+const RU_HUNDREDS = ['', 'сто', 'двести', 'триста', 'четыреста', 'пятьсот', 'шестьсот', 'семьсот', 'восемьсот', 'девятьсот'];
+
+/** 0–999 oralig'i so'zda. `feminine` — "тысяча" uchun: одна, две */
+const ruBlockWords = (n: number, feminine = false): string[] => {
+  const rest = n % 100;
+  const ones = rest < 20 ? rest : rest % 10;
+  const onesWord = feminine && ones === 1 ? 'одна' : feminine && ones === 2 ? 'две' : RU_ONES[ones];
+  return [RU_HUNDREDS[Math.floor(n / 100)], rest < 20 ? '' : RU_TENS[Math.floor(rest / 10)], onesWord].filter(Boolean);
+};
+
+/**
+ * Sonni rus tilida so'z bilan yozish (valyuta bilan) — «Сумма прописью».
+ * Manfiy/noto'g'ri qiymat nol deb olinadi; summa 2 kasrgacha yaxlitlanadi —
+ * jadvaldagi "Всего" bilan bir xil bo'lishi uchun.
+ */
 export const numberToWordsRu = (num: number, currency: string): string => {
   const cur = currency && String(currency).trim() ? String(currency).trim().toUpperCase() : 'USD';
-  const ones = ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'];
-  const tens = [
-    '',
-    '',
-    'двадцать',
-    'тридцать',
-    'сорок',
-    'пятьдесят',
-    'шестьдесят',
-    'семьдесят',
-    'восемьдесят',
-    'девяносто',
-  ];
-  const teens = [
-    'десять',
-    'одиннадцать',
-    'двенадцать',
-    'тринадцать',
-    'четырнадцать',
-    'пятнадцать',
-    'шестнадцать',
-    'семнадцать',
-    'восемнадцать',
-    'девятнадцать',
-  ];
-  const hundreds = [
-    '',
-    'сто',
-    'двести',
-    'триста',
-    'четыреста',
-    'пятьсот',
-    'шестьсот',
-    'семьсот',
-    'восемьсот',
-    'девятьсот',
-  ];
+  const { unit, sub } = RU_CURRENCY_FORMS[cur] || RU_CURRENCY_FORMS.UZS;
 
-  /** 0–999 oralig'ini so'zda ifodalaydi */
-  const convertBlock = (n: number): string => {
-    if (n === 0) return '';
-    let r = '';
-    const h = Math.floor(n / 100);
-    if (h > 0 && h <= 9) r += hundreds[h] + ' ';
-    const rem = n % 100;
-    if (rem >= 10 && rem < 20) return (r + teens[rem - 10]).trim();
-    const t = Math.floor(rem / 10),
-      o = rem % 10;
-    if (t > 0) r += tens[t] + ' ';
-    if (o > 0) r += ones[o];
-    return r.trim();
-  };
+  const safe = Number.isFinite(num) && num > 0 ? round2(num) : 0;
+  const whole = Math.floor(safe);
+  const dec = Math.round((safe - whole) * 100);
 
-  const zeroPhrase =
-    cur === 'USD'
-      ? 'ноль долларов США'
-      : cur === 'RUB'
-        ? 'ноль рублей РФ'
-        : cur === 'EUR'
-          ? 'ноль евро'
-          : 'ноль узбекских сум';
-  if (!Number.isFinite(num) || num < 0) return zeroPhrase;
-  if (num === 0) return zeroPhrase;
-
-  // So'z bilan yozishdan oldin ham 2 kasrgacha yaxlitlanadi — jadvaldagi
-  // "Всего" qiymati bilan bir xil bo'lishi uchun
-  const rounded = round2(num);
-  const whole = Math.floor(rounded);
-  const dec = Math.round((rounded - whole) * 100);
-  let result = '';
-
-  const millions = Math.floor(whole / 1_000_000);
-  const restAfterMillions = whole % 1_000_000;
-  const th = Math.floor(restAfterMillions / 1000);
-  const rem = whole % 1000;
-
-  if (millions > 0) {
-    if (millions === 1) result += 'один миллион ';
-    else if (millions >= 2 && millions <= 4) result += convertBlock(millions) + ' миллиона ';
-    else if (millions >= 5 && millions <= 20) result += convertBlock(millions) + ' миллионов ';
-    else {
-      const mMod = millions % 100;
-      if (mMod === 1 && millions % 10 === 1 && millions % 100 !== 11)
-        result += convertBlock(millions) + ' миллион ';
-      else if (mMod >= 2 && mMod <= 4 && (mMod < 10 || mMod >= 20))
-        result += convertBlock(millions) + ' миллиона ';
-      else result += convertBlock(millions) + ' миллионов ';
-    }
+  const words: string[] = [];
+  let rest = whole;
+  for (const { value, forms, feminine } of RU_SCALES) {
+    const count = Math.floor(rest / value);
+    rest %= value;
+    if (count > 0) words.push(...ruBlockWords(count, feminine), ruForm(count, forms));
   }
+  words.push(...(whole === 0 ? ['ноль'] : ruBlockWords(rest)), ruForm(whole, unit));
+  if (dec > 0) words.push(String(dec), ruForm(dec, sub));
 
-  if (th > 0) {
-    if (th === 1) result += 'одна тысяча ';
-    else if (th >= 2 && th <= 4) result += convertBlock(th) + ' тысячи ';
-    else if (th >= 5 && th <= 20) result += convertBlock(th) + ' тысяч ';
-    else {
-      const tMod = th % 100;
-      if (th % 10 === 1 && tMod !== 11) result += convertBlock(th) + ' тысяча ';
-      else if (tMod >= 2 && tMod <= 4 && (tMod < 10 || tMod >= 20)) result += convertBlock(th) + ' тысячи ';
-      else result += convertBlock(th) + ' тысяч ';
-    }
-  }
-
-  if (rem > 0) result += convertBlock(rem);
-
-  if (cur === 'USD') {
-    if (whole === 1) result += ' доллар США';
-    else if (whole < 5) result += ' доллара США';
-    else result += ' долларов США';
-  } else if (cur === 'RUB') {
-    if (whole === 1) result += ' рубль РФ';
-    else if (whole >= 2 && whole <= 4) result += ' рубля РФ';
-    else result += ' рублей РФ';
-  } else if (cur === 'EUR') {
-    if (whole === 1) result += ' евро';
-    else if (whole >= 2 && whole <= 4) result += ' евро';
-    else result += ' евро';
-  } else {
-    result += ' узбекских сум';
-  }
-
-  const fracWord =
-    cur === 'USD' ? 'центов' : cur === 'RUB' ? 'копеек' : cur === 'EUR' ? 'евроцентов' : 'тиин';
-  if (dec > 0) result += ` ${dec} ${fracWord}`;
+  const result = words.join(' ');
   return result.charAt(0).toUpperCase() + result.slice(1);
 };
 
 // --- Son -> So'z (ingliz tilida) ---
 
 /** Valyuta birligining ingliz tilidagi nomlari */
-const EN_CURRENCY_UNITS: Record<string, { one: string; many: string; sub: string }> = {
-  USD: { one: 'US Dollar', many: 'US Dollars', sub: 'cents' },
-  EUR: { one: 'Euro', many: 'Euros', sub: 'eurocents' },
-  RUB: { one: 'Ruble', many: 'Rubles', sub: 'kopecks' },
-  UZS: { one: 'Sum', many: 'Sums', sub: 'tiyin' },
+const EN_CURRENCY_UNITS: Record<string, { one: string; many: string; subOne: string; sub: string }> = {
+  USD: { one: 'US Dollar', many: 'US Dollars', subOne: 'cent', sub: 'cents' },
+  EUR: { one: 'Euro', many: 'Euros', subOne: 'eurocent', sub: 'eurocents' },
+  RUB: { one: 'Ruble', many: 'Rubles', subOne: 'kopeck', sub: 'kopecks' },
+  UZS: { one: 'Sum', many: 'Sums', subOne: 'tiyin', sub: 'tiyin' },
 };
 
 /**
@@ -431,7 +370,7 @@ export const numberToWordsEn = (num: number, currency: string): string => {
 
   let result = whole === 0 ? 'zero' : convert(whole);
   result += whole === 1 ? ` ${u.one}` : ` ${u.many}`;
-  if (dec > 0) result += ` ${dec} ${u.sub}`;
+  if (dec > 0) result += ` ${dec} ${dec === 1 ? u.subOne : u.sub}`;
 
   return result.charAt(0).toUpperCase() + result.slice(1);
 };

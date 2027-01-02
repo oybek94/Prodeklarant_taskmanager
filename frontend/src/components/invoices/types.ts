@@ -17,6 +17,7 @@ export interface Invoice {
     branch?: { id: number; name: string };
     stages?: { name: string; status: string }[];
     _count?: { errors: number };
+    errors?: { stageName: string }[];
   };
   client?: {
     id: number;
@@ -71,11 +72,27 @@ export interface InvoicesFilters {
   endDate: string;
 }
 
+export const EMPTY_FILTERS: InvoicesFilters = { branchId: '', clientId: '', startDate: '', endDate: '' };
+
+/** Sana oralig'i bitta filtr hisoblanadi */
+export const activeFilterCount = ({ branchId, clientId, startDate, endDate }: InvoicesFilters): number =>
+  [branchId, clientId, startDate || endDate].filter(Boolean).length;
+
+export const datesReversed = ({ startDate, endDate }: InvoicesFilters): boolean => Boolean(startDate && endDate && endDate < startDate);
+
+/** Yordamchi ro'yxat (mijozlar, filiallar, shartnomalar) holati: «yo'q» va «yuklanmadi» adashmasin */
+export type ListState = 'loading' | 'ready' | 'failed';
+export type InvoiceLists = Record<'clients' | 'branches' | 'contracts', ListState>;
+
+/** Nusxa olinayotgan invoys */
+export interface CopySource { id: number; invoiceNumber: string }
+
 // Holat tablari: '' = hammasi
-export type InvoiceStatusTab = '' | 'run' | 'err' | 'done';
+export type InvoiceStatusTab = '' | 'new' | 'run' | 'err' | 'done';
 
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatusTab, string> = {
   '': 'Hammasi',
+  new: 'Boshlanmagan',
   run: 'Jarayonda',
   err: 'Xatolik',
   done: 'Tugallangan',
@@ -83,6 +100,7 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatusTab, string> = {
 
 export interface InvoiceStats {
   all: number;
+  new: number;
   run: number;
   done: number;
   err: number;

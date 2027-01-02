@@ -18,6 +18,9 @@ interface InvoicesViewProps {
   onRetry: () => void;
   totalCount: number;
   hasActiveFilters: boolean;
+  /** Sana oralig'i teskari: hech narsa topilmasligining sababi shu */
+  datesReversed: boolean;
+  onClearFilters: () => void;
   isMobile: boolean;
   canEdit: boolean;
   duplicatingInvoiceId: number | null;
@@ -32,7 +35,7 @@ interface InvoicesViewProps {
   totalPagesServer: number;
   startItem: number;
   endItem: number;
-  setCurrentPage: React.Dispatch<React.SetStateAction<number>>;
+  onPage: (page: number) => void;
 }
 
 const FONT = "font-['Onest',system-ui,sans-serif]";
@@ -63,11 +66,6 @@ const buildPageList = (current: number, total: number): (number | 'gap')[] => {
   return out;
 };
 
-const getTaskStageInfo = (invoice: Invoice) => {
-  const hasErrors = (invoice.task?._count?.errors ?? 0) > 0 && invoice.task?.status !== 'YAKUNLANDI';
-  return { hasErrors };
-};
-
 export const InvoicesView: React.FC<InvoicesViewProps> = ({
   invoices,
   loading,
@@ -75,6 +73,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   onRetry,
   totalCount,
   hasActiveFilters,
+  datesReversed,
+  onClearFilters,
   isMobile,
   canEdit,
   duplicatingInvoiceId,
@@ -88,7 +88,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   totalPagesServer,
   startItem,
   endItem,
-  setCurrentPage
+  onPage
 }) => {
   const navigate = useNavigate();
   const [widthRef, width] = useElementWidth<HTMLDivElement>();
@@ -112,10 +112,16 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
     return Boolean(isEarlyTask && !invoysStageReady);
   };
 
+  /** Boshqa tab, sahifa yoki filtr yuklanmoqda: eski qatorlar yangisi bilan adashmasin */
+  const refreshing = loading && invoices.length > 0;
   const pageButtonBase = 'min-w-[44px] h-11 rounded-[10px] text-sm font-semibold flex items-center justify-center transition-colors';
 
   return (
-    <div ref={widthRef} className={FONT}>
+    <div ref={widthRef} className={`relative ${FONT}`}>
+      <p role="status" className="sr-only">{refreshing ? 'Yuklanmoqda…' : ''}</p>
+      {/* 150 ms kechikish: tez kelgan javobda ekran miltillamaydi */}
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] animate-pulse bg-[#004E98] transition-opacity dark:bg-[#8FBFEA] motion-reduce:animate-none ${refreshing ? 'delay-150' : 'invisible'}`} />
+      <div aria-busy={refreshing || undefined} className={`transition-opacity ${refreshing ? 'opacity-45 delay-150' : ''}`}>
       {loadError && invoices.length > 0 && (
         <div role="alert" className={`flex flex-wrap items-center justify-between gap-3 bg-[#FDF1DC] dark:bg-[#C27A0E]/20 py-2.5 text-sm text-[#8A5300] dark:text-[#F5C26B] ${isMobile ? 'mb-3.5 rounded-xl px-4' : 'px-5'}`}>
           <span>Ro&apos;yxat yangilanmadi, oldingi holati ko&apos;rinib turibdi.</span>
@@ -145,13 +151,15 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             <Icon icon="solar:magnifer-bold-duotone" className="w-10 h-10 text-gray-400" />
           </div>
           <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">Natija topilmadi</h3>
-          <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed">Siz qidirayotgan qidiruv so&apos;rovi yoki filtrlarga mos keluvchi invoys topilmadi.</p>
+          <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed mb-5">{datesReversed
+            ? "Sana oralig'i teskari: boshlanish sanasi tugash sanasidan keyin turibdi."
+            : "Qidiruv yoki filtrlarga mos invoys yo'q."}</p>
+          <button type="button" onClick={onClearFilters} className={SECONDARY}>Qidiruv va filtrlarni tozalash</button>
         </div>
       ) : cards ? (
         <div className={`@container ${isMobile ? '' : 'p-4'}`}>
         <div className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-3.5">
           {invoices.map((invoice) => {
-            const { hasErrors } = getTaskStageInfo(invoice);
             const branchName = invoice.task?.branch?.name ?? invoice.branch?.name ?? '-';
             const vehicle = invoice.additionalInfo?.vehicleNumber || '-';
 
@@ -186,7 +194,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   </div>
                 </div>
 
-                <StageProgress stages={invoice.task?.stages} taskStatus={invoice.task?.status} hasErrors={hasErrors} />
+                <StageProgress task={invoice.task} />
 
                 <div className="mt-auto flex justify-end items-center gap-1">
                   {canEdit && canDeleteInvoice(invoice) && (
@@ -241,7 +249,6 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             </thead>
             <tbody>
               {invoices.map((invoice) => {
-                const { hasErrors } = getTaskStageInfo(invoice);
                 const branchName = invoice.task?.branch?.name ?? invoice.branch?.name ?? '-';
                 const parties = [invoice.contract?.shipperName || invoice.contract?.sellerName, invoice.contract?.buyerName, invoice.contract?.consigneeName]
                   .filter(Boolean)
@@ -318,7 +325,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       </div>
                     </td>
                     <td className="py-2 px-3">
-                      <StageProgress stages={invoice.task?.stages} taskStatus={invoice.task?.status} hasErrors={hasErrors} lead={compact ? statusPill : undefined} />
+                      <StageProgress task={invoice.task} lead={compact ? statusPill : undefined} />
                     </td>
                     <td className="py-2 px-3 text-right whitespace-nowrap font-semibold tabular-nums text-[#151A22] dark:text-gray-100">
                       <CurrencyDisplay
@@ -377,6 +384,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         </div>
         </div>
       )}
+      </div>
 
       {/* Sahifalash */}
       {(totalPagesServer > 1 || totalCount > 20) && invoices.length > 0 && (
@@ -387,7 +395,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
           <div className="flex gap-1.5">
             <button
               type="button"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => onPage(currentPage - 1)}
               disabled={currentPage <= 1}
               aria-label="Oldingi sahifa"
               className={`${pageButtonBase} w-11 border border-[#D5D9E0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100 disabled:text-[#8A92A0] disabled:cursor-not-allowed`}
@@ -398,7 +406,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               <select
                 aria-label="Sahifa"
                 value={currentPage}
-                onChange={(e) => setCurrentPage(Number(e.target.value))}
+                onChange={(e) => onPage(Number(e.target.value))}
                 className={`${pageButtonBase} px-3 border border-[#D5D9E0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100`}
               >
                 {Array.from({ length: totalPagesServer }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1} / {totalPagesServer}</option>)}
@@ -410,7 +418,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 <button
                   key={p}
                   type="button"
-                  onClick={() => setCurrentPage(p)}
+                  onClick={() => onPage(p)}
                   aria-current={p === currentPage ? 'page' : undefined}
                   className={`${pageButtonBase} ${p === currentPage ? 'bg-[#151A22] text-white dark:bg-gray-100 dark:text-gray-900' : 'border border-[#D5D9E0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-slate-700'}`}
                 >
@@ -420,7 +428,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             )}
             <button
               type="button"
-              onClick={() => setCurrentPage((p) => Math.min(totalPagesServer, p + 1))}
+              onClick={() => onPage(currentPage + 1)}
               disabled={currentPage >= totalPagesServer}
               aria-label="Keyingi sahifa"
               className={`${pageButtonBase} w-11 border border-[#D5D9E0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100 disabled:text-[#8A92A0] disabled:cursor-not-allowed`}

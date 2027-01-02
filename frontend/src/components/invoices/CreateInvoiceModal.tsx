@@ -4,18 +4,20 @@ import { Icon } from '@iconify/react';
 import { useIsMobile } from '../../utils/useIsMobile';
 import { confirmAction } from '../../lib/confirmAction';
 import { useDialog } from '../common/useDialog';
-import type { Client, Contract, Branch, CreateTaskForm } from './types';
+import type { Client, Contract, Branch, CopySource, CreateTaskForm, InvoiceLists } from './types';
 
 interface CreateInvoiceModalProps {
   open: boolean;
-  isDuplicate: boolean;
+  /** Nusxadan ochilgan bo'lsa — qaysi invoysdan */
+  copySource: CopySource | null;
   selectedClientId: string;
   setSelectedClientId: (val: string) => void;
   selectedContractId: string;
   setSelectedContractId: (val: string) => void;
   clients: Client[];
   contracts: Contract[];
-  loadingContracts: boolean;
+  lists: InvoiceLists;
+  onRetryList: (list: keyof InvoiceLists) => void;
   branches: Branch[];
   createTaskForm: CreateTaskForm;
   setCreateTaskForm: React.Dispatch<React.SetStateAction<CreateTaskForm>>;
@@ -48,6 +50,14 @@ const formatDate = (iso: string) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ru-RU');
 };
 
+/** Ro'yxat yuklanmadi: bo'sh ro'yxat («yo'q») bilan adashmasin */
+const ListFailed = ({ name, text, onRetry }: { name: string; text: string; onRetry: () => void }) => (
+  <div role="alert" className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[#F4C7C3] bg-[#FEF3F2] py-1.5 pr-2 pl-3.5 text-[13px] text-[#7A1A12] dark:border-[#7A1A12] dark:bg-[#B42318]/15 dark:text-[#FDA29B]">
+    {text}
+    <button type="button" onClick={onRetry} aria-label={`Qayta urinish: ${name}`} className="h-11 px-2 font-semibold underline underline-offset-2">Qayta urinish</button>
+  </div>
+);
+
 const Required = () => <span className="text-[#B42318] dark:text-[#F97066]">*</span>;
 
 const SectionTitle: React.FC<{ n: number; title: string }> = ({ n, title }) => (
@@ -68,14 +78,15 @@ const segClass = (on: boolean) =>
 
 export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
   open,
-  isDuplicate,
+  copySource,
   selectedClientId,
   setSelectedClientId,
   selectedContractId,
   setSelectedContractId,
   clients,
   contracts,
-  loadingContracts,
+  lists,
+  onRetryList,
   branches,
   createTaskForm,
   setCreateTaskForm,
@@ -87,20 +98,13 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
   const isMobile = useIsMobile();
   const [query, setQuery] = useState('');
   const [showAllContracts, setShowAllContracts] = useState(false);
-  // Mijoz tanlangach, ro'yxat yuklanishi boshlanguncha eski mijozning shartnomalari ko'rinmasligi uchun
-  const [awaitingContracts, setAwaitingContracts] = useState(false);
-  const contractsPending = awaitingContracts || loadingContracts;
-
-  useEffect(() => {
-    if (loadingContracts) setAwaitingContracts(false);
-  }, [loadingContracts]);
+  const contractsPending = lists.contracts === 'loading';
 
   // Oyna yopilganda qidiruv va "ko'proq" holatini tozalash
   useEffect(() => {
     if (!open) {
       setQuery('');
       setShowAllContracts(false);
-      setAwaitingContracts(false);
     }
   }, [open]);
 
@@ -117,7 +121,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   // Nusxadan ochilganda mijoz va shartnoma o'zi to'ladi: ular uchun so'ralmaydi
-  const dirty = (!isDuplicate && selectedClientId !== '') || createTaskForm.branchId !== '' || createTaskForm.hasPsr
+  const dirty = (!copySource && selectedClientId !== '') || createTaskForm.branchId !== '' || createTaskForm.hasPsr
     || createTaskForm.driverPhone.trim() !== '' || createTaskForm.comments.trim() !== '';
   /** Escape, fon va yopish belgisi: tanlanganlar tasodifan yo'qolmaydi. «Bekor qilish» so'ramaydi. */
   const requestClose = async () => {
@@ -160,7 +164,6 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
   const ready = missing.length === 0 && !contractsPending;
 
   const pickClient = (c: Client) => {
-    setAwaitingContracts(true);
     setSelectedClientId(String(c.id));
     setSelectedContractId('');
     setQuery('');
@@ -189,12 +192,12 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
           id="create-invoice-title"
           className={`m-0 font-bold tracking-[-0.01em] text-[#151A22] dark:text-gray-100 ${isMobile ? 'text-lg' : 'text-xl'}`}
         >
-          Yangi invoys
+          {copySource ? 'Nusxadan yangi invoys' : 'Yangi invoys'}
         </h2>
-        {!isMobile && (
+        {(copySource || !isMobile) && (
           <p className="mt-1 mb-0 text-[13px] leading-[1.45] text-[#5B6472] dark:text-gray-400">
-            {isDuplicate
-              ? 'Tanlangan invoys nusxasi asosida yaratiladi'
+            {copySource
+              ? `№${copySource.invoiceNumber} invoysdan nusxa olinadi`
               : "Invoys va unga bog'langan jarayon birga yaratiladi"}
           </p>
         )}
@@ -283,9 +286,11 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                 </button>
               );
             })}
-            {filteredClients.length === 0 && (
+            {lists.clients === 'failed' ? (
+              <ListFailed name="mijozlar" text="Mijozlarni yuklab bo'lmadi" onRetry={() => onRetryList('clients')} />
+            ) : filteredClients.length === 0 && (
               <div className="py-[18px] px-2.5 text-[13px] text-[#5B6472] dark:text-gray-400 text-center">
-                {clients.length === 0 ? 'Mijozlar yuklanmoqda...' : 'Hech narsa topilmadi'}
+                {lists.clients === 'loading' ? 'Mijozlar yuklanmoqda...' : 'Hech narsa topilmadi'}
               </div>
             )}
           </div>
@@ -310,6 +315,8 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
             <div key={i} className="h-16 rounded-xl bg-[#EEF1F5] dark:bg-slate-700/60 animate-pulse" />
           ))}
         </div>
+      ) : lists.contracts === 'failed' ? (
+        <ListFailed name="shartnomalar" text="Shartnomalarni yuklab bo'lmadi" onRetry={() => onRetryList('contracts')} />
       ) : contracts.length === 0 ? (
         <div className="border border-[#F4C7C3] dark:border-[#7A1A12] bg-[#FEF3F2] dark:bg-[#B42318]/15 rounded-xl p-3.5 flex gap-3 items-start">
           <Icon icon="solar:danger-circle-linear" className="w-5 h-5 mt-px shrink-0 text-[#B42318] dark:text-[#F97066]" />
@@ -408,8 +415,10 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
             );
           })}
         </div>
+      ) : lists.branches === 'failed' ? (
+        <ListFailed name="filiallar" text="Filiallarni yuklab bo'lmadi" onRetry={() => onRetryList('branches')} />
       ) : (
-        <div className="text-sm text-[#5B6472] dark:text-gray-400 py-2">Filiallar yuklanmoqda...</div>
+        <div className="text-sm text-[#5B6472] dark:text-gray-400 py-2">{lists.branches === 'loading' ? 'Filiallar yuklanmoqda...' : "Faol filial yo'q"}</div>
       )}
     </div>
   );

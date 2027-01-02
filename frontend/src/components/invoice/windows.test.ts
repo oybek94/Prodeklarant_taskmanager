@@ -199,8 +199,8 @@ describe('oynalarning o‘zi', () => {
   it("yangi invoys: mijoz tanlangan bo'lsa tasodifan yopilmaydi", async () => {
     const onClose = vi.fn();
     const create = (selectedClientId: string) => h(CreateInvoiceModal, {
-      open: true, isDuplicate: false, selectedClientId, setSelectedClientId: noop, selectedContractId: '', setSelectedContractId: noop, clients: [{ id: 2, name: 'Mijoz' }] as never, contracts: [],
-      loadingContracts: false, branches: [], createTaskForm: { branchId: '', hasPsr: false, driverPhone: '', comments: '' }, setCreateTaskForm: noop, creatingTask: false, onSubmit: noop, onClose, onOpenClientProfile: noop,
+      open: true, copySource: null, selectedClientId, setSelectedClientId: noop, selectedContractId: '', setSelectedContractId: noop, clients: [{ id: 2, name: 'Mijoz' }] as never, contracts: [],
+      lists: { clients: 'ready', branches: 'ready', contracts: 'ready' }, onRetryList: noop, branches: [], createTaskForm: { branchId: '', hasPsr: false, driverPhone: '', comments: '' }, setCreateTaskForm: noop, creatingTask: false, onSubmit: noop, onClose, onOpenClientProfile: noop,
     });
     await render(create(''));
     await press('Escape');

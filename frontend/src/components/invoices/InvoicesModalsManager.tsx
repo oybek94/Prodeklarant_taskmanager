@@ -3,28 +3,30 @@ import TaskProcessModal from '../tasks/TaskProcessModal';
 import ClientWindow from '../clients/ClientWindow';
 import ContractEditor from '../clients/ContractEditor';
 import { CreateInvoiceModal } from './CreateInvoiceModal';
-import type { Invoice, Client, Contract, Branch, CreateTaskForm } from './types';
+import type { Invoice, Client, Contract, Branch, CopySource, CreateTaskForm, InvoiceLists } from './types';
+import { formatAmount } from '../../utils/currencyFormatting';
+import { formatDateOnly } from '../../utils/dateFormatting';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
 interface InvoicesModalsManagerProps {
   canEdit: boolean;
   showCreateModal: boolean;
   setShowCreateModal: (val: boolean) => void;
-  duplicateInvoiceId: number | null;
-  setDuplicateInvoiceId: (val: number | null) => void;
+  copySource: CopySource | null;
+  setCopySource: (val: CopySource | null) => void;
   selectedClientId: string;
   setSelectedClientId: (val: string) => void;
   selectedContractId: string;
   setSelectedContractId: (val: string) => void;
   clients: Client[];
   contracts: Contract[];
-  loadingContracts: boolean;
+  lists: InvoiceLists;
+  onRetryList: (list: keyof InvoiceLists) => void;
   branches: Branch[];
   createTaskForm: CreateTaskForm;
   setCreateTaskForm: React.Dispatch<React.SetStateAction<CreateTaskForm>>;
   creatingTask: boolean;
   handleCreateInvoice: () => void;
-  setContracts: (val: Contract[]) => void;
   
   showDeleteConfirmModal: boolean;
   setShowDeleteConfirmModal: (val: boolean) => void;
@@ -44,25 +46,29 @@ interface InvoicesModalsManagerProps {
   onSaved: () => void;
 }
 
+/** O'chirishdan oldin to'g'ri invoys ekanini tekshirish uchun: mijoz, sana, summa */
+const describeInvoice = ({ client, date, totalAmount, contract, currency }: Invoice): string =>
+  `${client?.name ?? ''}\n${formatDateOnly(date)} · ${formatAmount(totalAmount || 0, contract?.contractCurrency || currency)}`.trim();
+
 export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
   canEdit,
   showCreateModal,
   setShowCreateModal,
-  duplicateInvoiceId,
-  setDuplicateInvoiceId,
+  copySource,
+  setCopySource,
   selectedClientId,
   setSelectedClientId,
   selectedContractId,
   setSelectedContractId,
   clients,
   contracts,
-  loadingContracts,
+  lists,
+  onRetryList,
   branches,
   createTaskForm,
   setCreateTaskForm,
   creatingTask,
   handleCreateInvoice,
-  setContracts,
   showDeleteConfirmModal,
   setShowDeleteConfirmModal,
   invoiceToDelete,
@@ -79,26 +85,26 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
 }) => {
   const closeCreateModal = useCallback(() => {
     setShowCreateModal(false);
-    setDuplicateInvoiceId(null);
+    setCopySource(null);
     setSelectedClientId('');
     setSelectedContractId('');
-    setContracts([]);
     setCreateTaskForm({ branchId: '', hasPsr: false, driverPhone: '', comments: '' });
-  }, [setShowCreateModal, setDuplicateInvoiceId, setSelectedClientId, setSelectedContractId, setContracts, setCreateTaskForm]);
+  }, [setShowCreateModal, setCopySource, setSelectedClientId, setSelectedContractId, setCreateTaskForm]);
 
   return (
     <>
       {/* Yangi invoys yaratish oynasi (yangi invoys yoki dublikat) */}
       <CreateInvoiceModal
         open={canEdit && showCreateModal}
-        isDuplicate={duplicateInvoiceId !== null}
+        copySource={copySource}
         selectedClientId={selectedClientId}
         setSelectedClientId={setSelectedClientId}
         selectedContractId={selectedContractId}
         setSelectedContractId={setSelectedContractId}
         clients={clients}
         contracts={contracts}
-        loadingContracts={loadingContracts}
+        lists={lists}
+        onRetryList={onRetryList}
         branches={branches}
         createTaskForm={createTaskForm}
         setCreateTaskForm={setCreateTaskForm}
@@ -111,7 +117,7 @@ export const InvoicesModalsManager: React.FC<InvoicesModalsManagerProps> = ({
       <ConfirmDialog
         open={showDeleteConfirmModal && invoiceToDelete !== null}
         title={`Invoys №${invoiceToDelete?.invoiceNumber ?? ''} o'chirilsinmi?`}
-        message="Uni qayta tiklab bo'lmaydi."
+        message={invoiceToDelete ? `${describeInvoice(invoiceToDelete)}\n\nUnga bog'langan jarayon ham, yuklangan hujjatlari ham birga o'chadi. Qayta tiklab bo'lmaydi.` : undefined}
         loading={deletingInvoiceId !== null}
         onConfirm={() => { void handleDeleteInvoice(); }}
         onCancel={() => { setShowDeleteConfirmModal(false); setInvoiceToDelete(null); }}

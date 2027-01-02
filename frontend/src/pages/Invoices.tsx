@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useId, useRef, useCallback, type KeyboardEvent } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import apiClient from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -8,15 +8,16 @@ import { useIsMobile } from '../utils/useIsMobile';
 import { useInvoiceData } from '../hooks/useInvoiceData';
 import { useInvoiceFilters } from '../hooks/useInvoiceFilters';
 import { useInvoiceSocket } from '../hooks/useInvoiceSocket';
-import { useInvoiceReport, INVOICE_REPORT_COLUMNS, type InvoiceReportColumnKey } from '../hooks/useInvoiceReport';
+import { useInvoiceReport, ALL_REPORT_COLUMNS } from '../hooks/useInvoiceReport';
 
 import { InvoicesHeader } from '../components/invoices/InvoicesHeader';
-import { InvoicesStats } from '../components/invoices/InvoicesStats';
 import { InvoicesToolbar } from '../components/invoices/InvoicesToolbar';
 import { InvoicesFilterPanel } from '../components/invoices/InvoicesFilterPanel';
+import { ActiveFilters } from '../components/invoices/ActiveFilters';
+import { InvoiceReportModal } from '../components/invoices/InvoiceReportModal';
 import { InvoicesModalsManager } from '../components/invoices/InvoicesModalsManager';
 import { InvoicesView } from '../components/invoices/InvoicesView';
-import type { Invoice } from '../components/invoices/types';
+import { datesReversed, type CopySource, type Invoice, type InvoiceLists } from '../components/invoices/types';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 
@@ -27,6 +28,8 @@ const Invoices = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const canEdit = canEditInvoices(user?.role);
+  // Serverdagi qoida bilan bir xil (routes/invoices.ts): bunday xodimga faqat o'z filiali qaytadi
+  const ownBranchOnly = user?.role !== 'ADMIN' && user?.role !== 'MANAGER' && user?.branchId != null;
   const isMobile = useIsMobile();
   const socket = useSocket();
 
@@ -39,8 +42,7 @@ const Invoices = () => {
     clients,
     branches,
     contracts,
-    setContracts,
-    loadingContracts,
+    lists,
     totalCount,
     totalPagesServer,
     hasLoadedRef,
@@ -61,13 +63,14 @@ const Invoices = () => {
     setStatusTab,
     showFiltersPanel,
     setShowFiltersPanel,
-    hasActiveFilters
-  } = useInvoiceFilters();
+    hasActiveFilters,
+    clearAll,
+  } = useInvoiceFilters(ownBranchOnly);
 
   const { exportInvoiceReport, reportLoading } = useInvoiceReport(filters, statusTab, searchQuery, branches, clients);
-  const exportFullReport = () => {
-    exportInvoiceReport(Object.fromEntries(Object.keys(INVOICE_REPORT_COLUMNS).map((k) => [k, true])) as Record<InvoiceReportColumnKey, boolean>);
-  };
+  const [showReportModal, setShowReportModal] = useState(false);
+  const branchName = branches.find(({ id }) => String(id) === filters.branchId)?.name;
+  const clientName = clients.find(({ id }) => String(id) === filters.clientId)?.name;
 
   // Initialize data
   useEffect(() => {
@@ -75,17 +78,26 @@ const Invoices = () => {
     loadBranches();
   }, [loadClients, loadBranches]);
 
-  // Load invoices with debounce
   const loadInvoicesDebounced = useCallback((isBackground = false) => {
     loadInvoices(currentPage, 20, searchQuery, filters, statusTab, isBackground);
   }, [currentPage, searchQuery, filters, statusTab, loadInvoices]);
 
+  // Kutish faqat yozilayotgan qidiruvda: sahifa, tab va filtr bosilishi bilan yuklanadi
+  const loadedSearch = useRef(searchQuery);
   useEffect(() => {
+    const typing = searchQuery !== '' && searchQuery !== loadedSearch.current;
     const timer = setTimeout(() => {
+      loadedSearch.current = searchQuery;
       loadInvoicesDebounced();
-    }, 400);
+    }, typing ? 400 : 0);
     return () => clearTimeout(timer);
-  }, [loadInvoicesDebounced]);
+  }, [loadInvoicesDebounced, searchQuery]);
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const goToPage = (page: number) => {
+    setCurrentPage(page);
+    listRef.current?.scrollIntoView({ block: 'start' });
+  };
 
   // Saqlangan sahifa endi yo'q bo'lsa (invoyslar kamaygan) oxirgisiga. Har yuklashdan keyin tekshiriladi:
   // sahifalar soni o'zgarmagan bo'lishi ham mumkin
@@ -95,11 +107,11 @@ const Invoices = () => {
   }, [invoices, totalPagesServer, setCurrentPage, hasLoadedRef]);
 
   // Socket
-  useInvoiceSocket(socket, (isBg) => loadInvoicesDebounced(isBg));
+  useInvoiceSocket({ socket, userId: user?.id, invoices, refresh: () => loadInvoicesDebounced(true) });
 
   // Local state for Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [duplicateInvoiceId, setDuplicateInvoiceId] = useState<number | null>(null);
+  const [copySource, setCopySource] = useState<CopySource | null>(null);
   const [duplicatingInvoiceId, setDuplicatingInvoiceId] = useState<number | null>(null);
   const [selectedClientId, setSelectedClientId] = useState<string>('');
   const [selectedContractId, setSelectedContractId] = useState<string>('');
@@ -119,17 +131,14 @@ const Invoices = () => {
   const [showClientModalId, setShowClientModalId] = useState<number | null>(null);
   const [showContractModalId, setShowContractModalId] = useState<number | null>(null);
 
-  const filtersPanelRef = useRef<HTMLDivElement>(null as any);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (showFiltersPanel && filtersPanelRef.current && !filtersPanelRef.current.contains(event.target as Node)) {
-        setShowFiltersPanel(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showFiltersPanel]);
+  const panelId = useId();
+  const filterBarRef = useRef<HTMLDivElement>(null);
+  /** Kompyuterda filtrlar qatori; telefondagi oyna Esc ni o'zi ushlaydi */
+  const closePanelOnEscape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || isMobile || !showFiltersPanel) return;
+    setShowFiltersPanel(false);
+    filterBarRef.current?.querySelector<HTMLElement>('[aria-expanded="true"][aria-controls]')?.focus();
+  };
 
   // ?task=123 — bildirishnoma/havoladan Jarayonlar oynasini ochish
   const taskIdFromQuery = new URLSearchParams(location.search).get('task');
@@ -142,13 +151,15 @@ const Invoices = () => {
 
   // Load contracts when client is selected
   useEffect(() => {
-    if (selectedClientId) {
-      loadContracts(Number(selectedClientId));
-    } else {
-      setContracts([]);
-      setSelectedContractId('');
-    }
-  }, [selectedClientId, loadContracts, setContracts]);
+    void loadContracts(selectedClientId ? Number(selectedClientId) : null);
+    if (!selectedClientId) setSelectedContractId('');
+  }, [selectedClientId, loadContracts]);
+
+  const retryList = (list: keyof InvoiceLists) => {
+    if (list === 'clients') void loadClients();
+    else if (list === 'branches') void loadBranches();
+    else if (selectedClientId) void loadContracts(Number(selectedClientId));
+  };
 
   // Handlers
   const handleCreateInvoice = async () => {
@@ -176,11 +187,11 @@ const Invoices = () => {
             comments: taskComments || undefined,
             contractNumber: contract.contractNumber,
           },
-          ...(duplicateInvoiceId ? { duplicateInvoiceId } : {}),
+          ...(copySource ? { duplicateInvoiceId: copySource.id } : {}),
         },
       });
-      setDuplicateInvoiceId(null);
-    } catch (error: any) {
+      setCopySource(null);
+    } catch (error) {
       console.error('Error loading contract:', error);
       toast.error(apiErrorMessage(error, "Shartnoma ma'lumotlari yuklanmadi"));
     } finally {
@@ -196,7 +207,7 @@ const Invoices = () => {
       setSelectedClientId(String(full.clientId));
       setSelectedContractId(full.contractId ? String(full.contractId) : '');
       setCreateTaskForm({ branchId: '', hasPsr: false, driverPhone: '', comments: '' });
-      setDuplicateInvoiceId(invoice.id);
+      setCopySource({ id: invoice.id, invoiceNumber: invoice.invoiceNumber });
       setShowCreateModal(true);
     } catch (err: unknown) {
       toast.error(apiErrorMessage(err, "Invoys ma'lumotlari yuklanmadi"));
@@ -210,12 +221,12 @@ const Invoices = () => {
     setDeletingInvoiceId(invoiceToDelete.id);
     try {
       await apiClient.delete(`/invoices/${invoiceToDelete.id}`);
+      toast.success(`Invoys №${invoiceToDelete.invoiceNumber} o'chirildi`);
       loadInvoicesDebounced();
       setShowDeleteConfirmModal(false);
       setInvoiceToDelete(null);
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } };
-      toast.error(apiErrorMessage(e, "Invoys o'chirilmadi"));
+      toast.error(apiErrorMessage(err, "Invoys o'chirilmadi"));
     } finally {
       setDeletingInvoiceId(null);
     }
@@ -230,35 +241,34 @@ const Invoices = () => {
       <InvoicesHeader
         canEdit={canEdit}
         isMobile={isMobile}
-        onReport={exportFullReport}
+        stats={stats}
+        onReport={() => { void exportInvoiceReport(ALL_REPORT_COLUMNS); }}
         reportLoading={reportLoading}
         onOpenCreateModal={() => {
-          setDuplicateInvoiceId(null);
+          setCopySource(null);
           setShowCreateModal(true);
         }}
       />
-
-      {!isMobile && <InvoicesStats stats={stats} />}
 
       <InvoicesModalsManager
         canEdit={canEdit}
         showCreateModal={showCreateModal}
         setShowCreateModal={setShowCreateModal}
-        duplicateInvoiceId={duplicateInvoiceId}
-        setDuplicateInvoiceId={setDuplicateInvoiceId}
+        copySource={copySource}
+        setCopySource={setCopySource}
         selectedClientId={selectedClientId}
         setSelectedClientId={setSelectedClientId}
         selectedContractId={selectedContractId}
         setSelectedContractId={setSelectedContractId}
         clients={clients}
         contracts={contracts}
-        loadingContracts={loadingContracts}
+        lists={lists}
+        onRetryList={retryList}
         branches={branches}
         createTaskForm={createTaskForm}
         setCreateTaskForm={setCreateTaskForm}
         creatingTask={creatingTask}
         handleCreateInvoice={handleCreateInvoice}
-        setContracts={setContracts}
         showDeleteConfirmModal={showDeleteConfirmModal}
         setShowDeleteConfirmModal={setShowDeleteConfirmModal}
         invoiceToDelete={invoiceToDelete}
@@ -274,8 +284,12 @@ const Invoices = () => {
         onSaved={() => loadInvoicesDebounced(true)}
       />
 
-      <div className={isMobile ? '' : 'bg-white dark:bg-gray-800 border border-[#E3E6EB] dark:border-gray-700 rounded-2xl'}>
-        <div className="relative">
+      {showReportModal && (
+        <InvoiceReportModal totalCount={totalCount} loading={reportLoading} onDownload={exportInvoiceReport} onClose={() => setShowReportModal(false)} />
+      )}
+
+      <div ref={listRef} className={isMobile ? '' : 'bg-white dark:bg-gray-800 border border-[#E3E6EB] dark:border-gray-700 rounded-2xl'}>
+        <div ref={filterBarRef} onKeyDown={closePanelOnEscape}>
           <InvoicesToolbar
             isMobile={isMobile}
             searchQuery={searchQuery}
@@ -284,23 +298,33 @@ const Invoices = () => {
             setStatusTab={setStatusTab}
             stats={stats}
             filters={filters}
+            panelId={panelId}
             showFiltersPanel={showFiltersPanel}
             setShowFiltersPanel={setShowFiltersPanel}
           />
-          <InvoicesFilterPanel
-            isMobile={isMobile}
-            filtersPanelRef={filtersPanelRef}
-            showFiltersPanel={showFiltersPanel}
-            setShowFiltersPanel={setShowFiltersPanel}
-            filters={filters}
-            setFilters={setFilters}
-            setCurrentPage={setCurrentPage}
-            branches={branches}
-            clients={clients}
-            totalCount={totalCount}
-            onGenerateReport={exportInvoiceReport}
-            reportLoading={reportLoading}
-          />
+          {showFiltersPanel && (
+            <InvoicesFilterPanel
+              id={panelId}
+              isMobile={isMobile}
+              filters={filters}
+              setFilters={setFilters}
+              branches={branches}
+              branchesState={lists.branches}
+              onRetryBranches={() => { void loadBranches(); }}
+              ownBranchOnly={ownBranchOnly}
+              clientName={clientName}
+              totalCount={totalCount}
+              loading={loading}
+              onOpenReport={() => {
+                if (isMobile) setShowFiltersPanel(false);
+                setShowReportModal(true);
+              }}
+              onClose={() => setShowFiltersPanel(false)}
+            />
+          )}
+          {(isMobile || !showFiltersPanel) && (
+            <ActiveFilters isMobile={isMobile} filters={filters} setFilters={setFilters} branchName={branchName} clientName={clientName} />
+          )}
         </div>
         <InvoicesView
           invoices={invoices}
@@ -309,6 +333,8 @@ const Invoices = () => {
           onRetry={() => loadInvoicesDebounced()}
           totalCount={totalCount}
           hasActiveFilters={hasActiveFilters}
+          datesReversed={datesReversed(filters)}
+          onClearFilters={clearAll}
           isMobile={isMobile}
           canEdit={canEdit}
           duplicatingInvoiceId={duplicatingInvoiceId}
@@ -322,7 +348,7 @@ const Invoices = () => {
           totalPagesServer={totalPagesServer}
           startItem={startItem}
           endItem={endItem}
-          setCurrentPage={setCurrentPage}
+          onPage={goToPage}
         />
       </div>
     </div>

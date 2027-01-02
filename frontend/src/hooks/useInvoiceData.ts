@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import apiClient from '../lib/api';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
-import type { Invoice, Client, Branch, Contract, InvoicesFilters, InvoiceStatusTab, InvoiceStats } from '../components/invoices/types';
+import type { Invoice, Client, Branch, Contract, InvoicesFilters, InvoiceStatusTab, InvoiceStats, InvoiceLists } from '../components/invoices/types';
 
 export const useInvoiceData = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -10,8 +10,9 @@ export const useInvoiceData = () => {
   const [branches, setBranches] = useState<Branch[]>([]);
   
   const [contracts, setContracts] = useState<Contract[]>([]);
-  const [loadingContracts, setLoadingContracts] = useState(false);
-  
+  const [lists, setLists] = useState<InvoiceLists>({ clients: 'loading', branches: 'loading', contracts: 'loading' });
+  const latestContracts = useRef(0);
+
   const [stats, setStats] = useState<InvoiceStats | null>(null);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPagesServer, setTotalPagesServer] = useState(1);
@@ -81,57 +82,56 @@ export const useInvoiceData = () => {
   }, []);
 
   const loadClients = useCallback(async () => {
+    setLists((prev) => ({ ...prev, clients: 'loading' }));
     try {
-      const response = await apiClient.get('/clients?selectList=true');
-      if (Array.isArray(response.data)) {
-        setClients(response.data);
-      }
+      const { data } = await apiClient.get<Client[]>('/clients?selectList=true');
+      setClients(Array.isArray(data) ? data : []);
+      setLists((prev) => ({ ...prev, clients: 'ready' }));
     } catch (error) {
       console.error('Error loading clients:', error);
-      setClients([]);
+      setLists((prev) => ({ ...prev, clients: 'failed' }));
     }
   }, []);
 
   const loadBranches = useCallback(async () => {
+    setLists((prev) => ({ ...prev, branches: 'loading' }));
     try {
-      const response = await apiClient.get('/branches');
-      if (Array.isArray(response.data)) {
-        setBranches(response.data);
-      }
+      const { data } = await apiClient.get<Branch[]>('/branches');
+      setBranches(Array.isArray(data) ? data : []);
+      setLists((prev) => ({ ...prev, branches: 'ready' }));
     } catch (error) {
       console.error('Error loading branches:', error);
-      setBranches([]);
+      setLists((prev) => ({ ...prev, branches: 'failed' }));
     }
   }, []);
 
-  const loadContracts = useCallback(async (clientId: number) => {
+  /** null — mijoz tanlanmagan, ro'yxat kutilyapti. Oldingi mijozning kech kelgan javobi olinmaydi */
+  const loadContracts = useCallback(async (clientId: number | null) => {
+    const request = ++latestContracts.current;
+    setContracts([]);
+    setLists((prev) => ({ ...prev, contracts: 'loading' }));
+    if (clientId === null) return;
     try {
-      setLoadingContracts(true);
-      const response = await apiClient.get(`/contracts/client/${clientId}?selectList=true`);
-      if (Array.isArray(response.data)) {
-        setContracts(response.data);
-      } else {
-        setContracts([]);
-      }
+      const { data } = await apiClient.get<Contract[]>(`/contracts/client/${clientId}?selectList=true`);
+      if (request !== latestContracts.current) return;
+      setContracts(Array.isArray(data) ? data : []);
+      setLists((prev) => ({ ...prev, contracts: 'ready' }));
     } catch (error) {
+      if (request !== latestContracts.current) return;
       console.error('Error loading contracts:', error);
-      setContracts([]);
-    } finally {
-      setLoadingContracts(false);
+      setLists((prev) => ({ ...prev, contracts: 'failed' }));
     }
   }, []);
 
   return {
     invoices,
     stats,
-    setInvoices,
     loading,
     loadError,
     clients,
     branches,
     contracts,
-    setContracts,
-    loadingContracts,
+    lists,
     totalCount,
     totalPagesServer,
     hasLoadedRef,

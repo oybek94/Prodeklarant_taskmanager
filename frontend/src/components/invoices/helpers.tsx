@@ -1,5 +1,6 @@
 import React from 'react';
-import type { Branch } from './types';
+import { Icon } from '@iconify/react';
+import type { Branch, Invoice } from './types';
 
 // Ish holati kapsulasi (Invoyslar ro'yxati va mijoz oynasi): nuqta + yorliq (ko'k, sariq, yashil-teal)
 const STATUS_PILL = {
@@ -34,19 +35,30 @@ export const StatusPill = ({ status, onClick }: { status: string | undefined, on
   );
 };
 
-// Bosqichlar chizig'i: bajarilgan = yashil, navbatdagi = sariq (xatolik bo'lsa qizil), qolgani kulrang
+/** Yakunlanmagan ishdagi xatolar soni va qaysi bosqichlarda ekani; xato bo'lmasa null */
+const stageErrors = (task: Invoice['task']): { count: number; stages: string } | null => {
+  const count = task?._count?.errors ?? 0;
+  if (count === 0 || task?.status === 'YAKUNLANDI') return null;
+  return { count, stages: [...new Set((task?.errors ?? []).map(({ stageName }) => stageName))].join(', ') };
+};
+
+// Bosqichlar chizig'i: bajarilgan = yashil, navbatdagi = sariq (xatolik bo'lsa qizil), qolgani kulrang.
+// Xato rangning o'zi bilan aytilmaydi: soni va bosqichi ostida yoziladi
 /** `lead` — chiziq ustida, son bilan bir qatorda turadigan belgi (tor jadvalda holat shu yerga ko'chadi) */
-export const StageProgress = ({ stages, taskStatus, hasErrors, lead }: { stages?: { name: string; status: string }[]; taskStatus?: string; hasErrors: boolean; lead?: React.ReactNode }) => {
+export const StageProgress = ({ task, lead }: { task: Invoice['task']; lead?: React.ReactNode }) => {
+  const stages = task?.stages;
+  const taskStatus = task?.status;
+  const errors = stageErrors(task);
   const total = stages?.length ?? 0;
   if (!stages || total === 0) return lead ? <>{lead}</> : <span className="text-sm text-gray-400">—</span>;
   const done = stages.filter((s) => s.status === 'TAYYOR').length;
   const finished = taskStatus === 'YAKUNLANDI' || done === total;
   const activeIdx = finished ? -1 : done;
   const notStarted = taskStatus === 'BOSHLANMAGAN' && done === 0;
-  const activeColor = hasErrors ? 'bg-[#B42318]' : notStarted ? 'bg-[#DDE1E7] dark:bg-slate-600' : 'bg-[#C27A0E]';
+  const activeColor = errors ? 'bg-[#B42318]' : notStarted ? 'bg-[#DDE1E7] dark:bg-slate-600' : 'bg-[#C27A0E]';
   const count = `${finished ? total : done} / ${total}`;
   return (
-    <div>
+    <div className="min-w-[130px]">
       {lead && (
         <div className="mb-1.5 flex items-center justify-between gap-2">
           {lead}
@@ -62,6 +74,12 @@ export const StageProgress = ({ stages, taskStatus, hasErrors, lead }: { stages?
         ))}
       </div>
       {!lead && <div className="text-xs text-[#5B6472] dark:text-gray-400 mt-1.5">{count} bosqich</div>}
+      {errors && (
+        <div className="mt-1 flex items-start gap-1 text-xs font-semibold text-[#B42318] dark:text-[#F97066]">
+          <Icon icon="solar:danger-triangle-bold-duotone" className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{errors.count} ta xato{errors.stages && `: ${errors.stages}`}</span>
+        </div>
+      )}
     </div>
   );
 };

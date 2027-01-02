@@ -22,6 +22,8 @@ export const INVOICE_REPORT_COLUMNS = {
 } as const;
 
 export type InvoiceReportColumnKey = keyof typeof INVOICE_REPORT_COLUMNS;
+export type InvoiceReportColumns = Record<InvoiceReportColumnKey, boolean>;
+export const ALL_REPORT_COLUMNS = Object.fromEntries(Object.keys(INVOICE_REPORT_COLUMNS).map((key) => [key, true])) as InvoiceReportColumns;
 
 type InvoiceReportRow = Record<InvoiceReportColumnKey, string>;
 
@@ -81,7 +83,8 @@ export const useInvoiceReport = (
   const [reportLoading, setReportLoading] = useState(false);
 
   // Invoyslar ro'yxatidagi filtrlar bilan backenddan barcha yozuvlarni olib, tanlangan ustunlar bo'yicha Excel yaratish
-  const exportInvoiceReport = async (selectedColumns: Record<InvoiceReportColumnKey, boolean>) => {
+  /** true — fayl yuklab olindi */
+  const exportInvoiceReport = async (selectedColumns: InvoiceReportColumns): Promise<boolean> => {
     try {
       setReportLoading(true);
 
@@ -98,7 +101,7 @@ export const useInvoiceReport = (
 
       if (rows.length === 0) {
         toast.error('Hisobot uchun ma\'lumot topilmadi');
-        return;
+        return false;
       }
       if (data.total > rows.length) {
         toast(`Faqat oxirgi ${rows.length} ta invoys hisobotga kiritildi (jami ${data.total})`, { icon: '⚠️' });
@@ -140,10 +143,12 @@ export const useInvoiceReport = (
       link.remove();
       URL.revokeObjectURL(url);
       toast.success(`Hisobot yuklab olindi (${rows.length} ta yozuv)`);
+      return true;
     } catch (error: unknown) {
       console.error('Error generating invoice report:', error);
       const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
       toast.error(message || 'Hisobot yaratishda xatolik yuz berdi');
+      return false;
     } finally {
       setReportLoading(false);
     }

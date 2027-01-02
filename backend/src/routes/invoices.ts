@@ -132,14 +132,17 @@ router.get('/vehicle-suggestions', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'),
 });
 
 // Invoyslar ro'yxati va hisobot uchun umumiy filtr (filial, mijoz, sana, qidiruv)
-type InvoiceStatusTab = 'run' | 'err' | 'done';
+const INVOICE_STATUS_TABS = ['new', 'run', 'err', 'done'] as const;
+type InvoiceStatusTab = (typeof INVOICE_STATUS_TABS)[number];
 
 // Holat tablari: jarayonda (boshlanmagan ham, yakunlangan ham emas), xatolik bilan, yakunlangan
 function invoiceStatusWhere(tab: InvoiceStatusTab): Prisma.InvoiceWhereInput {
   switch (tab) {
+    case 'new': return { task: { status: 'BOSHLANMAGAN' } };
     case 'run': return { task: { status: { notIn: ['BOSHLANMAGAN', 'YAKUNLANDI'] } } };
     case 'done': return { task: { status: 'YAKUNLANDI' } };
-    case 'err': return { task: { errors: { some: {} } } };
+    // Yakunlangani kirmaydi: aks holda son hech qachon kamaymasdi
+    case 'err': return { task: { errors: { some: {} }, status: { not: 'YAKUNLANDI' } } };
   }
 }
 
@@ -185,8 +188,9 @@ async function buildInvoiceListWhere(req: AuthRequest, opts: { ignoreStatus?: bo
     ];
   }
 
-  if (!opts.ignoreStatus && (status === 'run' || status === 'err' || status === 'done')) {
-    where.AND = [invoiceStatusWhere(status)];
+  const tab = INVOICE_STATUS_TABS.find((t) => t === status);
+  if (!opts.ignoreStatus && tab) {
+    where.AND = [invoiceStatusWhere(tab)];
   }
 
   return where;
@@ -300,6 +304,7 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
               comments: true,
               branch: { select: { id: true, name: true } },
               stages: { select: { name: true, status: true } },
+              errors: { select: { stageName: true } },
               _count: { select: { errors: true } }
             }
           },
@@ -359,17 +364,18 @@ router.get('/', requireAuth(), async (req: AuthRequest, res) => {
     }));
     
     if (statsWhere) {
-      const [all, run, done, err, monthTotal, weekDone] = await Promise.all([
+      const [all, notStarted, run, done, err, monthTotal, weekDone] = await Promise.all([
         prisma.invoice.count({ where: statsWhere }),
+        prisma.invoice.count({ where: { AND: [statsWhere, invoiceStatusWhere('new')] } }),
         prisma.invoice.count({ where: { AND: [statsWhere, invoiceStatusWhere('run')] } }),
         prisma.invoice.count({ where: { AND: [statsWhere, invoiceStatusWhere('done')] } }),
         prisma.invoice.count({ where: { AND: [statsWhere, invoiceStatusWhere('err')] } }),
         prisma.invoice.count({ where: { AND: [statsWhere, { createdAt: { gte: monthStart } }] } }),
-        prisma.invoice.count({ where: { AND: [statsWhere, invoiceStatusWhere('done'), { createdAt: { gte: weekAgo } }] } }),
+        prisma.invoice.count({ where: { AND: [statsWhere, { task: { status: 'YAKUNLANDI', stages: { some: { completedAt: { gte: weekAgo } } } } }] } }),
       ]);
       res.json({
         invoices: invoicesWithContract,
-        stats: { all, run, done, err, monthTotal, weekDone },
+        stats: { all, new: notStarted, run, done, err, monthTotal, weekDone },
         pagination: {
           page: pageNum,
           limit: limitNum,
@@ -1210,7 +1216,7 @@ router.delete('/:id', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: 
 
     const invoice = await prisma.invoice.findUnique({
       where: { id },
-      include: { task: { select: { status: true, stages: { select: { name: true, status: true } } } } }
+      include: { client: { select: { name: true } }, task: { select: { status: true, stages: { select: { name: true, status: true } } } } }
     });
 
     if (!invoice) {
@@ -1238,7 +1244,9 @@ router.delete('/:id', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: 
     setAuditDetail(res, { invoiceNumber: invoice.invoiceNumber, taskId });
     res.json({ message: 'Invoice va task muvaffaqiyatli o\'chirildi' });
     if (req.user) {
-      socketEmitter.broadcastExcept(req.user.id, 'invoice:deleted', { invoiceId: id, taskId, deletedBy: req.user.name });
+      socketEmitter.broadcastExcept(req.user.id, 'invoice:deleted', {
+        invoiceId: id, taskId, deletedBy: req.user.name, actorId: req.user.id, invoiceNumber: invoice.invoiceNumber, clientName: invoice.client?.name,
+      });
     }
   } catch (error: any) {
     console.error('Error deleting invoice:', error);

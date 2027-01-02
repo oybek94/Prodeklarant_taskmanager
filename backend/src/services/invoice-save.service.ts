@@ -471,12 +471,19 @@ export async function saveInvoice(input: InvoiceInput, actor: { id: number; name
 }
 
 /** Real-time: boshqa foydalanuvchilarga invoys saqlangani haqida xabar */
-export function broadcastInvoiceSaved(invoice: Pick<SavedInvoice, 'id' | 'taskId'>, isNew: boolean, actor: { id: number; name: string }): void {
+export function broadcastInvoiceSaved(
+  invoice: Pick<SavedInvoice, 'id' | 'taskId' | 'invoiceNumber'> & { client?: { name: string } | null },
+  isNew: boolean,
+  actor: { id: number; name: string },
+): void {
   socketEmitter.broadcastExcept(actor.id, 'invoice:saved', {
     invoiceId: invoice.id,
     taskId: invoice.taskId,
     isNew,
     savedBy: actor.name,
+    actorId: actor.id,
+    invoiceNumber: invoice.invoiceNumber,
+    clientName: invoice.client?.name,
   });
 }
 

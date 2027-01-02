@@ -372,5 +372,5 @@ export async function updateTask(id: number, input: UpdateTaskInput, actor: Acto
 }
 
 export function broadcastTaskUpdated(taskId: number, changes: UpdateTaskInput, actor: Actor): void {
-  socketEmitter.broadcastExcept(actor.id, 'task:updated', { taskId, changes, updatedBy: actor.name });
+  socketEmitter.broadcastExcept(actor.id, 'task:updated', { taskId, changes, updatedBy: actor.name, actorId: actor.id });
 }

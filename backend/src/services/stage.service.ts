@@ -6,6 +6,7 @@ import { markProcessNotificationsRead } from './notificationService';
 import { createTaskVersion } from './task-version';
 import { processTypeForStage } from './process-stage-map';
 import { socketEmitter } from './socketEmitter';
+import { invoiceLabel } from './task-event-label';
 import { prisma } from '../prisma';
 
 /**
@@ -126,5 +127,7 @@ export async function afterStageStatusCommitted(params: {
     stageId: stage.id,
     stage: result.updated,
     updatedBy: actor.name,
+    actorId: actor.id,
+    ...(await invoiceLabel(stage.taskId)),
   });
 }

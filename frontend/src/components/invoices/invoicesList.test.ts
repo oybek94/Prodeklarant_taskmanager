@@ -24,15 +24,15 @@ const invoice = (id: number, status: string) => ({ id, taskId: id, invoiceNumber
 const list = (isMobile: boolean, setInvoiceToDelete = noop as (invoice: Invoice) => void) => {
   const invoices = [invoice(1, 'BOSHLANMAGAN'), invoice(2, 'YAKUNLANDI')];
   return h(InvoicesView, {
-    invoices, loading: false, loadError: null, onRetry: noop, totalCount: 2, hasActiveFilters: false, isMobile, canEdit: true, duplicatingInvoiceId: null, handleDuplicateInvoice: noop,
-    setShowTaskModalId: noop, setShowClientModalId: noop, setShowContractModalId: noop, setInvoiceToDelete, setShowDeleteConfirmModal: noop, currentPage: 1, totalPagesServer: 1, startItem: 1, endItem: 2, setCurrentPage: noop,
+    invoices, loading: false, loadError: null, onRetry: noop, totalCount: 2, hasActiveFilters: false, datesReversed: false, onClearFilters: noop, isMobile, canEdit: true, duplicatingInvoiceId: null, handleDuplicateInvoice: noop,
+    setShowTaskModalId: noop, setShowClientModalId: noop, setShowContractModalId: noop, setInvoiceToDelete, setShowDeleteConfirmModal: noop, currentPage: 1, totalPagesServer: 1, startItem: 1, endItem: 2, onPage: noop,
   });
 };
 
 describe('telefondagi ro‘yxat kompyuterdagidan kam emas', () => {
   it('«Tugallangan» bo‘limi bor', async () => {
     const setStatusTab = vi.fn();
-    await render(h(InvoicesToolbar, { isMobile: true, searchQuery: '', setSearchQuery: noop, statusTab: '', setStatusTab, stats: null, filters: { branchId: '', clientId: '', startDate: '', endDate: '' }, showFiltersPanel: false, setShowFiltersPanel: noop }));
+    await render(h(InvoicesToolbar, { isMobile: true, searchQuery: '', setSearchQuery: noop, statusTab: '', setStatusTab, stats: null, filters: { branchId: '', clientId: '', startDate: '', endDate: '' }, panelId: 'filtr', showFiltersPanel: false, setShowFiltersPanel: noop }));
     await act(async () => button('Tugallangan')!.click());
     expect(setStatusTab).toHaveBeenCalledWith('done');
   });

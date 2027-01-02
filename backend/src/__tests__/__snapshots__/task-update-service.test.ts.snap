@@ -26,6 +26,7 @@ exports[`updateTask — yon ta'sirlar > boshqa xodim: faqat ish vaqtidan tashqar
       99,
       "task:updated",
       {
+        "actorId": 99,
         "changes": {
           "afterHoursDeclaration": true,
           "afterHoursPayer": "COMPANY",
@@ -70,6 +71,7 @@ exports[`updateTask — yon ta'sirlar > boshqa xodim: sarlavha → 200 1`] = `
       99,
       "task:updated",
       {
+        "actorId": 99,
         "changes": {
           "title": "X",
         },
@@ -169,6 +171,7 @@ exports[`updateTask — yon ta'sirlar > filial: USD, davlat to'lovi, invoys avto
       7,
       "task:updated",
       {
+        "actorId": 7,
         "changes": {
           "branchId": 4,
         },
@@ -251,6 +254,7 @@ exports[`updateTask — yon ta'sirlar > filial: UZS, hiredWorkerRate 1`] = `
       7,
       "task:updated",
       {
+        "actorId": 7,
         "changes": {
           "branchId": 4,
         },
@@ -349,6 +353,7 @@ exports[`updateTask — yon ta'sirlar > filial: davlat to'lovi yo'q 1`] = `
       7,
       "task:updated",
       {
+        "actorId": 7,
         "changes": {
           "branchId": 4,
         },
@@ -447,6 +452,7 @@ exports[`updateTask — yon ta'sirlar > filial: qo'lda o'zgartirilgan invoys may
       7,
       "task:updated",
       {
+        "actorId": 7,
         "changes": {
           "branchId": 4,
         },
@@ -527,6 +533,7 @@ exports[`updateTask — yon ta'sirlar > menejer: mijoz + telefon 1`] = `
       50,
       "task:updated",
       {
+        "actorId": 50,
         "changes": {
           "clientId": 5,
           "driverPhone": "+998",
@@ -567,6 +574,7 @@ exports[`updateTask — yon ta'sirlar > o'zgarishsiz qiymatlar 1`] = `
       7,
       "task:updated",
       {
+        "actorId": 7,
         "changes": {
           "comments": "izoh",
           "hasPsr": false,
@@ -613,6 +621,7 @@ exports[`updateTask — yon ta'sirlar > sarlavha + izoh 1`] = `
       7,
       "task:updated",
       {
+        "actorId": 7,
         "changes": {
           "comments": "",
           "title": "Yangi",

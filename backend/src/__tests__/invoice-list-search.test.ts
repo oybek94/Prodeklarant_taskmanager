@@ -73,6 +73,36 @@ describe("invoyslar ro'yxatida qidiruv", () => {
   });
 });
 
+describe('holat tablari', () => {
+  const list = async (query: string) => {
+    const response = await fetch(`${baseUrl}/invoices?page=1&limit=20${query}`);
+    return { where: mocks.findMany.mock.calls[0][0].where, include: mocks.findMany.mock.calls[0][0].include, body: await response.json() as { stats: Record<string, number> } };
+  };
+
+  it('«Boshlanmagan» tabi faqat boshlanmaganlarni beradi', async () => {
+    expect((await list('&status=new')).where).toEqual({ AND: [{ task: { status: 'BOSHLANMAGAN' } }] });
+  });
+
+  it("«Xatolik» yakunlanganlarni sanamaydi: u yerda e'tibor kerak emas", async () => {
+    expect((await list('&status=err')).where).toEqual({ AND: [{ task: { errors: { some: {} }, status: { not: 'YAKUNLANDI' } } }] });
+  });
+
+  it("sonlar: boshlanmaganlar alohida, 7 kunda — shu kunlarda tugaganlar (yaratilganlar emas)", async () => {
+    mocks.count.mockImplementation(async ({ where }: { where: object }) => {
+      const text = JSON.stringify(where);
+      if (text.includes('"status":"BOSHLANMAGAN"')) return 11;
+      if (text.includes('completedAt')) return text.includes('createdAt') ? 0 : 7;
+      return 1;
+    });
+    const { body } = await list('');
+    expect(body.stats).toMatchObject({ new: 11, weekDone: 7 });
+  });
+
+  it('xato qaysi bosqichda ekani ham keladi, summasi esa kelmaydi', async () => {
+    expect((await list('')).include.task.select.errors).toEqual({ select: { stageName: true } });
+  });
+});
+
 describe('hisobotdagi valyuta', () => {
   const reportCurrency = async (contract: object | null) => {
     mocks.findMany.mockResolvedValue([{ invoiceNumber: '7', contractNumber: 'SH-1', clientId: 5, date: new Date(), totalAmount: '500000', currency: 'USD', additionalInfo: null, client: { name: 'Alfa' }, task: { title: 'T' }, contract, items: [] }]);

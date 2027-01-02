@@ -120,8 +120,8 @@ it('dasturda 11px dan mayda matn yo‘q', () => {
 });
 
 it("har bir modal parda ModalOverlay yoki useDialog orqali: Escape va fokus o'zi ishlaydi", () => {
-  // Bular oyna emas: menyu va filtr orqasidagi parda, yuklanish holatlari
-  const backdrops = ['../components/Layout.tsx', '../components/invoices/InvoicesFilterPanel.tsx', '../components/tasks/TaskProcessModal.tsx', '../pages/Exam.tsx'];
+  // Bular oyna emas: menyu orqasidagi parda, yuklanish holatlari
+  const backdrops = ['../components/Layout.tsx', '../components/tasks/TaskProcessModal.tsx', '../pages/Exam.tsx'];
   const raw = Object.entries(sources).filter(([file, text]) => !file.includes('/portal/') && !backdrops.includes(file) && text.includes('fixed inset-0') && !text.includes('useDialog(')).map(([file]) => file);
   expect(raw).toEqual([]);
 });

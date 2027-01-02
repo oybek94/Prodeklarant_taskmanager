@@ -304,7 +304,7 @@ type CreatedTask = Awaited<ReturnType<typeof createTask>>;
 
 /** Yaratilgandan keyin: socket, dashboard kesh, bildirishnoma */
 export function afterTaskCreated(task: CreatedTask, actor: { id: number; name: string }): void {
-  socketEmitter.broadcastExcept(actor.id, 'task:created', { task: hideTaskPrices(task), createdBy: actor.name });
+  socketEmitter.broadcastExcept(actor.id, 'task:created', { task: hideTaskPrices(task), createdBy: actor.name, actorId: actor.id });
   appCache.invalidate('dashboard:');
   getAllActiveUserIds()
     .then((userIds) =>

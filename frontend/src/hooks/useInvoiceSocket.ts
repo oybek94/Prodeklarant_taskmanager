@@ -1,99 +1,73 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
+import type { Socket } from 'socket.io-client';
+import type { Invoice } from '../components/invoices/types';
+import { playNotificationSound } from '../utils/sound';
 
-export const useInvoiceSocket = (socket: any, loadInvoices: (isBackground?: boolean) => void) => {
+/** Serverdan keladigan hodisa: kim (actorId + ism) va qaysi invoys */
+interface PeerEvent {
+  taskId?: number;
+  actorId?: number;
+  invoiceNumber?: string;
+  clientName?: string;
+}
+type StageEvent = PeerEvent & { stage?: { name?: string; status?: string }; updatedBy?: string };
+type SavedEvent = PeerEvent & { isNew?: boolean; savedBy?: string };
+type DeletedEvent = PeerEvent & { deletedBy?: string };
+type UpdatedEvent = PeerEvent & { updatedBy?: string };
+
+interface Options {
+  socket: Pick<Socket, 'on' | 'off'> | null;
+  userId: number | undefined;
+  /** Ekrandagi qatorlar: hodisada invoys raqami bo'lmasa shulardan topiladi */
+  invoices: Invoice[];
+  refresh: () => void;
+}
+
+/**
+ * Hamkasblar o'zgarishi: ro'yxat har doim yangilanadi. Xabar faqat kim va qaysi invoys ekani ma'lum
+ * bo'lsa chiqadi, ovoz esa faqat e'tibor kerak bo'lganda: bosqich tayyor bo'ldi yoki yangi invoys keldi.
+ */
+export const useInvoiceSocket = ({ socket, userId, invoices, refresh }: Options) => {
+  const latest = useRef({ userId, invoices, refresh });
+  useEffect(() => { latest.current = { userId, invoices, refresh }; });
+
   useEffect(() => {
     if (!socket) return;
 
-    const playNotificationSound = () => {
-      try {
-        const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioContext) return;
-        const audioCtx = new AudioContext();
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-
-        oscillator.type = 'sine';
-        const now = audioCtx.currentTime;
-
-        // Pleasant "ding-ding" sound
-        oscillator.frequency.setValueAtTime(523.25, now);
-        gainNode.gain.setValueAtTime(0, now);
-        gainNode.gain.linearRampToValueAtTime(0.1, now + 0.02);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-
-        oscillator.frequency.setValueAtTime(659.25, now + 0.15);
-        gainNode.gain.setValueAtTime(0, now + 0.15);
-        gainNode.gain.linearRampToValueAtTime(0.1, now + 0.17);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-
-        oscillator.start(now);
-        oscillator.stop(now + 0.5);
-      } catch (e) {
-        console.error('Audio play blocked:', e);
-      }
+    /** Serverning `broadcastExcept` i hammaga yuboradi (boshqa tablar ham yangilansin), o'z ishi shu yerda ajratiladi */
+    const announce = (event: PeerEvent, name: string | undefined, action: string, sound = false) => {
+      latest.current.refresh();
+      if (event.actorId !== undefined && event.actorId === latest.current.userId) return;
+      const row = latest.current.invoices.find(({ taskId }) => taskId === event.taskId);
+      const number = event.invoiceNumber ?? row?.invoiceNumber;
+      if (!number) return;
+      const client = event.clientName ?? row?.client?.name;
+      if (sound) playNotificationSound();
+      toast(`${name ?? 'Hamkasbingiz'} ${action} · №${number}${client ? `, ${client}` : ''}`);
     };
 
-    const refresh = () => loadInvoices(true);
-    
-    const onTaskUpdated = (data: any) => { 
-      console.log('Socket event (task) received in Invoices:', data);
-      const action = data.deletedBy ? "o'chirdi" : data.createdBy ? "yaratdi" : "o'zgartirdi";
-      const user = data.updatedBy || data.createdBy || data.deletedBy || 'Foydalanuvchi';
-      const target = data?.task?.title ? `"${data.task.title}" vazifasini` : "Vazifani";
-      
-      playNotificationSound();
-      toast(`${user} ${target} ${action}`, { icon: '✏️' });
-      refresh(); 
+    const onStage = (event: StageEvent) => {
+      const ready = event.stage?.status === 'TAYYOR';
+      announce(event, event.updatedBy, `«${event.stage?.name ?? 'Jarayon'}» bosqichini ${ready ? 'tayyor qildi' : 'qaytardi'}`, ready);
     };
-    const onTaskStageUpdated = (data: any) => { 
-      console.log('Socket event (taskStage) received in Invoices:', data);
-      const stageName = data?.stage?.name || "Jarayon";
-      const newStatus = data?.stage?.status || "yangilangan";
-      const userName = data.updatedBy || "Foydalanuvchi";
-      
-      playNotificationSound();
-      toast(`${userName} "${stageName}" bosqichini ${newStatus} holatiga o'tkazdi`, { icon: '🔄' });
-      refresh(); 
-    };
-    const onInvoiceSaved = (data: any) => { 
-      console.log('Socket event (invoice) received in Invoices:', data);
-      playNotificationSound();
-      toast(`Invoys saqlandi`, { icon: '💾' });
-      refresh(); 
-    };
-    const onInvoiceDeleted = (data: any) => { 
-      console.log('Socket event (invoice deleted) received in Invoices:', data);
-      playNotificationSound();
-      toast(`Invoys o'chirildi`, { icon: '🗑️' });
-      refresh(); 
-    };
-    
-    const onTaskErrorUpdated = (data: any) => {
-      console.log('Socket event (taskErrorUpdated) received in Invoices:', data);
-      playNotificationSound();
-      refresh();
-    };
+    const onSaved = (event: SavedEvent) => announce(event, event.savedBy, event.isNew ? 'yangi invoys ochdi' : 'invoysni saqladi', event.isNew);
+    const onInvoiceDeleted = (event: DeletedEvent) => announce(event, event.deletedBy, "invoysni o'chirdi");
+    const onTaskDeleted = (event: DeletedEvent) => announce(event, event.deletedBy, "vazifani o'chirdi");
+    const onTaskUpdated = (event: UpdatedEvent) => announce(event, event.updatedBy, "vazifa ma'lumotlarini o'zgartirdi");
+    // Yangi vazifaning invoysi ham alohida xabar qilinadi ("yangi invoys ochdi"): ikki marta aytilmaydi
+    const onSilent = () => latest.current.refresh();
 
-    socket.on('task:created', onTaskUpdated);
-    socket.on('task:updated', onTaskUpdated);
-    socket.on('task:deleted', onTaskUpdated);
-    socket.on('task:stageUpdated', onTaskStageUpdated);
-    socket.on('task:errorUpdated', onTaskErrorUpdated);
-    socket.on('invoice:saved', onInvoiceSaved);
-    socket.on('invoice:deleted', onInvoiceDeleted);
-
-    return () => {
-      socket.off('task:created', onTaskUpdated);
-      socket.off('task:updated', onTaskUpdated);
-      socket.off('task:deleted', onTaskUpdated);
-      socket.off('task:stageUpdated', onTaskStageUpdated);
-      socket.off('task:errorUpdated', onTaskErrorUpdated);
-      socket.off('invoice:saved', onInvoiceSaved);
-      socket.off('invoice:deleted', onInvoiceDeleted);
+    const handlers = {
+      'task:created': onSilent,
+      'task:errorUpdated': onSilent,
+      'task:updated': onTaskUpdated,
+      'task:deleted': onTaskDeleted,
+      'task:stageUpdated': onStage,
+      'invoice:saved': onSaved,
+      'invoice:deleted': onInvoiceDeleted,
     };
-  }, [socket, loadInvoices]);
+    Object.entries(handlers).forEach(([name, handler]) => socket.on(name, handler));
+    return () => Object.entries(handlers).forEach(([name, handler]) => { socket.off(name, handler); });
+  }, [socket]);
 };

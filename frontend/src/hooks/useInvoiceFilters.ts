@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
-import type { InvoicesFilters, InvoiceStatusTab } from '../components/invoices/types';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { EMPTY_FILTERS, INVOICE_STATUS_LABELS, activeFilterCount, type InvoicesFilters, type InvoiceStatusTab } from '../components/invoices/types';
 
-export const useInvoiceFilters = () => {
+/** `ownBranchOnly` — xodim faqat o'z filialini ko'radi: filial filtri (eskisi saqlangan bo'lsa ham) qo'llanmaydi */
+export const useInvoiceFilters = (ownBranchOnly: boolean) => {
   const [currentPage, setCurrentPage] = useState<number>(() => {
     const saved = Number(sessionStorage.getItem('invoices_currentPage'));
     return Number.isInteger(saved) && saved > 0 ? saved : 1;
@@ -11,21 +12,22 @@ export const useInvoiceFilters = () => {
     return sessionStorage.getItem('invoices_searchQuery') || '';
   });
 
-  const [filters, saveFilters] = useState<InvoicesFilters>(() => {
+  const [savedFilters, saveFilters] = useState<InvoicesFilters>(() => {
     const saved = sessionStorage.getItem('invoices_filters');
     if (saved) {
       try {
-        return JSON.parse(saved);
-      } catch (e) {
-        // ignore
+        return { ...EMPTY_FILTERS, ...JSON.parse(saved) };
+      } catch {
+        // buzilgan yozuv: filtrsiz ochiladi
       }
     }
-    return { branchId: '', clientId: '', startDate: '', endDate: '' };
+    return EMPTY_FILTERS;
   });
+  const filters = useMemo(() => (ownBranchOnly ? { ...savedFilters, branchId: '' } : savedFilters), [ownBranchOnly, savedFilters]);
 
   const [statusTab, saveStatusTab] = useState<InvoiceStatusTab>(() => {
     const saved = sessionStorage.getItem('invoices_statusTab');
-    return saved === 'run' || saved === 'err' || saved === 'done' ? saved : '';
+    return saved && saved in INVOICE_STATUS_LABELS ? (saved as InvoiceStatusTab) : '';
   });
 
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
@@ -51,15 +53,9 @@ export const useInvoiceFilters = () => {
   const setSearchQuery = useCallback((value: string) => { saveSearchQuery(value); setCurrentPage(1); }, []);
   const setStatusTab = useCallback((value: InvoiceStatusTab) => { saveStatusTab(value); setCurrentPage(1); }, []);
   const setFilters = useCallback((value: InvoicesFilters) => { saveFilters(value); setCurrentPage(1); }, []);
+  const clearAll = useCallback(() => { setSearchQuery(''); setStatusTab(''); setFilters(EMPTY_FILTERS); }, [setSearchQuery, setStatusTab, setFilters]);
 
-  const hasActiveFilters = Boolean(
-    searchQuery.trim() ||
-    statusTab ||
-    filters.branchId ||
-    filters.clientId ||
-    filters.startDate ||
-    filters.endDate
-  );
+  const hasActiveFilters = Boolean(searchQuery.trim() || statusTab) || activeFilterCount(filters) > 0;
 
   return {
     currentPage,
@@ -73,5 +69,6 @@ export const useInvoiceFilters = () => {
     showFiltersPanel,
     setShowFiltersPanel,
     hasActiveFilters,
+    clearAll,
   };
 };

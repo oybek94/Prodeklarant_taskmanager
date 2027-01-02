@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icon } from '@iconify/react';
-import { INVOICE_STATUS_LABELS, type InvoiceStats, type InvoiceStatusTab, type InvoicesFilters } from './types';
+import { INVOICE_STATUS_LABELS, activeFilterCount, type InvoiceStats, type InvoiceStatusTab, type InvoicesFilters } from './types';
 
 interface InvoicesToolbarProps {
   isMobile: boolean;
@@ -10,12 +10,15 @@ interface InvoicesToolbarProps {
   setStatusTab: (val: InvoiceStatusTab) => void;
   stats: InvoiceStats | null;
   filters: InvoicesFilters;
+  /** Filtrlar qatorining id si (tugma uni ochib-yopadi) */
+  panelId: string;
   showFiltersPanel: boolean;
   setShowFiltersPanel: (val: boolean) => void;
 }
 
 const TABS: { key: InvoiceStatusTab; count: (s: InvoiceStats) => number }[] = [
   { key: '', count: (s) => s.all },
+  { key: 'new', count: (s) => s.new },
   { key: 'run', count: (s) => s.run },
   { key: 'err', count: (s) => s.err },
   { key: 'done', count: (s) => s.done },
@@ -29,10 +32,11 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
   setStatusTab,
   stats,
   filters,
+  panelId,
   showFiltersPanel,
   setShowFiltersPanel,
 }) => {
-  const activeFiltersCount = Object.values(filters).filter(Boolean).length;
+  const activeFiltersCount = activeFilterCount(filters);
 
   const search = (
     <label className={`relative block ${isMobile ? 'flex-1' : 'flex-[1_1_280px] max-w-[420px]'}`}>
@@ -64,14 +68,16 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
     <button
       type="button"
       onClick={() => setShowFiltersPanel(!showFiltersPanel)}
-      aria-label="Filtrlar"
-      title="Filtrlash"
-      className={`relative h-11 rounded-[10px] border border-[#D5D9E0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#151A22] dark:text-gray-100 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors ${isMobile ? 'w-11' : 'px-3.5'} ${showFiltersPanel && !isMobile ? 'opacity-0 pointer-events-none' : ''}`}
+      aria-label={activeFiltersCount > 0 ? `Filtrlar, ${activeFiltersCount} ta yoqilgan` : 'Filtrlar'}
+      aria-expanded={showFiltersPanel}
+      aria-controls={showFiltersPanel && !isMobile ? panelId : undefined}
+      title="Filtrlar"
+      className={`relative h-11 rounded-[10px] border border-[#D5D9E0] dark:border-slate-700 text-[#151A22] dark:text-gray-100 text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${isMobile ? 'w-11' : 'px-3.5'} ${showFiltersPanel && !isMobile ? 'bg-[#F0F2F5] dark:bg-slate-700' : 'bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700'}`}
     >
       <Icon icon="solar:filter-bold-duotone" className="w-[18px] h-[18px]" />
       {!isMobile && 'Filtrlar'}
       {activeFiltersCount > 0 && (
-        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#B42318] text-[11px] font-bold text-white ring-2 ring-white dark:ring-slate-800">
+        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#004E98] text-[11px] font-bold text-white ring-2 ring-white dark:ring-slate-800">
           {activeFiltersCount}
         </span>
       )}
@@ -92,6 +98,7 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
               <button
                 key={t.key || 'all'}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setStatusTab(t.key)}
                 className={`flex-none h-9 px-3.5 rounded-full text-[13px] font-semibold flex items-center ${active ? 'bg-[#151A22] text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white dark:bg-slate-800 border border-[#D5D9E0] dark:border-slate-700 text-[#151A22] dark:text-gray-100'}`}
               >
@@ -105,18 +112,21 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
   }
 
   return (
+    <div className="@container">
+    {/* Tor joyda «Filtrlar» qidiruv yonida qoladi, tablar ikkinchi qatorga tushadi */}
     <div className="px-5 py-4 flex flex-wrap items-center gap-3 border-b border-[#E3E6EB] dark:border-gray-700 font-['Onest',system-ui,sans-serif]">
       {search}
 
-      <div className="flex gap-1 p-1 bg-[#F0F2F5] dark:bg-slate-900/60 rounded-[11px]">
+      <div className="@max-[960px]:order-2 flex gap-1 p-1 bg-[#F0F2F5] dark:bg-slate-900/60 rounded-[11px]">
         {TABS.map((t) => {
           const active = statusTab === t.key;
           return (
             <button
               key={t.key || 'all'}
               type="button"
+              aria-pressed={active}
               onClick={() => setStatusTab(t.key)}
-              className={`h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-colors ${active ? 'bg-white dark:bg-slate-700 text-[#151A22] dark:text-gray-100 shadow-[0_1px_2px_rgba(20,24,34,0.12)]' : 'text-[#5B6472] dark:text-gray-400 hover:text-[#151A22] dark:hover:text-gray-100'}`}
+              className={`h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-colors ${active ? 'bg-[#FFFFFF] dark:bg-slate-700 text-[#151A22] dark:text-gray-100 shadow-[0_1px_2px_rgba(20,24,34,0.12)]' : 'text-[#5B6472] dark:text-gray-400 hover:text-[#151A22] dark:hover:text-gray-100'}`}
             >
               {INVOICE_STATUS_LABELS[t.key]}
               {stats && <span className="ml-1 font-medium opacity-70">{t.count(stats)}</span>}
@@ -125,7 +135,8 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
         })}
       </div>
 
-      <div className="ml-auto flex gap-2.5">{filterButton}</div>
+      <div className="@max-[960px]:order-1 ml-auto">{filterButton}</div>
+    </div>
     </div>
   );
 };

@@ -495,7 +495,7 @@ router.delete('/:id', requireAuth(), async (req: AuthRequest, res) => {
 
   res.status(204).send();
   // Real-time: task o'chirilishi haqida xabar berish
-  socketEmitter.broadcastExcept(user.id, 'task:deleted', { taskId: id, deletedBy: user.name });
+  socketEmitter.broadcastExcept(user.id, 'task:deleted', { taskId: id, deletedBy: user.name, actorId: user.id });
   // Bildirishnoma
   getAllActiveUserIds().then(userIds => {
     notify({

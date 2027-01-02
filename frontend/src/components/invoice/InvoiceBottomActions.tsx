@@ -36,7 +36,7 @@ export const InvoiceBottomActions: React.FC<InvoiceBottomActionsProps> = React.m
         onClick={onBack}
         className="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
       >
-        Bekor qilish
+        {canEditEffective ? 'Bekor qilish' : 'Orqaga'}
       </button>
       {canEditEffective && (
         <button

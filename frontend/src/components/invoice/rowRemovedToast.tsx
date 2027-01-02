@@ -23,5 +23,16 @@ const showRemovedToast = (id: string, message: string, onUndo: () => void): void
 export const showRowRemovedToast = (message: string, onUndo: () => void): void => showRemovedToast(ROW_TOAST, message, onUndo);
 export const showColumnRemovedToast = (message: string, onUndo: () => void): void => showRemovedToast(COLUMN_TOAST, message, onUndo);
 
-/** Invoys yopilganda yoki almashganda: qator yoki ustun boshqa hujjatga qaytib qolmasin */
-export const dismissRemovedToasts = (): void => { toast.dismiss(ROW_TOAST); toast.dismiss(COLUMN_TOAST); };
+/** Netto har qatorda alohida o'chadi: ikkinchi qator xabari birinchisining «Qaytarish»ini yopib qo'ymasin */
+const netToasts = new Set<string>();
+const netToastId = (row: number) => `invoice-net-cleared-${row}`;
+export const showNetClearedToast = (row: number, message: string, onUndo: () => void): void => {
+  netToasts.add(netToastId(row));
+  showRemovedToast(netToastId(row), message, onUndo);
+};
+export const dismissNetClearedToast = (row: number): void => { if (netToasts.delete(netToastId(row))) toast.dismiss(netToastId(row)); };
+/** Qatorlar surilganda raqami boshqa qatorga to'g'ri kelib qoladi */
+export const dismissNetClearedToasts = (): void => { netToasts.forEach((id) => toast.dismiss(id)); netToasts.clear(); };
+
+/** Invoys yopilganda yoki almashganda: qator, ustun yoki netto boshqa hujjatga qaytib qolmasin */
+export const dismissRemovedToasts = (): void => { toast.dismiss(ROW_TOAST); toast.dismiss(COLUMN_TOAST); dismissNetClearedToasts(); };

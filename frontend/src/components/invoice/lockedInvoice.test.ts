@@ -25,8 +25,8 @@ const header = (canEdit: boolean) => h(InvoiceHeader, {
   selectedContractId: '', selectedContract: undefined, contracts: [], contractIdFromQuery: null, handleContractSelect: noop, canEditEffective: canEdit,
 });
 const items: InvoiceItem[] = ['Uzum', 'Olma'].map((name) => ({ name, unit: 'кг', quantity: 1, unitPrice: 1, totalPrice: 1 }) as InvoiceItem);
-const table = (canEdit: boolean) => h(InvoiceItemsTable, {
-  viewTab: 'invoice', isPdfMode: false, canEditEffective: canEdit, items, effectiveColumns: DEFAULT_VISIBLE_COLUMNS, visibleColumns: DEFAULT_VISIBLE_COLUMNS,
+const table = (canEdit: boolean, rows = items) => h(InvoiceItemsTable, {
+  viewTab: 'invoice', isPdfMode: false, canEditEffective: canEdit, items: rows, effectiveColumns: DEFAULT_VISIBLE_COLUMNS, visibleColumns: DEFAULT_VISIBLE_COLUMNS,
   columnLabels: DEFAULT_COLUMN_LABELS, columnOrder: DEFAULT_COLUMN_ORDER, customColumns: [], moveColumn: noop, onAddCustomColumn: noop, onRemoveCustomColumn: noop,
   totalColumnLabel: 'Jami', leadingColumnsCount: 1, invoiceCurrency: 'USD', columnsDropdownRef: createRef<HTMLDetailsElement>(), columnsDropdownOpen: false,
   setColumnsDropdownOpen: noop, setVisibleColumnsAndPersist: noop, setColumnLabels: noop, addItem: noop, removeItem: noop, handleItemChange: noop,
@@ -71,5 +71,29 @@ describe('qulflangan invoys (faqat ko‘rish)', () => {
     await render(h(InvoiceLockedNotice, {}));
     expect(host.querySelector('button')).toBeNull();
     expect(host.textContent).toContain("faqat ko'rish");
+  });
+});
+
+describe('jadval kataklari', () => {
+  it("bo'sh PLU katagi kodga o'xshash raqam ko'rsatmaydi", async () => {
+    await render(table(true));
+    expect(host.querySelector('[aria-label="PLU, 1-qator"]')!.getAttribute('placeholder') ?? '').toBe('');
+  });
+
+  it("ro'yxatda yo'q eski birlik o'zi bo'lib ko'rinadi, «кг» bo'lib emas", async () => {
+    const unit = (row: number) => host.querySelector<HTMLSelectElement>(`[aria-label="Ед., ${row}-qator"]`)!;
+    await render(table(true, ['т', 'шт', 'кг'].map((name) => ({ ...items[0]!, unit: name }))));
+    expect([1, 2, 3].map((row) => unit(row).selectedOptions[0]!.text)).toEqual(['т', 'шт', 'кг']);
+    // Oddiy birlikli qatorda ro'yxat avvalgidek
+    expect([...unit(3).options].map((option) => option.text)).not.toContain('т');
+    expect(new Set([...unit(3).options].map((option) => option.text)).size).toBe(unit(3).options.length);
+  });
+});
+
+describe('bir qadoq og‘irligi', () => {
+  it('har bir son nimaligi yozilgan', async () => {
+    await render(table(true, [{ ...items[0]!, packagesCount: 100, grossWeight: 800, netWeight: 750, packageType: 'Ящик' }]));
+    expect(host.textContent).toContain('Вес одной упаковки, кг');
+    expect(host.textContent).toContain('Uzum: брутто 8, нетто 7,50, тара 0,50 (Ящик)');
   });
 });

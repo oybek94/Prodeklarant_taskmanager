@@ -80,6 +80,9 @@ export const InvoiceWeightSummary = React.memo(function InvoiceWeightSummary({ i
             </div>
           );
         })()}
+        {items.some((item) => (item.packagesCount ?? Number(item.quantity)) || 0) && (
+          <p className="mb-1 text-gray-600">Вес одной упаковки, кг</p>
+        )}
         <ul className="space-y-1 list-none">
           {items.map((item, index) => {
             const qty = (item.packagesCount ?? Number(item.quantity)) || 0;
@@ -96,7 +99,7 @@ export const InvoiceWeightSummary = React.memo(function InvoiceWeightSummary({ i
               : [];
             return (
               <li key={index} className={tareOutOfRange ? 'text-red-600 font-medium' : undefined}>
-                {item.name || '—'} - {formatNumber(grossPerPkg)} -- {formatNumber(netPerPkg)} -- {formatNumber(tarePerPkg)}{item.packageType ? ` (${item.packageType}${suggestions.length > 0 ? ` → ${suggestions.join(' / ')}?` : ''})` : ''}
+                {item.name || '—'}: брутто {formatNumber(grossPerPkg)}, нетто {formatNumber(netPerPkg)}, тара {formatNumber(tarePerPkg)}{item.packageType ? ` (${item.packageType}${suggestions.length > 0 ? ` → ${suggestions.join(' / ')}?` : ''})` : ''}
               </li>
             );
           })}

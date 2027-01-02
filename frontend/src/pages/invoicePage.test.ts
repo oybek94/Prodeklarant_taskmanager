@@ -411,6 +411,54 @@ describe("O'chirish tugmalari", () => {
   });
 });
 
+describe("Brutto o'zgarganda netto", () => {
+  const gross = '[aria-label="Брутто, 1-qator"]';
+  const net = '[aria-label="Нетто, 1-qator"]';
+  const value = (selector: string) => document.querySelector<HTMLInputElement>(selector)!.value;
+  const start = async (items: Record<string, unknown>[] = [item]) => {
+    saved = { items, additionalInfo: { ...invoice.additionalInfo, columnLabels: {}, visibleColumns: {} } };
+    await open();
+    await act(async () => root.render(h('div', null, h(RouterProvider, { router }), h(Toaster))));
+    await wait(100);
+  };
+
+  it("qo'lda yozilgan netto o'chgani aytiladi va «Qaytarish» bilan qaytadi", async () => {
+    await start();
+    await setAndLeave(gross, '120');
+    await wait(100);
+    expect(value(net)).toBe('');
+    expect(document.body.textContent).toContain("1-qator: netto (100) o'chirildi");
+    await click('Qaytarish');
+    expect([value(gross), value(net)]).toEqual(['120', '100']);
+    await click('Saqlash (Ctrl+S)');
+    expect(vi.mocked(apiClient.post).mock.calls[0][1]).toMatchObject({ items: [{ grossWeight: 120, netWeight: 100, totalPrice: 200 }] });
+  });
+
+  it("qadoq soni o'zgarganda ham aytiladi; yangi netto yozilsa xabar yopiladi", async () => {
+    await start();
+    await setAndLeave('[aria-label="Кол-во уп., 1-qator"]', '12');
+    await wait(100);
+    expect(document.body.textContent).toContain("1-qator: netto (100) o'chirildi");
+    await setAndLeave(net, '90');
+    await wait(2000);
+    expect(button('Qaytarish')).toBeUndefined();
+    expect(value(net)).toBe('90');
+  });
+
+  it("o'sha son qayta yozilsa netto o'chmaydi, formulali netto esa xabarsiz qayta hisoblanadi", async () => {
+    await start();
+    await set(gross, '11');
+    await setAndLeave(gross, '110');
+    expect(value(net)).toBe('100');
+    await setAndLeave(net, '*2');
+    expect(value(net)).toBe('90');
+    await setAndLeave(gross, '130');
+    await wait(100);
+    expect(value(net)).toBe('110');
+    expect(button('Qaytarish')).toBeUndefined();
+  });
+});
+
 describe('Eslatma paneli', () => {
   it("barmoq bilan ham ko'chiriladi, qayta ochilganda o'sha joyda chiqadi", async () => {
     vi.mocked(apiClient.get).mockImplementation(((get) => async (url: string) => {
@@ -890,6 +938,18 @@ describe('Jadval qatorlari va menyular', () => {
 
 describe('Sertifikat olingan (qulflangan) invoys', () => {
   beforeEach(() => { stages = [{ name: 'Invoys', status: 'TAYYOR' }, { name: 'Sertifikat olib chiqish', status: 'TAYYOR' }]; });
+  it("tugmalar nima qilishini aytadi: «Ko'rish» va «Orqaga»", async () => {
+    await open();
+    expect(button('Tahrirlash')).toBeUndefined();
+    expect(button('Bekor qilish')).toBeUndefined();
+    await click("Ko'rish");
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    await click('Yopish');
+    await wait(400);
+    await click('Orqaga');
+    expect(path()).toBe('/invoices');
+  });
+
   const openFields = () => [...document.querySelectorAll('.invoice-form input, .invoice-form select, .invoice-form textarea')]
     .filter((el) => !(el as HTMLInputElement).disabled && !el.closest('fieldset[disabled]'));
 

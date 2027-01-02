@@ -760,6 +760,12 @@ body {
   cursor: not-allowed;
 }
 
+/* Yopiq invoysda namuna matnlar yozilgan qiymatdek ko'rinadi. Klass ikki marta: .dark qoidasidan kuchli bo'lsin */
+.invoice-form-readonly.invoice-form-readonly :is(input, textarea)::placeholder,
+.invoice-additional-info-modal-readonly.invoice-additional-info-modal-readonly :is(input, textarea)::placeholder {
+  color: transparent !important;
+}
+
 .invoice-additional-info-modal-readonly input,
 .invoice-additional-info-modal-readonly select,
 .invoice-additional-info-modal-readonly textarea {

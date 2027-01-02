@@ -16,6 +16,8 @@ interface InvoiceAdditionalInfoDisplayProps {
   addressCopySuccess: boolean;
   setAddressCopySuccess: (v: boolean) => void;
   setShowAdditionalInfoModal: (v: boolean) => void;
+  /** Invoys yopiq bo'lsa oyna faqat ko'rish uchun ochiladi */
+  canEditEffective: boolean;
 }
 
 export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplayProps> = React.memo(({
@@ -25,6 +27,7 @@ export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplay
   addressCopySuccess,
   setAddressCopySuccess,
   setShowAdditionalInfoModal,
+  canEditEffective,
 }) => {
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
@@ -85,8 +88,8 @@ export const InvoiceAdditionalInfoDisplay: React.FC<InvoiceAdditionalInfoDisplay
             onClick={() => setShowAdditionalInfoModal(true)}
             className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#D5D8E6] bg-white px-3 text-sm font-semibold text-[#151827] transition-colors hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:h-10 sm:px-4"
           >
-            <Icon icon="solar:pen-bold-duotone" className="h-4 w-4" />
-            Tahrirlash
+            <Icon icon={canEditEffective ? 'solar:pen-bold-duotone' : 'solar:eye-bold-duotone'} className="h-4 w-4" />
+            {canEditEffective ? 'Tahrirlash' : "Ko'rish"}
           </button>
         </div>
       </div>

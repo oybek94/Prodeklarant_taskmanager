@@ -15,8 +15,9 @@ const EPS = 1e-6;
 const positive = (value: unknown) => Number(value) > 0;
 
 const weightErrors = (item: InvoiceItem): ItemErrors => {
-  if (!positive(item.netWeight)) return { net: 'Nettoni kiriting' };
-  if (!positive(item.grossWeight)) return { gross: 'Bruttoni kiriting' };
+  const gross = positive(item.grossWeight);
+  const net = positive(item.netWeight);
+  if (!gross || !net) return { ...(!gross && { gross: 'Bruttoni kiriting' }), ...(!net && { net: 'Nettoni kiriting' }) };
   const diff = Number(item.netWeight) - Number(item.grossWeight);
   if (diff > EPS) return { net: 'Bruttodan katta bo‘lmasin' };
   // Qadoqsiz (Навалом) tovarda netto bruttoga teng bo'lishi tabiiy

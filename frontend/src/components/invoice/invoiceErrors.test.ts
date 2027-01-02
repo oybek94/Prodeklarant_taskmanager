@@ -20,6 +20,7 @@ describe('getItemErrors — xato aynan qaysi katakda va nega', () => {
     expect(errors({ packageType: 'НАВАЛОМ', netWeight: 110 })).toEqual({});
     expect(errors({ packageType: 'Навалом', netWeight: 111 })).toEqual({ net: 'Bruttodan katta bo‘lmasin' });
     expect(errors({ grossWeight: undefined })).toEqual({ gross: 'Bruttoni kiriting' });
+    expect(errors({ grossWeight: undefined, netWeight: undefined })).toEqual({ gross: 'Bruttoni kiriting', net: 'Nettoni kiriting' });
   });
 
   it("jami 0 bo'lsa, sababi bo'lgan katak ko'rsatiladi", () => {
@@ -39,6 +40,8 @@ describe('findInvoiceProblem — birinchi xato', () => {
     expect(findInvoiceProblem({ ...base, date: '', items })).toEqual({ message: 'Sanani kiriting' });
     expect(findInvoiceProblem({ ...base, date: '2999-01-01', items })).toEqual({ message: 'Bugundan keyingi sana bo‘lmaydi' });
     expect(findInvoiceProblem({ ...base, items })).toEqual({ message: 'Nomini kiriting', row: 1, column: 'name' });
+    // Kursor jadvaldagi tartibda: avval brutto, keyin netto
+    expect(findInvoiceProblem({ ...base, items: [{ ...good, grossWeight: 0, netWeight: 0 }] })).toMatchObject({ column: 'gross' });
     expect(findInvoiceProblem({ ...base, items: [] })).toEqual({ message: "Kamida bitta tovar qo'shing" });
   });
 });

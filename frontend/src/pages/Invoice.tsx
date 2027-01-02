@@ -989,6 +989,7 @@ const Invoice = () => {
                     addressCopySuccess={addressCopySuccess}
                     setAddressCopySuccess={setAddressCopySuccess}
                     setShowAdditionalInfoModal={setShowAdditionalInfoModal}
+                    canEditEffective={canEditEffective}
                   />
 
                   {/* Ajratuvchi chiziq */}

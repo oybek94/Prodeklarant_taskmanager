@@ -221,7 +221,9 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                 div.className = origEl.className;
                 div.style.boxSizing = 'border-box';
                 div.style.overflow = 'visible';
-                div.style.whiteSpace = clonedEl.tagName === 'TEXTAREA' ? 'pre-wrap' : 'nowrap';
+                // Uzun tovar nomi ikki qatorga tushadi: aks holda «Сумма» ustuni suratdan chiqib ketardi
+                const wraps = clonedEl.tagName === 'TEXTAREA' || clonedInput.hasAttribute('list');
+                div.style.whiteSpace = wraps ? 'pre-wrap' : 'nowrap';
                 div.style.border = 'none';
                 div.style.background = 'transparent';
                 
@@ -523,7 +525,10 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
               case 'total':
                 return (
                   <td key={key} className="px-2 py-1 text-right font-bold" style={{ verticalAlign: 'top' }}>
-                    {getCurrencySymbol(invoiceCurrency)} {formatNumberFixed(sumItemTotals(items))}
+                    {/* Bir qatorda turadi; katakka sig'masa chapga — bo'sh "Цена" katagi tomon chiqadi, o'ngda kesilmaydi */}
+                    <span className="flex justify-end whitespace-nowrap">
+                      {`${getCurrencySymbol(invoiceCurrency)} ${formatNumberFixed(sumItemTotals(items))}`.trim()}
+                    </span>
                   </td>
                 );
               case 'unitPrice':

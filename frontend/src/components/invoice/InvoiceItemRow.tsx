@@ -169,7 +169,7 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
         );
       case 'plu':
         return (
-        <input type="text" value={item.pluCode || ''} onChange={(e) => handleItemChange(index, 'pluCode', e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs" {...a11y('plu')} placeholder="4309371" data-nav-row={index} data-nav-col={colIndexMap.plu} onKeyDown={handleCellKeyDown} />
+        <input type="text" value={item.pluCode || ''} onChange={(e) => handleItemChange(index, 'pluCode', e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs" {...a11y('plu')} data-nav-row={index} data-nav-col={colIndexMap.plu} onKeyDown={handleCellKeyDown} />
         );
       case 'name':
         return (
@@ -179,6 +179,8 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
         return (
         <select value={item.unit || 'кг'} onChange={(e) => handleItemChange(index, 'unit', e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs text-center bg-white" {...a11y('unit')} required data-nav-row={index} data-nav-col={colIndexMap.unit} onKeyDown={handleCellKeyDown}>
           {UNIT_OPTIONS.map((u) => (<option key={u} value={u}>{u}</option>))}
+          {/* Eski invoysdagi birlik («т», «шт») ro'yxatda yo'q bo'lsa, brauzer o'rniga birinchisini — «кг» ni ko'rsatardi */}
+          {item.unit && !UNIT_OPTIONS.includes(item.unit) && <option value={item.unit}>{item.unit}</option>}
         </select>
         );
       case 'package':

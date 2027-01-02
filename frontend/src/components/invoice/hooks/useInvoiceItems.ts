@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { InvoiceItem, SpecRow } from '../types';
 import { createDefaultItem } from '../types';
-import { round2 } from '../invoiceUtils';
-import { showRowRemovedToast } from '../rowRemovedToast';
+import { formatNumber, round2 } from '../invoiceUtils';
+import { dismissNetClearedToast, dismissNetClearedToasts, showNetClearedToast, showRowRemovedToast } from '../rowRemovedToast';
 
 /** Hali hech narsa yozilmagan qator: o'chirilganda yo'qoladigan narsa yo'q */
 const isBlankItem = (item: InvoiceItem): boolean =>
@@ -94,15 +94,17 @@ function recalcEqualFormulaRows(items: InvoiceItem[], changedIndex: number): voi
   }
 }
 
+interface TareRule { packageType: string; tareWeight: number }
+
 interface UseInvoiceItemsParams {
   selectedContractSpec: SpecRow[];
   invoiceProductOptions: Array<{ name: string; code: string }>;
   /** Sozlamalar → TNVED ro'yxatidagi joriy global kodlar (mavsumiy yangilanish shu yerdan) */
   globalTnvedProducts?: Array<{ name: string; code: string }>;
-  tareRules?: Array<{ packageType: string; tareWeight: number }>;
+  tareRules?: TareRule[];
 }
 
-function applyRulesToItem(item: InvoiceItem, tareRules?: Array<{packageType: string, tareWeight: number}>): InvoiceItem {
+function applyRulesToItem(item: InvoiceItem, tareRules?: TareRule[]): InvoiceItem {
   if (!tareRules?.length) return item;
   const rule = tareRules.find(r => r.packageType === item.packageType);
   if (rule) {
@@ -120,79 +122,95 @@ function applyRulesToItem(item: InvoiceItem, tareRules?: Array<{packageType: str
   return item;
 }
 
+/** Bitta katak o'zgargandagi yangi ro'yxat: unga bog'liq qadoq soni, netto va jami ham qayta hisoblanadi */
+function changeItem(items: InvoiceItem[], index: number, field: keyof InvoiceItem, value: string | number | undefined, tareRules?: TareRule[]): InvoiceItem[] {
+  const newItems = [...items];
+  const changed = newItems[index][field] !== value;
+  newItems[index] = { ...newItems[index], [field]: value };
+
+  // Foydalanuvchi nettoni qo'lda o'zgartirganda formulani tozalash
+  if (field === 'netWeight') {
+    newItems[index].netWeightFormula = undefined;
+  }
+
+  // Foydalanuvchi Кол-во упаковки ni qo'lda o'zgartirganda formulani tozalash
+  if (field === 'packagesCount') {
+    newItems[index].packagesCountFormula = undefined;
+  }
+
+  // Foydalanuvchi Bruttoni qo'lda (plain raqam) o'zgartirganda '=N' formulani tozalash
+  if (field === 'grossWeight') {
+    newItems[index].grossWeightFormula = undefined;
+  }
+
+  // Brutto o'zgarganda: avval Кол-во упаковки formulasi (/N) bo'yicha qayta hisoblash (yaxlitlangan)
+  if (field === 'grossWeight') {
+    const pkgFormula = newItems[index].packagesCountFormula?.trim();
+    if (pkgFormula?.startsWith('/')) {
+      const divisor = parseFloat(pkgFormula.slice(1).trim().replace(',', '.'));
+      if (!Number.isNaN(divisor) && divisor !== 0) {
+        newItems[index].packagesCount = Math.round(Number(value ?? 0) / divisor);
+      }
+    }
+  }
+
+  // Brutto yoki Кол-во упаковки o'zgarganda: agar netto formulasi bor bo'lsa, formula bo'yicha yangilash; yo'q bo'lsa nettoni tozalash
+  if (changed && (field === 'grossWeight' || field === 'packagesCount')) {
+    const formula = newItems[index].netWeightFormula?.trim();
+    if (formula?.startsWith('*')) {
+      const mult = parseFloat(formula.slice(1).trim().replace(',', '.'));
+      if (!Number.isNaN(mult)) {
+        const gross = newItems[index].grossWeight ?? 0;
+        const pkgCount = newItems[index].packagesCount ?? 0;
+        newItems[index].netWeight = Math.round(Number(gross) - mult * Number(pkgCount));
+      } else {
+        newItems[index].netWeight = undefined;
+      }
+    } else {
+      newItems[index].netWeight = undefined;
+    }
+  }
+
+  if (field === 'grossWeight' || field === 'packagesCount' || field === 'packageType') {
+    newItems[index] = applyRulesToItem(newItems[index], tareRules);
+  }
+
+  // Total price ni hisoblash: Нетто * Цена за ед.изм. yoki sht * Цена yoki кор * Цена
+  if (field === 'netWeight' || field === 'unitPrice' || field === 'grossWeight' || field === 'packagesCount' || field === 'packageType' || field === 'unit') {
+    newItems[index].totalPrice = calculateTotalPrice(newItems[index]);
+  }
+
+  // Brutto o'zgarganda: '=N' formulali boshqa qatorlarni qayta hisoblash
+  if (field === 'grossWeight') {
+    recalcEqualFormulaRows(newItems, index);
+  }
+
+  return newItems;
+}
+
 export function useInvoiceItems({ selectedContractSpec, invoiceProductOptions, globalTnvedProducts = [], tareRules }: UseInvoiceItemsParams) {
   const [items, setItems] = useState<InvoiceItem[]>([createDefaultItem()]);
   const [editingGrossWeight, setEditingGrossWeight] = useState<{ index: number; value: string } | null>(null);
   const [editingNetWeight, setEditingNetWeight] = useState<{ index: number; value: string } | null>(null);
   const [editingPackagesCount, setEditingPackagesCount] = useState<{ index: number; value: string } | null>(null);
 
+  // removeItem va handleItemChange har harfda yangilanmasin: aks holda jadvalning hamma qatori qayta chiziladi
+  const latestItems = useRef(items);
+  useEffect(() => { latestItems.current = items; }, [items]);
+
   const handleItemChange = useCallback((index: number, field: keyof InvoiceItem, value: string | number | undefined) => {
-    setItems((prev) => {
-      const newItems = [...prev];
-
-      newItems[index] = { ...newItems[index], [field]: value };
-
-      // Foydalanuvchi nettoni qo'lda o'zgartirganda formulani tozalash
-      if (field === 'netWeight') {
-        newItems[index].netWeightFormula = undefined;
+    if (field === 'grossWeight') setEditingPackagesCount((p) => (p?.index === index ? null : p));
+    if (field === 'grossWeight' || field === 'packagesCount') {
+      setEditingNetWeight((p) => (p?.index === index ? null : p));
+      const net = latestItems.current[index]?.netWeight;
+      if (net && !changeItem(latestItems.current, index, field, value, tareRules)[index].netWeight) {
+        const reason = field === 'grossWeight' ? "brutto o'zgardi" : "qadoq soni o'zgardi";
+        showNetClearedToast(index, `${index + 1}-qator: netto (${formatNumber(net)}) o'chirildi, chunki ${reason}`, () =>
+          setItems((prev) => (prev[index] && !prev[index].netWeight ? changeItem(prev, index, 'netWeight', net, tareRules) : prev)));
       }
-
-      // Foydalanuvchi Кол-во упаковки ni qo'lda o'zgartirganda formulani tozalash
-      if (field === 'packagesCount') {
-        newItems[index].packagesCountFormula = undefined;
-      }
-
-      // Foydalanuvchi Bruttoni qo'lda (plain raqam) o'zgartirganda '=N' formulani tozalash
-      if (field === 'grossWeight') {
-        newItems[index].grossWeightFormula = undefined;
-      }
-
-      // Brutto o'zgarganda: avval Кол-во упаковки formulasi (/N) bo'yicha qayta hisoblash (yaxlitlangan)
-      if (field === 'grossWeight') {
-        setEditingPackagesCount((p) => (p?.index === index ? null : p));
-        const pkgFormula = newItems[index].packagesCountFormula?.trim();
-        if (pkgFormula?.startsWith('/')) {
-          const divisor = parseFloat(pkgFormula.slice(1).trim().replace(',', '.'));
-          if (!Number.isNaN(divisor) && divisor !== 0) {
-            newItems[index].packagesCount = Math.round(Number(value ?? 0) / divisor);
-          }
-        }
-      }
-
-      // Brutto yoki Кол-во упаковки o'zgarganda: agar netto formulasi bor bo'lsa, formula bo'yicha yangilash; yo'q bo'lsa nettoni tozalash
-      if (field === 'grossWeight' || field === 'packagesCount') {
-        setEditingNetWeight((p) => (p?.index === index ? null : p));
-        const formula = newItems[index].netWeightFormula?.trim();
-        if (formula?.startsWith('*')) {
-          const mult = parseFloat(formula.slice(1).trim().replace(',', '.'));
-          if (!Number.isNaN(mult)) {
-            const gross = newItems[index].grossWeight ?? 0;
-            const pkgCount = newItems[index].packagesCount ?? 0;
-            newItems[index].netWeight = Math.round(Number(gross) - mult * Number(pkgCount));
-          } else {
-            newItems[index].netWeight = undefined;
-          }
-        } else {
-          newItems[index].netWeight = undefined;
-        }
-      }
-
-      if (field === 'grossWeight' || field === 'packagesCount' || field === 'packageType') {
-         newItems[index] = applyRulesToItem(newItems[index], tareRules);
-      }
-
-      // Total price ni hisoblash: Нетто * Цена за ед.изм. yoki sht * Цена yoki кор * Цена
-      if (field === 'netWeight' || field === 'unitPrice' || field === 'grossWeight' || field === 'packagesCount' || field === 'packageType' || field === 'unit') {
-        newItems[index].totalPrice = calculateTotalPrice(newItems[index]);
-      }
-
-      // Brutto o'zgarganda: '=N' formulali boshqa qatorlarni qayta hisoblash
-      if (field === 'grossWeight') {
-        recalcEqualFormulaRows(newItems, index);
-      }
-
-      return newItems;
-    });
+    }
+    if (field === 'netWeight') dismissNetClearedToast(index);
+    setItems((prev) => changeItem(prev, index, field, value, tareRules));
   }, [tareRules]);
 
   const handleNameChange = useCallback((index: number, value: string) => {
@@ -307,6 +325,7 @@ export function useInvoiceItems({ selectedContractSpec, invoiceProductOptions, g
         setEditingNetWeight(null);
         return;
       }
+      dismissNetClearedToast(index);
       setItems((prev) => {
         const grossWeight = prev[index]?.grossWeight ?? 0;
         const pkgCount = prev[index]?.packagesCount ?? 0;
@@ -335,6 +354,7 @@ export function useInvoiceItems({ selectedContractSpec, invoiceProductOptions, g
   }, [editingNetWeight]);
 
   const applyMassNetWeightFormula = useCallback((packageType: string, tareWeight: number) => {
+    dismissNetClearedToasts();
     setItems((prev) => {
       return prev.map((item) => {
         if (item.packageType === packageType) {
@@ -409,18 +429,15 @@ export function useInvoiceItems({ selectedContractSpec, invoiceProductOptions, g
     ]);
   }, []);
 
-  // removeItem har harfda yangilanmasin: aks holda jadvalning hamma qatori qayta chiziladi
-  const latestItems = useRef(items);
-  useEffect(() => { latestItems.current = items; }, [items]);
-
   const removeItem = useCallback((index: number) => {
     const removed = latestItems.current[index];
     if (!removed || latestItems.current.length <= 1) return;
+    dismissNetClearedToasts();
     setItems((prev) => prev.length > 1 ? prev.filter((_, i) => i !== index) : prev);
     if (isBlankItem(removed)) return;
     showRowRemovedToast(
       removed.name?.trim() ? `«${removed.name.trim()}» qatori o'chirildi` : `${index + 1}-qator o'chirildi`,
-      () => setItems((prev) => [...prev.slice(0, index), removed, ...prev.slice(index)]),
+      () => { dismissNetClearedToasts(); setItems((prev) => [...prev.slice(0, index), removed, ...prev.slice(index)]); },
     );
   }, []);
 

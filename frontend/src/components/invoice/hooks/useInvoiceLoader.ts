@@ -6,7 +6,6 @@ import { getVisibleColumnsFromPayload, getLocalDateString, normalizeSavedColumnL
 import { sanitizePdfFontSizes, type PdfFontSizes } from '../pdf/pdfFontSizes';
 import { readFieldLayout, type FieldLayout } from '../fieldLayout';
 import { getContractCurrency, invoiceToFormPatch, parseSavedFields } from '../invoiceViewModel';
-import toast from 'react-hot-toast';
 
 interface UseInvoiceLoaderParams {
   clientId: string | undefined;
@@ -15,6 +14,8 @@ interface UseInvoiceLoaderParams {
   duplicateInvoiceId: number | null | undefined;
   newInvoiceBranchRegionText?: string;
   setLoading: (l: boolean) => void;
+  /** Invoys bor-yo'qligi bilinmadi: bo'sh forma ochilsa, saqlaganda bori ustidan yozilib ketadi */
+  setLoadFailed: (failed: boolean) => void;
   setContracts: (updater: any[] | ((prev: any[]) => any[])) => void;
   setSelectedContractId: (id: string) => void;
   setSelectedContractSpec: (spec: SpecRow[]) => void;
@@ -47,6 +48,7 @@ export function createLoadData({
   duplicateInvoiceId,
   newInvoiceBranchRegionText,
   setLoading,
+  setLoadFailed,
   setContracts,
   setSelectedContractId,
   setSelectedContractSpec,
@@ -75,6 +77,7 @@ export function createLoadData({
   const loadData = async (isCancelled: () => boolean = () => false) => {
     try {
       setLoading(true);
+      setLoadFailed(false);
 
       // Agar clientId va contractId bo'lsa, yangi invoice yaratish
       if (clientId && contractIdFromQuery) {
@@ -357,15 +360,18 @@ export function createLoadData({
               }));
             }
           } else {
-            console.error('Error loading invoice:', error);
+            throw error;
           }
         }
       }
     } catch (error) {
+      if (isCancelled()) return;
       console.error('Error loading data:', error);
-      toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
+      // 404 — vazifaning o'zi yo'q: qayta urinish yordam bermaydi
+      setLoadFailed(!(axios.isAxiosError(error) && error.response?.status === 404));
     } finally {
-      setLoading(false);
+      // Tashlab ketilgan yuklash yangisi tugamasdan formani ochib yubormasin
+      if (!isCancelled()) setLoading(false);
     }
   };
 

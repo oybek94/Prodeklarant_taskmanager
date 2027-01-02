@@ -349,6 +349,88 @@ describe('Xato katakka o‘tish', () => {
   });
 });
 
+describe('Invoys yuklanmasa', () => {
+  const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { isAxiosError: true, response: { status } });
+  const offline = () => Object.assign(new Error('Network Error'), { isAxiosError: true });
+  /** Shu manzil bilan boshlanadigan so'rov `reply` bilan javob beradi, `restore()` gacha */
+  const intercept = (prefix: string, reply: () => Promise<unknown>) => {
+    const normal = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((url: string, config) => (url.startsWith(prefix) ? reply() as ReturnType<typeof normal> : normal(url, config)));
+    return () => { vi.mocked(apiClient.get).mockImplementation(normal); };
+  };
+  const form = () => document.querySelector('.invoice-form');
+  const alertText = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+  const invoiceNumber = () => document.querySelector<HTMLInputElement>('input[placeholder="Avtomatik"]')?.value;
+
+  it.each([
+    ['server xatosi', '/invoices/task/7', () => httpError(500)],
+    ["internet yo'q", '/invoices/task/7', offline],
+    ["vazifa so'rovi yiqildi", '/tasks/7?', offline],
+  ])("%s: bo'sh forma o'rniga xabar chiqadi, Ctrl+S hech narsa yozmaydi", async (_case, prefix, error) => {
+    intercept(prefix, () => Promise.reject(error()));
+    await open();
+    expect(form()).toBeNull();
+    expect(alertText()).toContain("Invoysni yuklab bo'lmadi");
+    await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })); });
+    await wait(50);
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it("«Qayta urinish» saqlangan invoysni ochadi, chiqishda so'ralmaydi", async () => {
+    const restore = intercept('/invoices/task/7', () => Promise.reject(httpError(502)));
+    await open();
+    restore();
+    await click('Qayta urinish');
+    await wait(3000);
+    expect(alertText()).not.toContain("Invoysni yuklab bo'lmadi");
+    expect(invoiceNumber()).toBe('12');
+    await click('Bekor qilish');
+    expect(asks()).toBe(false);
+  });
+
+  it("invoys hali yaratilmagan bo'lsa bo'sh forma ochilaveradi", async () => {
+    created = false;
+    await open();
+    expect(form()).not.toBeNull();
+    expect(invoiceNumber()).toBe('');
+  });
+
+  it("vazifa o'chirilgan bo'lsa qayta urinish taklif qilinmaydi", async () => {
+    intercept('/tasks/7?', () => Promise.reject(httpError(404)));
+    await open();
+    expect(document.body.textContent).toContain('Vazifa topilmadi');
+    expect(button('Qayta urinish')).toBeUndefined();
+  });
+
+  it("tashlab ketilgan sahifaning javobi yangi invoysni yuklanmasdan ochib yubormaydi", async () => {
+    let answerOld = () => {};
+    let answerNew = () => {};
+    intercept('/invoices/task/7', () => new Promise((resolve) => { answerNew = () => resolve({ data: invoice }); }));
+    intercept('/tasks/8', () => new Promise((resolve) => { answerOld = () => resolve({ data: { id: 8, title: 'Boshqa', clientId: 2, stages: [], errors: [] } }); }));
+    await open('/invoices/task/8');
+    await act(async () => { await router.navigate('/invoices/task/7'); });
+    await wait(50);
+    await act(async () => answerOld());
+    await wait(50);
+    expect(form()).toBeNull();
+    await act(async () => answerNew());
+    await wait(50);
+    expect(invoiceNumber()).toBe('12');
+  });
+
+  it("tashlab ketilgan sahifaning kechikkan xatosi yangi sahifaga chiqmaydi", async () => {
+    let failLate = () => {};
+    intercept('/tasks/8', () => new Promise((_, reject) => { failLate = () => reject(httpError(500)); }));
+    await open('/invoices/task/8');
+    await act(async () => { await router.navigate('/invoices/task/7'); });
+    await wait(3000);
+    await act(async () => failLate());
+    await wait(50);
+    expect(alertText()).not.toContain("Invoysni yuklab bo'lmadi");
+    expect(invoiceNumber()).toBe('12');
+  });
+});
+
 describe('Jadvalga son yozish', () => {
   const cell = (column: string) => document.querySelector<HTMLInputElement>(`[data-nav-row="0"][aria-label^="${column}"]`)!;
   const enter = (column: string, value: string) => setAndLeave(`[data-nav-row="0"][aria-label^="${column}"]`, value);

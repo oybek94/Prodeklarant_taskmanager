@@ -36,6 +36,7 @@ import { dismissRowRemovedToast } from '../components/invoice/rowRemovedToast';
 import { InvoiceToolbar } from '../components/invoice/InvoiceToolbar';
 import { InvoiceParties } from '../components/invoice/InvoiceParties';
 import { InvoiceAdditionalInfoDisplay } from '../components/invoice/InvoiceAdditionalInfoDisplay';
+import { DANGER, MUTED, SECONDARY } from '../components/common/ui';
 import { inlineContractImages, preloadContractImages } from '../lib/secureImage';
 import { InvoiceHeader } from '../components/invoice/InvoiceHeader';
 import { InvoiceItemsTable } from '../components/invoice/InvoiceItemsTable';
@@ -122,6 +123,8 @@ const Invoice = () => {
   const contractIdFromQuery = searchParams.get('contractId') || contractId;
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [saving, setSaving] = useState(false);
   const [markingReady, setMarkingReady] = useState(false);
@@ -317,7 +320,7 @@ const Invoice = () => {
     form, items, selectedContractId, customFields, specCustomFields, packingCustomFields,
     layout: { visibleColumns, columnLabels, columnOrder, fieldLayout, pdfFontSizes },
     editable: canEditEffective,
-    saving, loading,
+    saving, loading: loading || loadFailed,
   });
 
   const [showCargoImportModal, setShowCargoImportModal] = useState(false);
@@ -389,6 +392,7 @@ const Invoice = () => {
     duplicateInvoiceId,
     newInvoiceBranchRegionText: newInvoiceTaskForm?.branchRegionText,
     setLoading,
+    setLoadFailed,
     setContracts,
     setSelectedContractId,
     setSelectedContractSpec,
@@ -419,11 +423,11 @@ const Invoice = () => {
     loadData(() => cancelled);
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [taskId, clientId, contractIdFromQuery]);
+  }, [taskId, clientId, contractIdFromQuery, loadAttempt]);
 
   useContractFieldLayout({
     contractId: selectedContractId,
-    enabled: !loading && !invoice && canEditEffective,
+    enabled: !loading && !loadFailed && !invoice && canEditEffective,
     layout: fieldLayout,
     setLayout: setFieldLayout,
   });
@@ -803,6 +807,17 @@ const Invoice = () => {
 
       </div>
 
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-1.5 px-4 py-24 text-center">
+        <Icon icon="solar:danger-circle-bold-duotone" className={`h-10 w-10 ${DANGER}`} aria-hidden="true" />
+        <p className="m-0 text-[15px] font-semibold">Invoysni yuklab bo'lmadi</p>
+        <p className={`m-0 text-sm ${MUTED}`}>Internet aloqasini tekshirib, qayta urinib ko'ring.</p>
+        <button type="button" onClick={() => setLoadAttempt((n) => n + 1)} className={`${SECONDARY} mt-3`}>Qayta urinish</button>
+      </div>
     );
   }
 

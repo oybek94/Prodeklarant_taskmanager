@@ -188,6 +188,8 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
         <select value={item.packageType || ''} onChange={(e) => handleItemChange(index, 'packageType', e.target.value)} className={`w-full px-2 py-1 border rounded text-xs ${border('package', 'border-gray-300 bg-white')}`} {...a11y('package')} data-nav-row={index} data-nav-col={colIndexMap.package} onKeyDown={handleCellKeyDown}>
           <option value="">— Вид упаковки —</option>
           {packagingTypes.map((p) => (<option key={p.id} value={p.name}>{p.name}</option>))}
+          {/* Sozlamalardan o'chirilgan yoki ro'yxat yuklanmagan: saqlangan tur tanlanmagandek ko'rinmasin */}
+          {item.packageType && !packagingTypes.some((p) => p.name === item.packageType) && <option value={item.packageType}>{item.packageType}</option>}
         </select>
         );
       case 'quantity':

@@ -40,17 +40,17 @@ export const InvoiceWeightSummary = React.memo(function InvoiceWeightSummary({ i
         </span>
         <div className="flex flex-wrap gap-x-6 gap-y-1">
           <span>
-            <strong>Maks. og&apos;irlik (кг):</strong> {formatNumber(maxWeight)}
+            <strong>Макс. вес груза (кг):</strong> {formatNumber(maxWeight)}
           </span>
           <span className={difference >= 0 ? 'text-green-700' : 'text-red-700'}>
-            <strong>Farq (кг):</strong> {difference >= 0 ? '+' : ''}{formatNumber(difference)}
+            <strong>Разница (кг):</strong> {difference >= 0 ? '+' : ''}{formatNumber(difference)}
           </span>
           <span className={totalGross > 40000 ? 'w-full text-red-700' : 'w-full'}>
-            <strong>Umumiy og&apos;irlik (кг):</strong> {formatNumber(totalGross)}
+            <strong>Общий вес (кг):</strong> {formatNumber(totalGross)}
           </span>
           {autoWeight > 0 && (
             <span className="w-full">
-              <strong>Avto og&apos;irlik (кг):</strong> {vWeightNum > 0 ? formatNumber(vWeightNum) : (loader > 0 && trailer > 0 ? `${formatNumber(loader)} + ${formatNumber(trailer)} = ` + formatNumber(autoWeight) : formatNumber(autoWeight))}
+              <strong>Вес авто (кг):</strong> {vWeightNum > 0 ? formatNumber(vWeightNum) : (loader > 0 && trailer > 0 ? `${formatNumber(loader)} + ${formatNumber(trailer)} = ` + formatNumber(autoWeight) : formatNumber(autoWeight))}
             </span>
           )}
         </div>

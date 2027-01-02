@@ -92,11 +92,11 @@ export const invoiceFieldHints = {
   // ── Og'irlik nazorati ─────────────────────────────────────────────────────
   weightSummary: {
     title: 'Og\'irlik nazorati',
-    text: 'Maks. og\'irlik = 39 950 kg dan avtotransportning bo\'sh og\'irligi ayirilgani, ya\'ni yukka qolgan zaxira.\nFarq musbat bo\'lsa yana shuncha kg yuklash mumkin, manfiy bo\'lsa yuk ortiqcha. Umumiy og\'irlik 40 tonnadan oshsa, yo\'lda jarima yoziladi.',
+    text: '«Макс. вес груза» = 39 950 kg dan avtotransportning bo\'sh og\'irligi ayirilgani, ya\'ni yukka qolgan zaxira.\n«Разница» musbat bo\'lsa yana shuncha kg yuklash mumkin, manfiy bo\'lsa yuk ortiqcha. «Общий вес» 40 tonnadan oshsa, yo\'lda jarima yoziladi.',
   },
   tareCheck: {
     title: 'Tara tekshiruvi',
-    text: 'Har bir mahsulot uchun: bitta qadoqning brutto -- netto -- tara og\'irligi ko\'rsatiladi.\nTara qadoq turiga mos kelmasa qator qizil bo\'ladi va mos keladigan qadoq turi taklif qilinadi. Qizil chiqsa: qadoq turini yoki og\'irliklarni tekshiring.',
+    text: 'Har bir mahsulot uchun: bitta qadoqning brutto, netto va tara og\'irligi ko\'rsatiladi.\nTara qadoq turiga mos kelmasa qator qizil bo\'ladi va mos keladigan qadoq turi taklif qilinadi. Qizil chiqsa: qadoq turini yoki og\'irliklarni tekshiring.',
   },
 
   // ── Izohlar ───────────────────────────────────────────────────────────────

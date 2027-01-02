@@ -88,6 +88,13 @@ describe('jadval kataklari', () => {
     expect([...unit(3).options].map((option) => option.text)).not.toContain('т');
     expect(new Set([...unit(3).options].map((option) => option.text)).size).toBe(unit(3).options.length);
   });
+
+  it("Sozlamalardan o'chirilgan qadoq turi eski invoysda ko'rinib turadi", async () => {
+    await render(table(true, [{ ...items[0]!, packageType: 'Мешок' }, { ...items[1]!, packageType: undefined }]));
+    const chosen = (row: number) => host.querySelector<HTMLSelectElement>(`[aria-label="Упаковка, ${row}-qator"]`)!.selectedOptions[0]!.text;
+    expect(chosen(1)).toBe('Мешок');
+    expect(chosen(2)).toBe('— Вид упаковки —');
+  });
 });
 
 describe('bir qadoq og‘irligi', () => {

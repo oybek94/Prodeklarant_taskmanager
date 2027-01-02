@@ -2,6 +2,10 @@ import React from 'react';
 import { CopyIconButton } from '../CopyIconButton';
 import type { Contract } from './types';
 import InvoiceFieldHint from './InvoiceFieldHint';
+import { PDF_LABELS } from './pdf/pdfI18n';
+
+/** Yorliqlar PDF'dagi bilan bitta ro'yxatdan: sahifa va hujjat bir-biridan farq qilib qolmasin */
+const L = PDF_LABELS.ru;
 
 interface InvoicePartiesProps {
   selectedContractId: string;
@@ -50,7 +54,7 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
 
               {(contract?.sellerInn || task?.client?.inn) && (
                 <div>
-                  ИНН: {contract?.sellerInn || task?.client?.inn}
+                  {L.tin}: {contract?.sellerInn || task?.client?.inn}
                   {!contract?.sellerInn && task?.client?.inn && (
                     <span className="text-gray-500 text-sm"> (mijoz INN, Deklaratsiya Excel da ishlatiladi)</span>
                   )}
@@ -59,7 +63,7 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
 
               {contract?.sellerOgrn && (
 
-                <div>OGRN: {contract?.sellerOgrn}</div>
+                <div>{L.ogrn}: {contract?.sellerOgrn}</div>
 
               )}
 
@@ -70,23 +74,23 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
               ) : contract?.sellerBankName && (
                 <div className="mt-2">
 
-                  <div className="text-base font-bold text-black">Bank ma'lumotlari:</div>
+                  <div className="text-base font-bold text-black">{L.bankDetails}</div>
 
                   <div>
-                    Bank: {contract?.sellerBankName}
+                    {L.bank}: {contract?.sellerBankName}
                     {contract?.sellerBankSwift && (
                       <span>, SWIFT: {contract?.sellerBankSwift}</span>
                     )}
                   </div>
                   {contract?.sellerBankAddress && (
 
-                    <div>Manzil: {contract?.sellerBankAddress}</div>
+                    <div>{L.address}: {contract?.sellerBankAddress}</div>
 
                   )}
 
                   {contract?.sellerBankAccount && (
 
-                    <div>Hisob raqami: {contract?.sellerBankAccount}</div>
+                    <div>{L.account}: {contract?.sellerBankAccount}</div>
 
                   )}
 
@@ -95,14 +99,14 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
                     <div className="mt-1">
 
                       <div>
-                        Korrespondent bank: {contract?.sellerCorrespondentBank}
+                        {L.correspondentBank}: {contract?.sellerCorrespondentBank}
                         {contract?.sellerCorrespondentBankSwift && (
                           <span>, SWIFT: {contract?.sellerCorrespondentBankSwift}</span>
                         )}
                       </div>
                       {contract?.sellerCorrespondentBankAccount && (
 
-                        <div>Kor. hisob: {contract?.sellerCorrespondentBankAccount}</div>
+                        <div>{L.corrAccount}: {contract?.sellerCorrespondentBankAccount}</div>
 
                       )}
 
@@ -120,29 +124,29 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
 
             <>
 
-              <div className="text-base font-bold text-black">{task?.client?.name || 'Mijoz tanlanmagan'}</div>
+              <div className="text-base font-bold text-black">{task?.client?.name || L.noClient}</div>
 
               {task?.client?.address && <div>{task.client.address}</div>}
 
-              {task?.client?.inn && <div>ИНН: {task.client.inn}</div>}
+              {task?.client?.inn && <div>{L.tin}: {task.client.inn}</div>}
 
-              {task?.client?.phone && <div>Tel: {task.client.phone}</div>}
+              {task?.client?.phone && <div>{L.tel}: {task.client.phone}</div>}
 
-              {task?.client?.email && <div>Email: {task.client.email}</div>}
+              {task?.client?.email && <div>{L.email}: {task.client.email}</div>}
 
               {task?.client?.bankName && (
 
                 <div className="mt-2">
 
-                  <div className="text-base font-bold text-black">Bank ma'lumotlari:</div>
+                  <div className="text-base font-bold text-black">{L.bankDetails}</div>
 
                   <div>
-                    Bank: {task.client.bankName}
+                    {L.bank}: {task.client.bankName}
                     {task.client.bankSwift && <span>, SWIFT: {task.client.bankSwift}</span>}
                   </div>
-                  {task.client.bankAddress && <div>Manzil: {task.client.bankAddress}</div>}
+                  {task.client.bankAddress && <div>{L.address}: {task.client.bankAddress}</div>}
 
-                  {task.client.bankAccount && <div>Hisob raqami: {task.client.bankAccount}</div>}
+                  {task.client.bankAccount && <div>{L.account}: {task.client.bankAccount}</div>}
 
                 </div>
 
@@ -171,21 +175,21 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
                   <CopyIconButton textToCopy={selectedContract.shipperAddress} toastMessage="Yuk jo'natuvchi manzili nusxalandi" className="mt-[-2px]" />
                 </div>
               )}
-              {selectedContract.shipperInn && <div>ИНН: {selectedContract.shipperInn}</div>}
-              {selectedContract.shipperOgrn && <div>ОГРН: {selectedContract.shipperOgrn}</div>}
+              {selectedContract.shipperInn && <div>{L.tin}: {selectedContract.shipperInn}</div>}
+              {selectedContract.shipperOgrn && <div>{L.ogrn}: {selectedContract.shipperOgrn}</div>}
               {selectedContract.shipperDetails ? (
                 <div className="mt-2">
                   <div className="whitespace-pre-line text-black">{selectedContract.shipperDetails}</div>
                 </div>
               ) : (selectedContract.shipperBankName && (
                 <div className="mt-2">
-                  <div className="text-base font-bold text-black">Платежные реквизиты:</div>
+                  <div className="text-base font-bold text-black">{L.paymentDetails}</div>
                   <div>
-                    Банк: {selectedContract.shipperBankName}
+                    {L.bank}: {selectedContract.shipperBankName}
                     {selectedContract.shipperBankSwift && <span>, SWIFT: {selectedContract.shipperBankSwift}</span>}
                   </div>
-                  {selectedContract.shipperBankAddress && <div>Адрес: {selectedContract.shipperBankAddress}</div>}
-                  {selectedContract.shipperBankAccount && <div>Расчётный счёт: {selectedContract.shipperBankAccount}</div>}
+                  {selectedContract.shipperBankAddress && <div>{L.address}: {selectedContract.shipperBankAddress}</div>}
+                  {selectedContract.shipperBankAccount && <div>{L.account}: {selectedContract.shipperBankAccount}</div>}
                 </div>
               ))}
             </div>
@@ -229,12 +233,12 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
               )}
 
               {contract?.buyerInn && (
-                <div>ИНН: {contract?.buyerInn}</div>
+                <div>{L.tin}: {contract?.buyerInn}</div>
               )}
 
               {contract?.buyerOgrn && (
 
-                <div>OGRN: {contract?.buyerOgrn}</div>
+                <div>{L.ogrn}: {contract?.buyerOgrn}</div>
 
               )}
 
@@ -244,23 +248,23 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
                 </div>
               ) : contract?.buyerBankName && (
                 <div className="mt-2 text-black">
-                  <div className="text-base font-bold text-black">Bank ma'lumotlari:</div>
+                  <div className="text-base font-bold text-black">{L.bankDetails}</div>
 
                   <div>
-                    Bank: {contract?.buyerBankName}
+                    {L.bank}: {contract?.buyerBankName}
                     {contract?.buyerBankSwift && (
                       <span>, SWIFT: {contract?.buyerBankSwift}</span>
                     )}
                   </div>
                   {contract?.buyerBankAddress && (
 
-                    <div>Manzil: {contract?.buyerBankAddress}</div>
+                    <div>{L.address}: {contract?.buyerBankAddress}</div>
 
                   )}
 
                   {contract?.buyerBankAccount && (
 
-                    <div>Hisob raqami: {contract?.buyerBankAccount}</div>
+                    <div>{L.account}: {contract?.buyerBankAccount}</div>
 
                   )}
 
@@ -269,14 +273,14 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
                     <div className="mt-1">
 
                       <div>
-                        Korrespondent bank: {contract?.buyerCorrespondentBank}
+                        {L.correspondentBank}: {contract?.buyerCorrespondentBank}
                         {contract?.buyerCorrespondentBankSwift && (
                           <span>, SWIFT: {contract?.buyerCorrespondentBankSwift}</span>
                         )}
                       </div>
                       {contract?.buyerCorrespondentBankAccount && (
 
-                        <div>Kor. hisob: {contract?.buyerCorrespondentBankAccount}</div>
+                        <div>{L.corrAccount}: {contract?.buyerCorrespondentBankAccount}</div>
 
                       )}
 
@@ -293,7 +297,7 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
           ) : (
 
             <div className="flex items-center gap-2">
-              <span className="text-base font-bold text-black">{task?.client?.name || 'Mijoz tanlanmagan'}</span>
+              <span className="text-base font-bold text-black">{task?.client?.name || L.noClient}</span>
               {task?.client?.name && (
                 <CopyIconButton textToCopy={task.client.name} toastMessage="Sotib oluvchi nomi nusxalandi" />
               )}
@@ -310,21 +314,21 @@ export const InvoiceParties: React.FC<InvoicePartiesProps> = React.memo(({
             <div className="text-[15px] text-black space-y-1">
               <div className="text-base font-bold text-black">{selectedContract.consigneeName}</div>
               {selectedContract.consigneeAddress && <div>{selectedContract.consigneeAddress}</div>}
-              {selectedContract.consigneeInn && <div>ИНН: {selectedContract.consigneeInn}</div>}
-              {selectedContract.consigneeOgrn && <div>ОГРН: {selectedContract.consigneeOgrn}</div>}
+              {selectedContract.consigneeInn && <div>{L.tin}: {selectedContract.consigneeInn}</div>}
+              {selectedContract.consigneeOgrn && <div>{L.ogrn}: {selectedContract.consigneeOgrn}</div>}
               {selectedContract.consigneeDetails ? (
                 <div className="mt-2">
                   <div className="whitespace-pre-line text-black">{selectedContract.consigneeDetails}</div>
                 </div>
               ) : (selectedContract.consigneeBankName && (
                 <div className="mt-2">
-                  <div className="text-base font-bold text-black">Платежные реквизиты:</div>
+                  <div className="text-base font-bold text-black">{L.paymentDetails}</div>
                   <div>
-                    Банк: {selectedContract.consigneeBankName}
+                    {L.bank}: {selectedContract.consigneeBankName}
                     {selectedContract.consigneeBankSwift && <span>, SWIFT: {selectedContract.consigneeBankSwift}</span>}
                   </div>
-                  {selectedContract.consigneeBankAddress && <div>Адрес: {selectedContract.consigneeBankAddress}</div>}
-                  {selectedContract.consigneeBankAccount && <div>Расчётный счёт: {selectedContract.consigneeBankAccount}</div>}
+                  {selectedContract.consigneeBankAddress && <div>{L.address}: {selectedContract.consigneeBankAddress}</div>}
+                  {selectedContract.consigneeBankAccount && <div>{L.account}: {selectedContract.consigneeBankAccount}</div>}
                 </div>
               ))}
             </div>

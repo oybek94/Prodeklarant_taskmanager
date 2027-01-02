@@ -90,12 +90,13 @@ export interface CopySource { id: number; invoiceNumber: string }
 // Holat tablari: '' = hammasi
 export type InvoiceStatusTab = '' | 'new' | 'run' | 'err' | 'done';
 
+/** Qatordagi holat belgisi (StatusPill) bilan bir xil so'zlar */
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatusTab, string> = {
   '': 'Hammasi',
   new: 'Boshlanmagan',
   run: 'Jarayonda',
   err: 'Xatolik',
-  done: 'Tugallangan',
+  done: 'Yakunlandi',
 };
 
 export interface InvoiceStats {

@@ -288,7 +288,7 @@ body {
 
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: var(--pd-accent) !important;
+  color: #9a9a9a !important; /* maydon fonida (#2a2a2a) 4.5:1 dan yuqori */
 }
 
 .dark input:disabled,

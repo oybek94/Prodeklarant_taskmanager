@@ -25,7 +25,7 @@ export const InvoicesHeader: React.FC<InvoicesHeaderProps> = ({
         {!isMobile && <div className="text-[13px] font-medium text-[#5B6472] dark:text-gray-400">Ish jarayoni</div>}
         <h1 className="mt-0.5 text-[26px] sm:text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-[#151A22] dark:text-gray-100">Invoyslar</h1>
         {!isMobile && stats && (
-          <p className="mt-1 mb-0 text-[13px] text-[#5B6472] tabular-nums dark:text-gray-400">Shu oy {stats.monthTotal} ta yangi · 7 kunda {stats.weekDone} ta tugallandi</p>
+          <p className="mt-1 mb-0 text-[13px] text-[#5B6472] tabular-nums dark:text-gray-400">Shu oy {stats.monthTotal} ta yangi · 7 kunda {stats.weekDone} ta yakunlandi</p>
         )}
       </div>
 

@@ -29,7 +29,7 @@ export const StatusPill = ({ status, onClick }: { status: string | undefined, on
   const content = <><span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${c.dot}`}></span>{text}</>;
   if (!onClick) return <span className={`${look} shrink-0`}>{content}</span>;
   return (
-    <button type="button" onClick={onClick} title="Jarayonlar (task tafsilotlari)" className={`${look} transition-opacity hover:opacity-80`}>
+    <button type="button" onClick={onClick} title="Jarayonlarni ochish" className={`${look} transition-opacity hover:opacity-80`}>
       {content}
     </button>
   );

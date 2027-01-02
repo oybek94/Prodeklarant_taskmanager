@@ -465,7 +465,7 @@ export async function saveInvoice(input: InvoiceInput, actor: { id: number; name
   });
 
   const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId }, include: savedInvoiceInclude });
-  if (!invoice) throw new InvoiceSaveError(404, 'Invoice topilmadi');
+  if (!invoice) throw new InvoiceSaveError(404, 'Invoys topilmadi');
 
   return { invoice, isNew: !existingInvoice, warnings, changes };
 }

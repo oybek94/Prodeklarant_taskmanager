@@ -31,7 +31,7 @@ const FONT = "font-['Onest',system-ui,sans-serif]";
 const MONO = "font-['JetBrains_Mono',ui-monospace,monospace]";
 const LABEL = 'text-[13px] font-medium text-[#2B3340] dark:text-gray-300';
 const INPUT =
-  'w-full box-border rounded-[10px] border border-[#D5D9E0] dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-[#151A22] dark:text-gray-100 placeholder:text-[#8A92A0] outline-none focus:border-[#004E98] focus:ring-[3px] focus:ring-[#004E98]/15';
+  'w-full box-border rounded-[10px] border border-[#D5D9E0] dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-[#151A22] dark:text-gray-100 placeholder:text-[#5B6472] outline-none focus:border-[#004E98] focus:ring-[3px] focus:ring-[#004E98]/15';
 // Mobilda ko'rinadigan shartnomalar soni (qolgani "Yana N ta" orqali ochiladi)
 const MOBILE_CONTRACTS_LIMIT = 2;
 
@@ -72,7 +72,7 @@ const SectionTitle: React.FC<{ n: number; title: string }> = ({ n, title }) => (
 const segClass = (on: boolean) =>
   `flex-1 min-w-[88px] h-10 rounded-[9px] text-sm font-semibold transition-colors truncate px-2 ${
     on
-      ? 'bg-white dark:bg-slate-600 text-[#151A22] dark:text-white shadow-[0_1px_3px_rgba(21,26,34,0.14)]'
+      ? 'bg-[#FFFFFF] dark:bg-slate-600 text-[#151A22] dark:text-white shadow-[0_1px_3px_rgba(21,26,34,0.14)]'
       : 'bg-transparent text-[#5B6472] dark:text-gray-400 hover:text-[#151A22] dark:hover:text-gray-200'
   }`;
 
@@ -254,7 +254,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Mijoz nomi yoki INN bo'yicha qidirish"
               autoFocus={!isMobile}
-              className={`w-full box-border h-11 border-0 pl-[42px] pr-3.5 bg-[#F8F9FB] dark:bg-slate-900 text-[#151A22] dark:text-gray-100 placeholder:text-[#8A92A0] outline-none ${isMobile ? 'text-base' : 'text-sm'}`}
+              className={`w-full box-border h-11 border-0 pl-[42px] pr-3.5 bg-[#F8F9FB] dark:bg-slate-900 text-[#151A22] dark:text-gray-100 placeholder:text-[#5B6472] outline-none ${isMobile ? 'text-base' : 'text-sm'}`}
             />
           </div>
           <div className="max-h-[236px] overflow-y-auto p-1.5">
@@ -369,7 +369,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                   </span>
                   <span className="text-[13px] text-[#2B3340] dark:text-gray-300 truncate">Xaridor: {k.buyerName}</span>
                 </span>
-                {!isMobile && <span className="text-[11px] text-[#8A92A0] shrink-0">ID {k.id}</span>}
+                {!isMobile && <span className="text-[11px] text-[#5B6472] dark:text-gray-400 shrink-0">ID {k.id}</span>}
               </button>
             );
           })}
@@ -468,7 +468,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
   const commentField = (
     <div className="flex flex-col gap-1.5">
       <label htmlFor="create-invoice-comment" className={LABEL}>
-        Izoh <span className="font-normal text-[#8A92A0]">— ixtiyoriy</span>
+        Izoh <span className="font-normal text-[#5B6472] dark:text-gray-400">— ixtiyoriy</span>
       </label>
       <textarea
         id="create-invoice-comment"
@@ -487,7 +487,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       Hammasi tayyor
     </span>
   ) : missing.length > 0 ? (
-    <span className="text-xs leading-[1.45] text-[#5B6472] dark:text-gray-400">
+    <span className="text-xs leading-[1.45] text-[#5B6472] dark:text-gray-300">
       Qoldi: <span className="font-semibold text-[#151A22] dark:text-gray-100">{missing.join(', ')}</span>
     </span>
   ) : null;

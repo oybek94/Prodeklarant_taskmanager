@@ -502,7 +502,7 @@ router.get('/:id/st1-goods', requireAuth(), countInvoiceDocument('st1-goods'), a
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const invoice = await prisma.invoice.findUnique({
@@ -515,7 +515,7 @@ router.get('/:id/st1-goods', requireAuth(), countInvoiceDocument('st1-goods'), a
     });
 
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const workbook = await generateST1GoodsExcel({
@@ -544,7 +544,7 @@ router.get('/:id/commodity-ek', requireAuth(), countInvoiceDocument('commodity-e
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const invoice = await prisma.invoice.findUnique({
@@ -557,7 +557,7 @@ router.get('/:id/commodity-ek', requireAuth(), countInvoiceDocument('commodity-e
     });
 
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     let contract: { specification: unknown; sellerInn?: string | null } | null = null;
@@ -615,7 +615,7 @@ router.get('/:id/cmr-doc', requireAuth(), countInvoiceDocument('cmr-doc'), async
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const invoice = await prisma.invoice.findUnique({
@@ -630,7 +630,7 @@ router.get('/:id/cmr-doc', requireAuth(), countInvoiceDocument('cmr-doc'), async
     });
 
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     let contract: any = null;
@@ -673,7 +673,7 @@ router.get('/:id/origin-info-doc', requireAuth(), countInvoiceDocument('origin-i
   try {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const invoice = await prisma.invoice.findUnique({
@@ -681,7 +681,7 @@ router.get('/:id/origin-info-doc', requireAuth(), countInvoiceDocument('origin-i
       include: { items: { orderBy: { orderIndex: 'asc' } }, branch: { select: { name: true } } },
     });
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const contract = invoice.contractId
@@ -715,7 +715,7 @@ router.get('/:id/letterhead', requireAuth(), countInvoiceDocument('letterhead'),
   try {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
     const query = letterheadQuerySchema.safeParse(req.query);
     if (!query.success) {
@@ -737,7 +737,7 @@ router.get('/:id/letterhead', requireAuth(), countInvoiceDocument('letterhead'),
       },
     });
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const contract = invoice.contractId
@@ -793,7 +793,7 @@ const sendPowerOfAttorneyError = (res: Response, error: unknown, label: string) 
 // POST /invoices/:id/power-of-attorney - raqam berish (kengaytma saytga yozishdan oldin chaqiradi)
 router.post('/:id/power-of-attorney', requireAuth(...POWER_OF_ATTORNEY_ROLES), async (req: AuthRequest, res: Response) => {
   const id = parseInvoiceId(req.params.id);
-  if (id === null) return res.status(404).json({ error: 'Invoice topilmadi' });
+  if (id === null) return res.status(404).json({ error: 'Invoys topilmadi' });
   const body = z.object({ pinfl: pinflSchema }).safeParse(req.body);
   if (!body.success) {
     return res.status(400).json({ error: body.error.issues[0]?.message || 'Noto\'g\'ri JSHSHIR' });
@@ -809,7 +809,7 @@ router.post('/:id/power-of-attorney', requireAuth(...POWER_OF_ATTORNEY_ROLES), a
 // PUT /invoices/:id/power-of-attorney/driver - saytdan o'qilgan haydovchi ma'lumoti
 router.put('/:id/power-of-attorney/driver', requireAuth(...POWER_OF_ATTORNEY_ROLES), async (req: AuthRequest, res: Response) => {
   const id = parseInvoiceId(req.params.id);
-  if (id === null) return res.status(404).json({ error: 'Invoice topilmadi' });
+  if (id === null) return res.status(404).json({ error: 'Invoys topilmadi' });
   const body = driverDetailsSchema.safeParse(req.body);
   if (!body.success) {
     return res.status(400).json({ error: body.error.issues[0]?.message || 'Haydovchi ma\'lumoti noto\'g\'ri' });
@@ -825,7 +825,7 @@ router.put('/:id/power-of-attorney/driver', requireAuth(...POWER_OF_ATTORNEY_ROL
 // GET /invoices/:id/power-of-attorney-doc - ishonchnoma (PDF, firma blankasida, imzo va muhr bilan)
 router.get('/:id/power-of-attorney-doc', requireAuth(...POWER_OF_ATTORNEY_ROLES), countInvoiceDocument('power-of-attorney-doc'), async (req: AuthRequest, res: Response) => {
   const id = parseInvoiceId(req.params.id);
-  if (id === null) return res.status(404).json({ error: 'Invoice topilmadi' });
+  if (id === null) return res.status(404).json({ error: 'Invoys topilmadi' });
   try {
     const record = await prisma.powerOfAttorney.findUnique({ where: { invoiceId: id } });
     if (!record || !record.lastName || !record.firstName || !record.passport) {
@@ -857,7 +857,7 @@ router.get('/:id/pdf', requireAuth(), countInvoiceDocument('pdf'), async (req: A
   try {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
     console.log('Generating PDF for invoice ID:', id);
     
@@ -874,7 +874,7 @@ router.get('/:id/pdf', requireAuth(), countInvoiceDocument('pdf'), async (req: A
 
     if (!invoice) {
       console.log('Invoice not found:', id);
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     console.log('Invoice found, items count:', invoice.items.length);
@@ -1056,7 +1056,7 @@ router.post('/:id/translations-en', requireAuth(), async (req: AuthRequest, res:
   try {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const parsed = translationsEnSchema.safeParse(req.body);
@@ -1069,7 +1069,7 @@ router.post('/:id/translations-en', requireAuth(), async (req: AuthRequest, res:
       select: { id: true, clientId: true, additionalInfo: true },
     });
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     res.json({ translations: await translateInvoiceTexts(invoice, parsed.data.texts, () => aiLimitError(req)) });
@@ -1086,7 +1086,7 @@ router.get('/:id/xlsx', requireAuth(), countInvoiceDocument('xlsx'), async (req:
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const invoice = await prisma.invoice.findUnique({
@@ -1098,7 +1098,7 @@ router.get('/:id/xlsx', requireAuth(), countInvoiceDocument('xlsx'), async (req:
     });
 
     if (!invoice || !invoice.client) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     let contract: any = null;
@@ -1149,7 +1149,7 @@ router.get('/:id/fss', requireAuth(), countInvoiceDocument('fss'), async (req: A
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const invoice = await prisma.invoice.findUnique({
@@ -1158,7 +1158,7 @@ router.get('/:id/fss', requireAuth(), countInvoiceDocument('fss'), async (req: A
     });
 
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const regionInternalCode = typeof req.query.regionInternalCode === 'string' ? req.query.regionInternalCode : undefined;
@@ -1220,7 +1220,7 @@ router.delete('/:id', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: 
     });
 
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     const invoysStageReady = invoice.task?.stages?.some(
@@ -1228,7 +1228,7 @@ router.delete('/:id', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: 
     );
     const taskNotBoshlanmagan = invoice.task?.status !== 'BOSHLANMAGAN';
     if (invoysStageReady || taskNotBoshlanmagan) {
-      return res.status(400).json({ error: 'O\'chirish faqat task BOSHLANMAGAN va Invoys tayyor bo\'lmaganda mumkin' });
+      return res.status(400).json({ error: 'Ishi boshlangan invoysni o\'chirib bo\'lmaydi' });
     }
 
     const taskId = invoice.taskId;
@@ -1257,7 +1257,7 @@ router.get('/:id/cmr', requireAuth(), countInvoiceDocument('cmr'), async (req: A
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     if (!req.user) {
@@ -1285,7 +1285,7 @@ router.get('/:id/tir', requireAuth(), countInvoiceDocument('tir'), async (req: A
   try {
     const id = parseInt(req.params.id);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     if (!req.user) {
@@ -1313,7 +1313,7 @@ router.get('/:id', requireAuth(), async (req: AuthRequest, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
     
     const invoice = await prisma.invoice.findUnique({
@@ -1340,7 +1340,7 @@ router.get('/:id', requireAuth(), async (req: AuthRequest, res) => {
     });
 
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice topilmadi' });
+      return res.status(404).json({ error: 'Invoys topilmadi' });
     }
 
     res.json({

@@ -13,12 +13,12 @@ export const INVOICE_REPORT_COLUMNS = {
   contractNumber: 'Shartnoma raqami',
   invoiceNumber: 'Invoys raqami',
   invoiceDate: 'Sana',
-  deliveryTerms: 'Условия поставки',
-  vehicleNumber: 'Номер автотранспорта',
-  customsAddress: 'Место там. очистки',
-  productNames: 'Наименование товара',
-  totalAmount: 'Общая сумма',
-  currency: 'Валюта',
+  deliveryTerms: 'Yetkazib berish sharti',
+  vehicleNumber: 'Avto raqami',
+  customsAddress: 'Bojxona rasmiylashtiruvi joyi',
+  productNames: 'Tovarlar',
+  totalAmount: 'Umumiy summa',
+  currency: 'Valyuta',
 } as const;
 
 export type InvoiceReportColumnKey = keyof typeof INVOICE_REPORT_COLUMNS;
@@ -54,7 +54,7 @@ const toDayMonth = (isoDate: string) => {
   return day && month ? `${day}-${month}` : isoDate;
 };
 
-/** Fayl nomi filtrlardan: Mijoz_Filial_Tugallangan_01-10_31-10.xlsx; filtr bo'lmasa — Invoyslar_Hisobot_<bugun>.xlsx */
+/** Fayl nomi filtrlardan: Mijoz_Filial_Yakunlandi_01-10_31-10.xlsx; filtr bo'lmasa — Invoyslar_Hisobot_<bugun>.xlsx */
 export const buildReportFilename = (filters: InvoicesFilters, statusTab: InvoiceStatusTab, branches: Branch[], clients: Client[]) => {
   const clientName = clients.find((c) => String(c.id) === filters.clientId)?.name;
   const branchName = branches.find((b) => String(b.id) === filters.branchId)?.name;

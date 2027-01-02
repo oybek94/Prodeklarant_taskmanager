@@ -30,10 +30,10 @@ const list = (isMobile: boolean, setInvoiceToDelete = noop as (invoice: Invoice)
 };
 
 describe('telefondagi ro‘yxat kompyuterdagidan kam emas', () => {
-  it('«Tugallangan» bo‘limi bor', async () => {
+  it('«Yakunlandi» bo‘limi bor', async () => {
     const setStatusTab = vi.fn();
     await render(h(InvoicesToolbar, { isMobile: true, searchQuery: '', setSearchQuery: noop, statusTab: '', setStatusTab, stats: null, filters: { branchId: '', clientId: '', startDate: '', endDate: '' }, panelId: 'filtr', showFiltersPanel: false, setShowFiltersPanel: noop }));
-    await act(async () => button('Tugallangan')!.click());
+    await act(async () => button('Yakunlandi')!.click());
     expect(setStatusTab).toHaveBeenCalledWith('done');
   });
 

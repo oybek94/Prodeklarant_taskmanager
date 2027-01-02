@@ -41,7 +41,7 @@ export const ensureCmrForInvoice = async (params: {
   });
 
   if (!invoice) {
-    throw new Error('Invoice topilmadi');
+    throw new Error('Invoys topilmadi');
   }
 
   const contract = await getContractForInvoice(invoice);

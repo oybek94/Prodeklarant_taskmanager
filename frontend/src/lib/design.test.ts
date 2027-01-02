@@ -132,3 +132,15 @@ it("mijoz oynalarida oq fondagi qat'iy to'q matn qorong'i rejimda ham o'qiladi (
   const fixed = /(["'`])(?=[^"'`]*(?<![\w:-])bg-white(?![\w/-]))(?=[^"'`]*(?<![\w:-])text-\[#[0-9A-Fa-f]{6}\])(?![^"'`]*dark:text-)[^"'`]*\1/;
   expect(clients.filter(([, code]) => fixed.test(code)).map(([file]) => file)).toEqual([]);
 });
+
+it("invoyslar ro'yxati va yaratish oynasida och yozuv o'qiladi (4.5:1), shaffoflik bilan xiralashtirilmaydi", () => {
+  const files = Object.entries(sources).filter(([file]) => file.includes('/components/invoices/'));
+  expect(files.length).toBeGreaterThan(8);
+  const pale = files.flatMap(([file, code]) => [...code.matchAll(/(?<![\w:-])(?:placeholder:)?text-\[(#[0-9A-Fa-f]{6})\]/g)].filter(([, color]) => contrast(color, '#F0F2F5') < 4.5).map(([cls]) => `${file}: ${cls}`));
+  expect(pale).toEqual([]);
+  // .dark .bg-white ni !important qoraytiradi: tanlangan tugma foni bilan qo'shilib ketardi
+  expect(files.flatMap(([file, code]) => [...code.matchAll(/'bg-white dark:bg-slate-[67]00 [^']*shadow-\[/g)].map(() => file))).toEqual([]);
+  const dark = /\.dark textarea::placeholder \{\s*color: (#[0-9a-f]{6})/i.exec(css)?.[1];
+  expect(contrast(dark ?? '#888888', '#2a2a2a')).toBeGreaterThanOrEqual(4.5);
+  expect(files.filter(([, code]) => /<span className="[^"]*(?<![\w:-])opacity-\d/.test(code)).map(([file]) => file)).toEqual([]);
+});

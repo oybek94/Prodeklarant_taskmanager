@@ -66,6 +66,11 @@ const buildPageList = (current: number, total: number): (number | 'gap')[] => {
   return out;
 };
 
+const hasSelectedText = (element: HTMLElement): boolean => {
+  const selection = window.getSelection();
+  return Boolean(selection?.toString().trim()) && (element.contains(selection!.anchorNode) || element.contains(selection!.focusNode));
+};
+
 export const InvoicesView: React.FC<InvoicesViewProps> = ({
   invoices,
   loading,
@@ -103,6 +108,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
       </div>
     );
   }
+
+  const openRow = (event: React.MouseEvent<HTMLElement>, { taskId }: Invoice) => {
+    if ((event.target as HTMLElement).closest('button, a')) return;
+    // Nusxalash uchun matn belgilandi: sichqoncha qo'yib yuborilganda invoys ochilib ketmasin
+    if (hasSelectedText(event.currentTarget)) return;
+    navigate(`/invoices/task/${taskId}`);
+  };
 
   const canDeleteInvoice = (invoice: Invoice) => {
     const isEarlyTask = invoice.task?.status === 'BOSHLANMAGAN';
@@ -142,8 +154,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
           <div className="bg-[#E6EEF7] dark:bg-[#004E98]/25 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
             <Icon icon="solar:document-text-bold-duotone" className="w-10 h-10 text-[#004E98] dark:text-[#8FBFEA]" />
           </div>
-          <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">Invoice'lar hozircha yo&apos;q</h3>
-          <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed">Yangi invoice yaratish uchun yuqoridagi &quot;Yangi invoys&quot; tugmasini bosing va jarayonni boshlang.</p>
+          <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">Hozircha invoys yo&apos;q</h3>
+          <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed">{canEdit
+            ? `Birinchisini ochish uchun yuqoridagi «${isMobile ? 'Yangi' : 'Yangi invoys'}» tugmasini bosing.`
+            : "Yangi invoys ochilganda shu yerda ko'rinadi."}</p>
         </div>
       ) : totalCount === 0 && hasActiveFilters ? (
         <div className="p-16 text-center">
@@ -166,10 +180,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             return (
               <div
                 key={invoice.id}
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('button, a')) return;
-                  navigate(`/invoices/task/${invoice.taskId}`);
-                }}
+                onClick={(e) => openRow(e, invoice)}
                 className="cursor-pointer bg-white dark:bg-gray-800 border border-[#E3E6EB] dark:border-gray-700 rounded-[14px] px-4 py-3.5 flex flex-col gap-3 min-w-0"
               >
                 <div className="flex justify-between items-start gap-2">
@@ -269,10 +280,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 return (
                   <tr
                     key={invoice.id}
-                    onClick={(e) => {
-                      if ((e.target as HTMLElement).closest('button, a')) return;
-                      navigate(`/invoices/task/${invoice.taskId}`);
-                    }}
+                    onClick={(e) => openRow(e, invoice)}
                     className="group cursor-pointer border-b border-[#EEF0F3] dark:border-gray-700/70 hover:bg-[#F7F9FB] dark:hover:bg-gray-700/40 transition-colors"
                   >
                     <td className="py-2 pl-5 pr-3 whitespace-nowrap">
@@ -413,7 +421,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               </select>
             ) : buildPageList(currentPage, totalPagesServer).map((p, i) =>
               p === 'gap' ? (
-                <span key={`gap-${i}`} className="min-w-[24px] h-11 flex items-center justify-center text-[#8A92A0]">…</span>
+                <span key={`gap-${i}`} className="min-w-[24px] h-11 flex items-center justify-center text-[#5B6472] dark:text-gray-400">…</span>
               ) : (
                 <button
                   key={p}

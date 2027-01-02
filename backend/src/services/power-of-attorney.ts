@@ -98,7 +98,7 @@ export const loadPowerOfAttorneyContext = async (invoiceId: number): Promise<Pow
       client: { select: { inn: true } },
     },
   });
-  if (!invoice) throw new PowerOfAttorneyError('Invoice topilmadi', 404);
+  if (!invoice) throw new PowerOfAttorneyError('Invoys topilmadi', 404);
 
   const [contract, companySettings] = await Promise.all([findContract(invoice), prisma.companySettings.findFirst()]);
   const exporter = resolveExporterRequisites({ contract, companySettings });

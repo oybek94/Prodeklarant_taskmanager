@@ -120,7 +120,7 @@ describe("ro'yxat yuklanmasa", () => {
     fail = true;
     await mount();
     expect(text()).toContain("Invoyslar ro'yxatini yuklab bo'lmadi");
-    expect(text()).not.toContain("hozircha yo'q");
+    expect(text()).not.toContain("Hozircha invoys yo'q");
     fail = false;
     await click('Qayta urinish');
     await later();
@@ -157,7 +157,7 @@ it("tablar tez almashtirilsa, kech kelgan eski javob yangi tabni bosib ketmaydi"
   holdStatus = ['run'];
   await click(/^Jarayonda/);
   await later(500);
-  await click(/^Tugallangan/);
+  await click(/^Yakunlandi/);
   await later();
   expect(numbers()[0]).toBe('#501');
   await act(async () => held.get('run')!());
@@ -204,7 +204,7 @@ it("holat tabi almashsa birinchi sahifadan boshlanadi", async () => {
 
 it("hisobot tanlangan holat tabi bo'yicha olinadi", async () => {
   await mount();
-  await click(/^Tugallangan/);
+  await click(/^Yakunlandi/);
   await later();
   await click('Hisobot');
   const report = vi.mocked(apiClient.get).mock.calls.map(([url]) => url).find((url) => url.startsWith('/invoices/report'))!;
@@ -260,7 +260,7 @@ describe('xatolar va holat tablari', () => {
     await later();
     expect(lastParams().get('status')).toBe('new');
     expect(text()).not.toContain('Jami invoys');
-    expect(text()).toContain('Shu oy 5 ta yangi · 7 kunda 1 ta tugallandi');
+    expect(text()).toContain('Shu oy 5 ta yangi · 7 kunda 1 ta yakunlandi');
   });
 });
 
@@ -493,4 +493,44 @@ describe('hamkasblar haqidagi xabar', () => {
     await event('task:updated', { taskId: 9136, updatedBy: 'Ali', actorId: 7 });
     expect(shown()).toEqual(["Ali vazifa ma'lumotlarini o'zgartirdi · №1, Alfa"]);
   });
+});
+
+describe("bo'sh ro'yxat", () => {
+  it.each([[1440, '«Yangi invoys»'], [390, '«Yangi»']])('invoys ocha oladigan xodimga shu ekrandagi tugma aytiladi (%i px)', async (width, button) => {
+    window.innerWidth = width;
+    empty = true;
+    await mount();
+    expect(text()).toContain("Hozircha invoys yo'q");
+    expect(text()).toContain(`${button} tugmasini bosing`);
+    expect(buttons().map(controlName)).toContain(button.slice(1, -1));
+    expect(text()).not.toMatch(/invoice/i);
+  });
+
+  it("ocha olmaydigan xodimga yo'q tugma aytilmaydi", async () => {
+    user = { id: 4, name: 'Xodim', role: 'SELLER', branchId: null };
+    empty = true;
+    await mount();
+    expect(text()).toContain("Hozircha invoys yo'q");
+    expect(text()).not.toContain('tugmasini bosing');
+  });
+});
+
+it.each([1268, 675])('qatordagi matn belgilansa invoys ochilib ketmaydi, oddiy bosilsa ochiladi (%i px)', async (width) => {
+  setWidth(width);
+  await mount();
+  const name = [...document.querySelectorAll<HTMLElement>('div')].find((el) => el.childElementCount === 0 && el.textContent === 'Alfa')!;
+  const tap = () => act(async () => name.click());
+  window.getSelection()!.selectAllChildren(name);
+  await tap();
+  expect(router.state.location.pathname).toBe('/invoices');
+  window.getSelection()!.removeAllRanges();
+  await tap();
+  expect(router.state.location.pathname).toBe('/invoices/task/1001');
+});
+
+it("boshqa joyda belgilangan matn qatorni ochishga xalaqit bermaydi", async () => {
+  await mount();
+  window.getSelection()!.selectAllChildren(document.querySelector('h1')!);
+  await act(async () => [...document.querySelectorAll<HTMLElement>('div')].find((el) => el.childElementCount === 0 && el.textContent === 'Alfa')!.click());
+  expect(router.state.location.pathname).toBe('/invoices/task/1001');
 });

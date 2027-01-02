@@ -49,7 +49,7 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
         onChange={(e) => setSearchQuery(e.target.value)}
         aria-label="Qidirish"
         placeholder={isMobile ? 'Qidirish' : "Invoys raqami, mijoz yoki avto bo'yicha qidirish"}
-        className={`w-full h-11 rounded-[10px] border border-[#D5D9E0] dark:border-slate-700 pl-[42px] pr-9 text-sm text-[#151A22] dark:text-gray-100 placeholder:text-[#8A92A0] outline-none focus:ring-2 focus:ring-[#004E98] focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isMobile ? 'bg-white dark:bg-slate-800' : 'bg-[#F8F9FB] dark:bg-slate-800'}`}
+        className={`w-full h-11 rounded-[10px] border border-[#D5D9E0] dark:border-slate-700 pl-[42px] pr-9 text-sm text-[#151A22] dark:text-gray-100 placeholder:text-[#5B6472] outline-none focus:ring-2 focus:ring-[#004E98] focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isMobile ? 'bg-white dark:bg-slate-800' : 'bg-[#F8F9FB] dark:bg-slate-800'}`}
       />
       {searchQuery && (
         <button
@@ -129,7 +129,7 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
               className={`h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-colors ${active ? 'bg-[#FFFFFF] dark:bg-slate-700 text-[#151A22] dark:text-gray-100 shadow-[0_1px_2px_rgba(20,24,34,0.12)]' : 'text-[#5B6472] dark:text-gray-400 hover:text-[#151A22] dark:hover:text-gray-100'}`}
             >
               {INVOICE_STATUS_LABELS[t.key]}
-              {stats && <span className="ml-1 font-medium opacity-70">{t.count(stats)}</span>}
+              {stats && <span className="ml-1 font-medium">{t.count(stats)}</span>}
             </button>
           );
         })}

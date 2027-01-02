@@ -62,6 +62,28 @@
   justify-content: center;
 }
 
+/* Uzun ro'yxatda ustun nomlari ko'rinib turadi. Jadval yon tomonga suriladigan bo'lsa ishlamaydi:
+   sticky eng yaqin suriladigan qutiga yopishadi. Chiziq soya bilan: birlashtirilgan chegara joyida qolib ketadi. */
+.invoice-table-fits .items-table-edit thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.invoice-table-fits .items-table-edit thead th {
+  background: inherit;
+  box-shadow: inset 0 -2px 0 #1f2937;
+}
+
+.dark .invoice-table-fits .items-table-edit thead th {
+  box-shadow: inset 0 -2px 0 #6b7280;
+}
+
+/* Klaviatura bilan o'tilganda katak yopishgan sarlavha yoki "Saqlash" paneli ostida qolmasin */
+.invoice-form :is(input, select, textarea) {
+  scroll-margin-block: 80px 96px;
+}
+
 .items-table-edit tbody input {
   padding-inline: 5px;
 }
@@ -214,6 +236,8 @@ form.invoice-form,
   border-bottom: 1px solid rgba(217, 119, 6, 0.14);
   cursor: grab;
   user-select: none;
+  /* Barmoq bilan surilganda sahifa emas, panel yuradi */
+  touch-action: none;
 }
 .contract-requirements-note.note-dragging .requirements-header {
   cursor: grabbing;

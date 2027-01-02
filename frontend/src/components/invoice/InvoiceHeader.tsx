@@ -37,18 +37,21 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
   showItemErrors,
   canEditEffective,
 }) => {
+  const readOnlyView = isPdfMode || viewTab === 'spec' || viewTab === 'packing';
   const invoiceNumber: string = form.invoiceNumber !== undefined ? form.invoiceNumber : (invoice?.invoiceNumber || '');
   // Band raqam va kelajakdagi sana darhol, bo'sh maydon esa saqlashga uringandan keyin aytiladi
   const numberError = invoiceNumberWarning ?? (showItemErrors && !String(invoiceNumber).trim() ? 'Raqamni kiriting' : null);
   const dateError = form.date || showItemErrors ? getDateProblem(form.date, invoice?.date) : null;
   return (
-    <div className="flex flex-col md:flex-row justify-between items-start md:items-center w-full mb-0 invoice-header gap-3 md:gap-4">
+    // Kenglik ekranga emas, varaqqa qarab: yon menyu joy olganda ham maydonlar varaqdan chiqmaydi
+    <div className="@container w-full">
+    <div className="invoice-header mb-0 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 @4xl:flex-nowrap">
 
       {/* Left: Document title */}
 
-      <div className="flex-1 min-w-0 md:pr-4">
+      <div className="invoice-header-title flex-1 min-w-0">
 
-        <h1 className="text-2xl md:text-5xl font-bold text-gray-800 dark:text-gray-100 mb-0 md:mb-6">
+        <h1 className="text-2xl md:text-5xl font-bold text-gray-800 dark:text-gray-100 mb-0 @4xl:mb-6">
           {viewTab === 'invoice'
             ? 'Инвойс'
             : viewTab === 'spec'
@@ -59,7 +62,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
       </div>
 
       {/* Middle: Company Logo */}
-      <div className="flex shrink-0 justify-center md:px-4">
+      <div className="flex shrink-0 justify-center @4xl:px-4">
         {(() => {
           const activeContract = contracts.find(c => String(c.id) === String(selectedContractId || contractIdFromQuery));
           const logoUrl = activeContract?.companyLogoUrl;
@@ -78,12 +81,12 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
 
       {/* Right: Invoice raqami va sana */}
 
-      <div className="flex-1 min-w-0 md:pl-4 w-full md:w-auto">
+      <div className={`invoice-header-fields w-full @4xl:shrink-0 ${readOnlyView ? '@4xl:w-auto @4xl:max-w-[28.5rem]' : '@4xl:w-[28.5rem]'}`}>
 
-        <div className="space-y-1 md:mb-4 flex flex-col items-start md:items-end">
-          <div className="flex flex-wrap md:flex-nowrap items-center gap-1 md:whitespace-nowrap w-full pb-1 md:pb-0">
-            {(isPdfMode || viewTab === 'spec' || viewTab === 'packing') ? (
-              <div className="space-y-1 text-left md:text-right">
+        <div className="flex flex-col items-start gap-1 @4xl:mb-4 @4xl:items-end">
+          <div className="flex w-full flex-wrap items-center gap-x-1 gap-y-2 pb-1 @4xl:pb-0">
+            {readOnlyView ? (
+              <div className="w-full space-y-1 text-left @4xl:text-right">
                 <div className="text-base md:text-lg text-gray-900">
                   <span className="font-bold">
                     {viewTab === 'spec' ? 'Спецификация №:' : viewTab === 'packing' ? 'Упаковочный лист №:' : 'Инвойс №:'}
@@ -103,6 +106,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
               </div>
             ) : (
               <>
+                <div className="flex items-center gap-1">
                 <label htmlFor="invoice-number" className="text-base md:text-lg font-bold text-gray-700 whitespace-nowrap shrink-0">Инвойс №:</label>
                 <InvoiceFieldHint field="invoiceNumber" />
                 <div className="flex flex-col">
@@ -121,7 +125,9 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                     <span id="invoice-number-error" className="text-xs text-red-600 mt-0.5">{numberError}</span>
                   )}
                 </div>
+                </div>
 
+                <div className="flex items-center gap-1">
                 <label htmlFor="invoice-date" className="text-base md:text-lg text-gray-700">
                   <span aria-hidden="true">от</span>
                   <span className="sr-only">Invoys sanasi</span>
@@ -131,7 +137,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                     id="invoice-date"
                     value={form.date}
                     onChange={(value: any) => setForm({ ...form, date: value })}
-                    className={`w-28 md:w-36 px-2 py-1 border rounded text-base md:text-lg font-semibold ${dateError ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                    className={`w-32 md:w-36 px-2 py-1 border rounded text-base md:text-lg font-semibold ${dateError ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
                     required
                     errorId={dateError ? 'invoice-date-error' : undefined}
                     disabled={!canEditEffective}
@@ -143,13 +149,14 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
 
                 <span className="text-base md:text-lg text-gray-700">г.</span>
                 <InvoiceFieldHint field="invoiceDate" />
+                </div>
               </>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 w-full md:w-auto">
+          <div className={`flex w-full flex-wrap items-center gap-1 ${readOnlyView ? '@4xl:justify-end' : ''}`}>
             <label htmlFor="invoice-contract" className="text-base md:text-lg font-bold text-gray-900">Контракт №:</label>
-            {(isPdfMode || viewTab === 'spec' || viewTab === 'packing') ? (
+            {readOnlyView ? (
               <span className="text-base md:text-lg font-semibold text-gray-900">
                 {selectedContract
                   ? `${selectedContract.contractNumber} от ${formatDate(selectedContract.contractDate)}`
@@ -163,7 +170,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
                   value={selectedContractId}
                   onChange={(e) => handleContractSelect(e.target.value)}
                   disabled={!canEditEffective}
-                  className="flex-1 min-w-0 px-2 py-1 border border-gray-300 rounded text-base md:text-lg font-semibold"
+                  className="min-w-0 flex-1 rounded border border-gray-300 px-2 py-1 text-base font-semibold max-sm:basis-full md:text-lg"
                 >
                   <option value="">Shartnoma tanlang...</option>
                   {contracts.map(contract => (
@@ -180,6 +187,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = React.memo(({
 
       </div>
 
+    </div>
     </div>
   );
 });

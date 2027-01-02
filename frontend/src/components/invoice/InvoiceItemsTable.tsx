@@ -1,4 +1,4 @@
-import React, { type RefObject, useMemo, useState } from 'react';
+import React, { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { InvoiceItem, ViewTab, VisibleColumns, ColumnLabels, ColumnLabelKey, InvoiceFormData } from './types';
 import type { PackagingTypeItem } from '../../types/settings';
 import { UNIT_OPTIONS, DEFAULT_COLUMN_LABELS } from './types';
@@ -68,9 +68,9 @@ const COLUMN_WIDTHS: Record<string, number> = {
   index: 40, tnved: 94, plu: 64, unit: 64, package: 142, quantity: 56, shtCount: 56, packagesCount: 56,
   gross: 66, net: 66, unitPrice: 54, total: 88, actions: 50,
 };
-const CUSTOM_COLUMN_WIDTH = 76;
+const CUSTOM_COLUMN_WIDTH = 72;
 /** Xodim qo'shgan bitta ustun bilan ham jadval yon tomonga surilmasdan sig'adi */
-const MIN_NAME_WIDTH = 90;
+const MIN_NAME_WIDTH = 94;
 const columnWidth = (key: string) => (key === 'name' ? undefined : COLUMN_WIDTHS[key] ?? CUSTOM_COLUMN_WIDTH);
 
 export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
@@ -294,6 +294,20 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
       return effectiveColumns[key as keyof VisibleColumns];
     });
   }, [columnOrder, effectiveColumns, isReadonly, items]);
+
+  // Jadval o'z qutisiga sig'adimi: sig'sa yon tomonga surilmaydi va ustun nomlari yuqorida yopishib turadi
+  const tableMinWidth = orderedVisibleColumns.reduce((sum, key) => sum + (columnWidth(key) ?? MIN_NAME_WIDTH), 0);
+  const tableWrapRef = useRef<HTMLDivElement>(null);
+  const [tableFits, setTableFits] = useState(false);
+  useLayoutEffect(() => {
+    const wrap = tableWrapRef.current;
+    if (!wrap || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setTableFits(wrap.clientWidth >= tableMinWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [tableMinWidth, isReadonly, useCards]);
 
   // Build a column-index map based on which columns are currently visible
   // so arrow-left / arrow-right skip hidden columns.
@@ -830,11 +844,11 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
                 )}
               </div>
             ) : (
-            <div className="overflow-x-auto border border-black rounded-lg invoice-table-wrap flex flex-wrap justify-start items-start">
+            <div ref={tableWrapRef} className={`${tableFits ? 'overflow-clip invoice-table-fits' : 'overflow-x-auto'} border border-black rounded-lg invoice-table-wrap flex flex-wrap justify-start items-start`}>
               <table
                 ref={tableRef}
                 className="w-full text-sm items-table-compact items-table-edit border-0"
-                style={{ minWidth: orderedVisibleColumns.reduce((sum, key) => sum + (columnWidth(key) ?? MIN_NAME_WIDTH), 0) }}
+                style={{ minWidth: tableMinWidth }}
               >
                 <colgroup>
                   {orderedVisibleColumns.map((key) => <col key={key} style={{ width: columnWidth(key) }} />)}

@@ -15,13 +15,12 @@ interface InvoiceToolbarProps {
   onMarkReady: () => void;
   dirty: boolean;
   saving: boolean;
-  onSave: () => void;
   viewTab: ViewTab;
   setViewTab: (tab: ViewTab) => void;
   templatesDisabled: boolean;
   task: any;
   form: any;
-  navigate: (to: any, options?: any) => void;
+  onBack: () => void;
   // Download/generation functions
   generateSmrExcel: () => void;
   generateCmrDoc: () => void;
@@ -86,13 +85,12 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
   onMarkReady,
   dirty,
   saving,
-  onSave,
   viewTab,
   setViewTab,
   templatesDisabled,
   task,
   form,
-  navigate,
+  onBack,
   generateSmrExcel,
   generateCmrDoc,
   generateOriginInfoDoc,
@@ -131,7 +129,7 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={onBack}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700"
           title="Orqaga"
           aria-label="Orqaga"
@@ -352,23 +350,8 @@ export const InvoiceToolbar: React.FC<InvoiceToolbarProps> = React.memo(({
         setViewTab={setViewTab}
         trailing={
           <div role="status" className="flex items-center gap-1 text-sm text-gray-600">
-            {dirty && (
-              <>
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
-                <span>
-                  Saqlanmagan o&apos;zgarishlar
-                  {invoysStageReady && templatesDisabled && <span className="max-sm:sr-only">, hujjatlar saqlangach ochiladi</span>}
-                </span>
-                <button
-                  type="button"
-                  onClick={onSave}
-                  disabled={saving}
-                  className="rounded-lg px-2 py-1.5 font-semibold text-indigo-600 transition-colors hover:bg-gray-100 disabled:opacity-60"
-                >
-                  {saving ? 'Saqlanmoqda…' : 'Saqlash'}
-                </button>
-              </>
-            )}
+            {/* Saqlash tugmasi pastdagi yopishib turadigan panelda (InvoiceBottomActions) */}
+            {dirty && invoysStageReady && templatesDisabled && 'Hujjatlar saqlangach ochiladi'}
           </div>
         }
       />

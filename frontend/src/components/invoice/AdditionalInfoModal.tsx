@@ -289,7 +289,7 @@ export function AdditionalInfoModal({
             actions={
               <>
                 <EyeToggle visible={isAdditionalInfoVisible('harvestYear')} onToggle={() => toggleAdditionalInfoVisible('harvestYear')} />
-                <ClearBtn onClick={() => setForm({ ...form, harvestYear: new Date().getFullYear().toString() })} />
+                <ClearBtn onClick={() => setForm({ ...form, harvestYear: '' })} />
               </>
             }
           >

@@ -67,14 +67,14 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-const open = async (entry: string | { pathname: string; state: unknown } = '/invoices/task/7') => {
+const open = async (entry: string | { pathname: string; state: unknown } = '/invoices/task/7', behind = ['/invoices']) => {
   // App.tsx dagidek: sahifalar data router ichidagi <Routes> da
   const pages = h(Routes, null,
     h(Route, { path: '/invoices', element: h('p', null, "Ro'yxat") }),
     h(Route, { path: '/clients', element: h('p', null, 'Mijozlar') }),
     h(Route, { path: '/invoices/task/:taskId', element: h(Invoice) }),
     h(Route, { path: '/invoices/client/:clientId/contract/:contractId', element: h(Invoice) }));
-  router = createMemoryRouter([{ path: '*', element: pages }], { initialEntries: ['/invoices', entry], initialIndex: 1 });
+  router = createMemoryRouter([{ path: '*', element: pages }], { initialEntries: [...behind, entry], initialIndex: behind.length });
   await act(async () => root.render(h(RouterProvider, { router })));
   for (let i = 0; i < 8; i++) await wait(1000);
 };
@@ -153,6 +153,22 @@ describe('Invoys sahifasi — chiqish va saqlash', () => {
     expect(asks()).toBe(false);
     expect(document.activeElement?.getAttribute('role')).toBe('combobox');
     expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('Yangi varaqda ochilgan invoys', () => {
+  // Brauzer tarixida birinchi sahifa: react-router unga idx = 0 yozadi
+  beforeEach(() => window.history.replaceState({ idx: 0 }, ''));
+  afterEach(() => window.history.replaceState(null, ''));
+  const leave = { Orqaga: () => act(async () => document.querySelector<HTMLElement>('[aria-label="Orqaga"]')!.click()), 'Bekor qilish': () => click('Bekor qilish') };
+
+  it.each(['Orqaga', 'Bekor qilish'] as const)("«%s» invoyslar ro'yxatiga olib boradi, saqlanmagan o'zgarishni so'raydi", async (name) => {
+    await open(undefined, []);
+    await typeNotes('izoh');
+    await leave[name]();
+    expect(asks()).toBe(true);
+    await click('Saqlamay chiqish');
+    expect(path()).toBe('/invoices');
   });
 });
 
@@ -255,13 +271,16 @@ describe('«Tayyor» tugmasi', () => {
 });
 
 describe('Saqlanmagan o‘zgarishlar panelda', () => {
-  const notice = () => document.querySelector('[role="status"]')?.textContent ?? '';
-  it("o'zgarishdan keyin chiqadi, shu yerdan saqlanadi va yo'qoladi", async () => {
+  const notice = () => [...document.querySelectorAll('[role="status"]')].map((el) => el.textContent).join(' ').trim();
+  it("o'zgarishdan keyin chiqadi va ekranga yopishadi, shu yerdan saqlanadi va yo'qoladi", async () => {
     await open();
+    const bar = () => button('Saqlash (Ctrl+S)')!.parentElement!;
     expect(notice()).toBe('');
+    expect(bar().classList).not.toContain('sticky');
     await typeNotes('izoh');
-    expect(notice()).toContain("Saqlanmagan o'zgarishlar");
-    await click('Saqlash');
+    expect(bar().textContent).toContain("Saqlanmagan o'zgarishlar");
+    expect(bar().classList).toContain('sticky');
+    await click('Saqlash (Ctrl+S)');
     expect(writes()).toEqual(['/invoices']);
     expect(notice()).toBe('');
   });
@@ -270,7 +289,7 @@ describe('Saqlanmagan o‘zgarishlar panelda', () => {
     stages = [{ name: 'Invoys', status: 'TAYYOR' }];
     await open();
     await typeNotes('izoh');
-    expect(notice()).toContain('hujjatlar saqlangach ochiladi');
+    expect(notice()).toContain('Hujjatlar saqlangach ochiladi');
   });
 });
 
@@ -346,6 +365,72 @@ describe('Xato katakka o‘tish', () => {
     await click('Saqlash va chiqish');
     expect(asks()).toBe(false);
     expect(reason()).toBe('Brutto bilan teng bo‘lmasin');
+  });
+});
+
+describe("O'chirish tugmalari", () => {
+  const withToaster = async () => {
+    await act(async () => root.render(h('div', null, h(RouterProvider, { router }), h(Toaster))));
+    await wait(100);
+  };
+
+  it("«Урожай» yonidagi «O'chirish» maydonni bo'shatadi va bo'sh holda saqlanadi", async () => {
+    saved = { additionalInfo: { ...invoice.additionalInfo, harvestYear: '2026' } };
+    await open();
+    await click('Tahrirlash');
+    const row = [...document.querySelectorAll('[role="dialog"] [role="group"]')].filter((el) => el.textContent?.trim().startsWith('Урожай')).pop()!;
+    expect(row.querySelector('input')!.value).toBe('2026');
+    await act(async () => row.querySelector<HTMLElement>('[title="O\'chirish"]')!.click());
+    expect(row.querySelector('input')!.value).toBe('');
+    await click('Yopish');
+    await wait(400);
+    await click('Saqlash (Ctrl+S)');
+    expect(vi.mocked(apiClient.post).mock.calls[0][1]).toMatchObject({ additionalInfo: { harvestYear: '' } });
+  });
+
+  it("o'chirilgan ustun «Qaytarish» bilan o'z joyiga, nomi va qiymatlari bilan qaytadi", async () => {
+    saved = {
+      items: [{ ...item, customFields: { custom_1: 'Лот-7' } }],
+      additionalInfo: {
+        ...invoice.additionalInfo, visibleColumns: { custom_1: true }, customColumns: ['custom_1'], columnLabels: { custom_1: 'Партия' },
+        columnOrder: ['index', 'tnved', 'plu', 'name', 'custom_1', 'unit', 'package', 'quantity', 'shtCount', 'packagesCount', 'gross', 'net', 'unitPrice', 'total', 'actions'],
+      },
+    };
+    await open();
+    await withToaster();
+    const headers = () => [...document.querySelectorAll('.invoice-form thead th')].map((th) => th.textContent?.trim());
+    const before = headers();
+    expect(before).toContain('Партия');
+    await act(async () => document.querySelector<HTMLElement>('[title="Ustunni o\'chirish"]')!.click());
+    await wait(100);
+    expect(headers()).not.toContain('Партия');
+    expect(document.body.textContent).toContain("«Партия» ustuni o'chirildi");
+    await click('Qaytarish');
+    expect(headers()).toEqual(before);
+    expect(document.querySelector<HTMLInputElement>('[aria-label="Партия, 1-qator"]')!.value).toBe('Лот-7');
+  });
+});
+
+describe('Eslatma paneli', () => {
+  it("barmoq bilan ham ko'chiriladi, qayta ochilganda o'sha joyda chiqadi", async () => {
+    vi.mocked(apiClient.get).mockImplementation(((get) => async (url: string) => {
+      const reply = await get(url) as { data: unknown };
+      return url.startsWith('/contracts/client/') ? { data: [{ ...contract, requirements: 'Pechat shart' }] } : url.startsWith('/contracts/3') ? { data: { ...contract, requirements: 'Pechat shart' } } : reply;
+    })(vi.mocked(apiClient.get).getMockImplementation()!) as typeof apiClient.get);
+    await open();
+    const panel = () => document.querySelector<HTMLElement>('[aria-label="Shartnoma eslatmasi"]')!;
+    const touch = (type: string, x: number, y: number) => act(async () => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+      panel().querySelector('.requirements-header')!.dispatchEvent(event);
+    });
+    await touch('pointerdown', 10, 10);
+    await touch('pointermove', 210, 310);
+    await touch('pointerup', 210, 310);
+    expect([panel().style.left, panel().style.top]).toEqual(['200px', '300px']);
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="Eslatmani yashirish"]')!.click());
+    await wait(500);
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="Eslatma"]')!.click());
+    expect([panel().style.left, panel().style.top]).toEqual(['200px', '300px']);
   });
 });
 

@@ -130,6 +130,17 @@ export function useInvoiceColumns({ invoiceId, invoiceAdditionalInfo, duplicateI
     return key;
   }, [setVisibleColumnsAndPersist]);
 
+  /** O'chirilgan ustunni avvalgi joyiga qaytaradi. Qiymatlar qatorlarda qolgan bo'ladi, ular o'chirilmaydi. */
+  const restoreCustomColumn = useCallback((
+    { key, index, label, visible }: { key: string; index: number; label: string; visible: boolean },
+    setColumnLabels: React.Dispatch<React.SetStateAction<ColumnLabels>>,
+  ) => {
+    setCustomColumns((prev) => [...prev, key]);
+    setColumnOrder((prev) => [...prev.slice(0, index), key, ...prev.slice(index)]);
+    setColumnLabels((prev) => ({ ...prev, [key]: label }));
+    setVisibleColumnsAndPersist((prev) => ({ ...prev, [key]: visible }));
+  }, [setVisibleColumnsAndPersist]);
+
   const removeCustomColumn = useCallback((key: string, setColumnLabels: React.Dispatch<React.SetStateAction<ColumnLabels>>) => {
     setCustomColumns((prev) => prev.filter((k) => k !== key));
     setColumnOrder((prev) => prev.filter((k) => k !== key));
@@ -156,6 +167,7 @@ export function useInvoiceColumns({ invoiceId, invoiceAdditionalInfo, duplicateI
     setCustomColumns,
     addCustomColumn,
     removeCustomColumn,
+    restoreCustomColumn,
     moveColumn,
     columnsDropdownOpen,
     setColumnsDropdownOpen,

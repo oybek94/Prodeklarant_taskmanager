@@ -32,7 +32,7 @@ import { InvoiceWeightSummary } from '../components/invoice/InvoiceWeightSummary
 import { TareWarningModal } from '../components/invoice/TareWarningModal';
 import { InvoiceSignatures, SpecSignatures } from '../components/invoice/InvoiceSignatures';
 import { InvoiceModals } from '../components/invoice/InvoiceModals';
-import { dismissRowRemovedToast } from '../components/invoice/rowRemovedToast';
+import { dismissRemovedToasts, showColumnRemovedToast } from '../components/invoice/rowRemovedToast';
 import { InvoiceToolbar } from '../components/invoice/InvoiceToolbar';
 import { InvoiceParties } from '../components/invoice/InvoiceParties';
 import { InvoiceAdditionalInfoDisplay } from '../components/invoice/InvoiceAdditionalInfoDisplay';
@@ -117,6 +117,11 @@ const Invoice = () => {
   const [searchParams] = useSearchParams();
 
   const navigate = useNavigate();
+  /** Yangi varaqda ochilgan bo'lsa orqada sahifa yo'q: navigate(-1) hech narsa qilmaydi */
+  const goBack = useCallback(() => {
+    if ((window.history.state as { idx?: number } | null)?.idx === 0) navigate('/invoices');
+    else navigate(-1);
+  }, [navigate]);
 
   // URL'dan contractId ni olish (query parameter sifatida)
 
@@ -212,6 +217,7 @@ const Invoice = () => {
     setCustomColumns,
     addCustomColumn,
     removeCustomColumn,
+    restoreCustomColumn,
     moveColumn,
     columnsDropdownOpen,
     setColumnsDropdownOpen,
@@ -497,8 +503,11 @@ const Invoice = () => {
   }, [addCustomColumn, setColumnLabels]);
 
   const handleRemoveCustomColumn = useCallback((key: string) => {
+    const label = columnLabels[key] ?? '';
+    const removed = { key, label, index: columnOrder.indexOf(key), visible: Boolean(visibleColumns[key]) };
     removeCustomColumn(key, setColumnLabels);
-  }, [removeCustomColumn, setColumnLabels]);
+    showColumnRemovedToast(label ? `«${label}» ustuni o'chirildi` : "Ustun o'chirildi", () => restoreCustomColumn(removed, setColumnLabels));
+  }, [removeCustomColumn, restoreCustomColumn, setColumnLabels, columnLabels, columnOrder, visibleColumns]);
 
   const {
     selectedContract,
@@ -544,7 +553,7 @@ const Invoice = () => {
     [columnOrder, effectiveColumns, items]
   );
 
-  useEffect(() => dismissRowRemovedToast, [invoice?.id, canEditEffective]);
+  useEffect(() => dismissRemovedToasts, [invoice?.id, canEditEffective]);
 
   /**
    * Inglizcha PDF uchun matn tarjimalari. Hujjat RUSCHA PDF bilan aynan bir xil
@@ -830,7 +839,7 @@ const Invoice = () => {
 
         <button
 
-          onClick={() => navigate(-1)}
+          onClick={goBack}
 
           className="mt-4 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
 
@@ -863,13 +872,12 @@ const Invoice = () => {
           onMarkReady={() => void saveAndMarkReady()}
           dirty={isDirty}
           saving={saving}
-          onSave={() => void handleSubmit()}
           viewTab={viewTab}
           setViewTab={setViewTab}
           templatesDisabled={templatesDisabled}
           task={task}
           form={form}
-          navigate={navigate}
+          onBack={goBack}
           generateSmrExcel={generateSmrExcel}
           generateCmrDoc={generateCmrDoc}
           generateOriginInfoDoc={generateOriginInfoDoc}
@@ -898,7 +906,7 @@ const Invoice = () => {
 
         {/* Invoice form + Requirements note side panel */}
         <div className="flex gap-6 items-start">
-        <div className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden">
+        <div className={`flex-1 min-w-0 ${isPdfMode ? 'overflow-x-auto overflow-y-hidden' : ''}`}>
         <form ref={formRef} noValidate onSubmit={handleSubmit} className={`invoice-form${!canEditEffective ? ' invoice-form-readonly' : ''}`}>
 
           <datalist id="invoice-tnved-products">
@@ -1070,7 +1078,8 @@ const Invoice = () => {
                 additionalInfoError={additionalInfoError}
                 canEditEffective={canEditEffective}
                 saving={saving}
-                navigate={navigate}
+                dirty={isDirty}
+                onBack={goBack}
               />
             )}
           </div>

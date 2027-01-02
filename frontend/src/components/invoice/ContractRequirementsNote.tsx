@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
 import { Icon } from '@iconify/react';
 
 /** Avtomatik yashirilgunga qadar ko'rinib turadigan vaqt */
@@ -6,6 +6,24 @@ export const NOTE_AUTO_HIDE_MS = 15000;
 
 /** Yopilish animatsiyasi tugagach komponent DOM'dan chiqariladi */
 const LEAVE_ANIMATION_MS = 220;
+
+const NOTE_WIDTH = 288;
+/** Pastda yopishib turadigan "Saqlash" paneli ustida turadi */
+const BOTTOM_GAP = 88;
+
+/** `y` bo'lmasa panel ekran pastiga tiraladi */
+interface NotePosition { x: number; y?: number }
+
+/**
+ * Panel o'zi chiqadigan joy tugma va maydonlarni yopmasin: keng varaqda katta sarlavha («Инвойс») ustida,
+ * sarlavha yonida joy bo'lmasa (planshet, telefon) — ekran pastida.
+ */
+const startPosition = (): NotePosition => {
+  const title = document.querySelector('.invoice-header-title')?.getBoundingClientRect();
+  const fields = document.querySelector('.invoice-header-fields')?.getBoundingClientRect();
+  const fits = title && fields && title.top >= 0 && title.top < window.innerHeight / 2 && fields.left >= title.left + NOTE_WIDTH;
+  return fits ? { x: title.left, y: title.top } : { x: Math.max(12, title?.left ?? 12) };
+};
 
 interface ContractRequirementsNoteProps {
   requirements?: string | null;
@@ -37,12 +55,9 @@ export function ContractRequirementsNote({
   autoHide = false,
   startInEdit = false,
 }: ContractRequirementsNoteProps) {
-  // Boshlang'ich joylashuv — o'ng yuqori burchak, toolbar ostida. Lazy
-  // initializer: aks holda birinchi kadrda panel (0,0) da chaqnab ketadi.
-  const [position, setPosition] = useState<{ x: number; y: number }>(() => ({
-    x: Math.max(12, window.innerWidth - 316),
-    y: 84,
-  }));
+  const [position, setPosition] = useState<NotePosition>({ x: 12 });
+  /** Xodim o'zi ko'chirgan bo'lsa, keyingi safar ham o'sha joyda chiqadi */
+  const movedRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -61,6 +76,11 @@ export function ContractRequirementsNote({
   }, [initialRequirements]);
 
   /* ── Ochilish / yopilish ───────────────────────────────────────────────── */
+
+  // Chizilishdan oldin: panel boshqa joyda chaqnab ketmasin
+  useLayoutEffect(() => {
+    if (open && !movedRef.current) setPosition(startPosition());
+  }, [open]);
 
   // Yopilganda darhol unmount qilinmaydi — chiqish animatsiyasi tugashi kerak
   useEffect(() => {
@@ -109,20 +129,22 @@ export function ContractRequirementsNote({
 
   /* ── Tortib ko'chirish ─────────────────────────────────────────────────── */
 
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+  // Pointer hodisalari: sichqoncha, barmoq va qalam uchun bir xil
+  const handlePointerDown = useCallback((e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button')) return;
     e.preventDefault();
     setIsDragging(true);
+    movedRef.current = true;
     const rect = noteRef.current?.getBoundingClientRect();
     if (rect) {
       dragOffset.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     }
   }, []);
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
+  const handlePointerMove = useCallback((e: PointerEvent) => {
     if (!isDragging) return;
     const rect = noteRef.current?.getBoundingClientRect();
-    const maxX = window.innerWidth - (rect?.width ?? 260);
+    const maxX = window.innerWidth - (rect?.width ?? NOTE_WIDTH);
     const maxY = window.innerHeight - 44;
     setPosition({
       x: Math.max(0, Math.min(e.clientX - dragOffset.current.x, Math.max(0, maxX))),
@@ -130,17 +152,19 @@ export function ContractRequirementsNote({
     });
   }, [isDragging]);
 
-  const handleMouseUp = useCallback(() => setIsDragging(false), []);
+  const handlePointerUp = useCallback(() => setIsDragging(false), []);
 
   useEffect(() => {
     if (!isDragging) return;
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [isDragging, handleMouseMove, handleMouseUp]);
+  }, [isDragging, handlePointerMove, handlePointerUp]);
 
   /* ── Saqlash ───────────────────────────────────────────────────────────── */
 
@@ -190,13 +214,13 @@ export function ContractRequirementsNote({
     <div
       ref={noteRef}
       className={`contract-requirements-note ${open ? 'note-enter' : 'note-leave'}${isDragging ? ' note-dragging' : ''}`}
-      style={{ left: position.x, top: position.y }}
+      style={position.y === undefined ? { left: position.x, bottom: BOTTOM_GAP } : { left: position.x, top: position.y }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       role="complementary"
       aria-label="Shartnoma eslatmasi"
     >
-      <div className="requirements-header" onMouseDown={handleMouseDown}>
+      <div className="requirements-header" onPointerDown={handlePointerDown}>
         <span className="requirements-icon" aria-hidden="true">
           <Icon icon="solar:notes-bold-duotone" className="h-4 w-4" />
         </span>

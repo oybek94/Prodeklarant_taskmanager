@@ -1,5 +1,13 @@
 import { io } from '../server';
 import { appCache } from './cache';
+import { roomsSeeingBranch } from '../utils/branch-rooms';
+
+/** Xabardagi yorliq uchun invoys: raqami, mijozi va kimlar ko'ra olishini belgilaydigan filiali */
+export interface LabelledInvoice {
+  branchId: number;
+  invoiceNumber: string;
+  client?: { name: string } | null;
+}
 
 /**
  * Task/invoys o'zgarishi dashboard statistikasini eskirtiradi. Dashboard shu eventlarni
@@ -36,5 +44,16 @@ export const socketEmitter = {
   broadcastExcept: (excludeUserId: number, event: string, data: unknown) => {
     invalidateDashboardOn(event);
     io.emit(event, data);
+  },
+
+  /**
+   * Invoys hodisasi hammaga boradi (ro'yxat va dashboard yangilansin), lekin raqami va mijoz nomi
+   * faqat shu filialni ko'ra oladigan xodimlarga: qoida invoyslar ro'yxatidagi bilan bir xil.
+   */
+  broadcastInvoice: (invoice: LabelledInvoice, event: string, data: object) => {
+    invalidateDashboardOn(event);
+    const allowed = roomsSeeingBranch(invoice.branchId);
+    io.to(allowed).emit(event, { ...data, invoiceNumber: invoice.invoiceNumber, clientName: invoice.client?.name });
+    io.except(allowed).emit(event, data);
   },
 };

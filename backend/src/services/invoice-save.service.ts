@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../prisma';
 import { getNextInvoiceNumber } from '../utils/invoice-number';
 import { checkItemsTare, TareWarning } from './packaging-tare';
-import { socketEmitter } from './socketEmitter';
+import { socketEmitter, type LabelledInvoice } from './socketEmitter';
 import { tashkentDateKey } from '../utils/tashkent-time';
 import { appendInvoiceChanges, diffInvoice, InvoiceChange } from './invoice-change-log';
 import { fieldLayoutStamp } from './invoice-field-layout';
@@ -276,7 +276,7 @@ function toItemRows(invoiceId: number, items: InvoiceItemInput[]): Prisma.Invoic
 export async function insertInvoiceInTx(
   tx: Prisma.TransactionClient,
   params: { input: InvoiceInput; invoiceNumber: string; task: { id: number; clientId: number; branchId: number } }
-): Promise<{ id: number; taskId: number; invoiceNumber: string }> {
+): Promise<{ id: number; taskId: number; branchId: number; invoiceNumber: string }> {
   const { input, invoiceNumber, task } = params;
   const created = await tx.invoice.create({
     data: {
@@ -294,7 +294,7 @@ export async function insertInvoiceInTx(
         ? ({ ...input.additionalInfo, ...fieldLayoutStamp({}, input.additionalInfo) } as Prisma.InputJsonValue)
         : undefined,
     },
-    select: { id: true, taskId: true, invoiceNumber: true },
+    select: { id: true, taskId: true, branchId: true, invoiceNumber: true },
   });
   if (input.items && input.items.length > 0) {
     await tx.invoiceItem.createMany({ data: toItemRows(created.id, input.items) });
@@ -472,18 +472,16 @@ export async function saveInvoice(input: InvoiceInput, actor: { id: number; name
 
 /** Real-time: boshqa foydalanuvchilarga invoys saqlangani haqida xabar */
 export function broadcastInvoiceSaved(
-  invoice: Pick<SavedInvoice, 'id' | 'taskId' | 'invoiceNumber'> & { client?: { name: string } | null },
+  invoice: LabelledInvoice & Pick<SavedInvoice, 'id' | 'taskId'>,
   isNew: boolean,
   actor: { id: number; name: string },
 ): void {
-  socketEmitter.broadcastExcept(actor.id, 'invoice:saved', {
+  socketEmitter.broadcastInvoice(invoice, 'invoice:saved', {
     invoiceId: invoice.id,
     taskId: invoice.taskId,
     isNew,
     savedBy: actor.name,
     actorId: actor.id,
-    invoiceNumber: invoice.invoiceNumber,
-    clientName: invoice.client?.name,
   });
 }
 

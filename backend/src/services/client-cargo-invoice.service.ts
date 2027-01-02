@@ -33,7 +33,7 @@ export type PrepareResult = { ok: true; plan: CargoInvoicePlan } | { ok: false; 
 
 export interface CreatedCargoInvoice {
   task: Awaited<ReturnType<typeof createTaskInTx>>;
-  invoice: { id: number; taskId: number; invoiceNumber: string };
+  invoice: { id: number; taskId: number; branchId: number; invoiceNumber: string };
 }
 
 const reject = (reason: string): PrepareResult => ({ ok: false, error: `Invoys yaratilmadi: ${reason}` });

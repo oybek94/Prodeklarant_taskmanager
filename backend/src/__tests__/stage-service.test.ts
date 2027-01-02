@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   ensureCmrForInvoice: vi.fn(),
   ensureTirForInvoice: vi.fn(),
   broadcastExcept: vi.fn(),
+  broadcastInvoice: vi.fn(),
   invoiceFindUnique: vi.fn(),
   transaction: vi.fn(),
   tasksProcessFindUnique: vi.fn(),
@@ -29,7 +30,7 @@ vi.mock('../services/notificationService', () => ({ markProcessNotificationsRead
 vi.mock('../services/task-version', () => ({ createTaskVersion: m.createTaskVersion }));
 vi.mock('../services/cmr-service', () => ({ ensureCmrForInvoice: m.ensureCmrForInvoice }));
 vi.mock('../services/tir-service', () => ({ ensureTirForInvoice: m.ensureTirForInvoice }));
-vi.mock('../services/socketEmitter', () => ({ socketEmitter: { broadcastExcept: m.broadcastExcept } }));
+vi.mock('../services/socketEmitter', () => ({ socketEmitter: { broadcastExcept: m.broadcastExcept, broadcastInvoice: m.broadcastInvoice } }));
 vi.mock('../prisma', () => ({
   prisma: {
     invoice: { findUnique: m.invoiceFindUnique },
@@ -246,12 +247,14 @@ describe('POST /process/confirm — eslatma yo\'li endi to\'liq yo\'ldan o\'tadi
 
   it('versiya tarixiga yozadi va socket xabarini yuboradi (oldin ikkalasi ham yo\'q edi)', async () => {
     const tx = fakeTx();
+    const invoice = { branchId: 1, invoiceNumber: '136', client: { name: 'Alfa' } };
+    m.invoiceFindUnique.mockResolvedValue(invoice);
     tx.taskStage.findFirst.mockResolvedValue(stage({ id: 12, taskId: 5, name: 'Deklaratsiya' }));
     expect(await confirm(tx)).toBe(200);
 
     expect(tx.taskStage.updateMany.mock.calls[0][0].data).toMatchObject({ status: 'TAYYOR', assignedToId: 7 });
     expect(m.createTaskVersion).toHaveBeenCalledWith(tx, 5, 7, 'STAGE', expect.objectContaining({ id: 12 }));
     expect(m.logKpiForStage).toHaveBeenCalledWith(tx, 5, 'Deklaratsiya', 7, expect.any(Date));
-    expect(m.broadcastExcept).toHaveBeenCalledWith(7, 'task:stageUpdated', expect.objectContaining({ taskId: 5, stageId: 12, updatedBy: 'Ali' }));
+    expect(m.broadcastInvoice).toHaveBeenCalledWith(invoice, 'task:stageUpdated', expect.objectContaining({ taskId: 5, stageId: 12, updatedBy: 'Ali' }));
   });
 });

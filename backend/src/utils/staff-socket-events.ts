@@ -1,5 +1,6 @@
 import type { Server, Socket } from 'socket.io';
 import { z } from 'zod';
+import { staffBranchRoom } from './branch-rooms';
 
 /** Xodim brauzeridan keladigan xabarlar juda kichik — kattasi ulanishni uzadi */
 export const SOCKET_MAX_MESSAGE_BYTES = 16 * 1024;
@@ -20,6 +21,7 @@ const invoiceEditingSchema = z.object({ invoiceId: z.number().int().positive() }
  */
 export function registerStaffSocketEvents(io: Server, socket: Socket): void {
   const user = socket.data.user;
+  void socket.join(staffBranchRoom(user));
 
   const safely = (event: string, handler: () => void): void => {
     try {

@@ -34,7 +34,7 @@ import {
 } from '../services/power-of-attorney';
 import { generatePowerOfAttorneyPdf } from '../services/power-of-attorney-pdf';
 import fs from 'fs/promises';
-import { socketEmitter } from '../services/socketEmitter';
+import { broadcastInvoiceDeleted } from '../services/task-event-label';
 import { contractFieldLayout } from '../services/invoice-field-layout';
 import {
   invoiceSchema,
@@ -1244,9 +1244,7 @@ router.delete('/:id', requireAuth('ADMIN', 'MANAGER', 'DEKLARANT'), async (req: 
     setAuditDetail(res, { invoiceNumber: invoice.invoiceNumber, taskId });
     res.json({ message: 'Invoice va task muvaffaqiyatli o\'chirildi' });
     if (req.user) {
-      socketEmitter.broadcastExcept(req.user.id, 'invoice:deleted', {
-        invoiceId: id, taskId, deletedBy: req.user.name, actorId: req.user.id, invoiceNumber: invoice.invoiceNumber, clientName: invoice.client?.name,
-      });
+      broadcastInvoiceDeleted(invoice, req.user);
     }
   } catch (error: any) {
     console.error('Error deleting invoice:', error);

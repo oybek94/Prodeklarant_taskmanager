@@ -1,23 +1,32 @@
 import { prisma } from '../prisma';
+import { socketEmitter, type LabelledInvoice } from './socketEmitter';
 
-export interface InvoiceLabel {
-  invoiceNumber?: string;
-  clientName?: string;
+interface Actor {
+  id: number;
+  name: string;
 }
 
 /**
- * Xabarda qaysi invoys ekani ko'rinsin ("№136, Alfa"). Bu faqat yorliq: topilmasa yoki baza
+ * Xabarda qaysi invoys ekani ko'rinsin ("№136, Alfa"). Yorliq majburiy emas: topilmasa yoki baza
  * javob bermasa xabarning o'zi baribir yuboriladi.
  */
-export async function invoiceLabel(taskId: number): Promise<InvoiceLabel> {
+export async function findInvoiceLabel(taskId: number): Promise<LabelledInvoice | null> {
   try {
-    const invoice = await prisma.invoice.findUnique({
+    return await prisma.invoice.findUnique({
       where: { taskId },
-      select: { invoiceNumber: true, client: { select: { name: true } } },
+      select: { branchId: true, invoiceNumber: true, client: { select: { name: true } } },
     });
-    return invoice ? { invoiceNumber: invoice.invoiceNumber, clientName: invoice.client?.name } : {};
   } catch (error) {
     console.error('Xabar uchun invoys raqami topilmadi:', error);
-    return {};
+    return null;
   }
+}
+
+export function broadcastInvoiceDeleted(invoice: LabelledInvoice & { id: number; taskId: number }, actor: Actor): void {
+  socketEmitter.broadcastInvoice(invoice, 'invoice:deleted', {
+    invoiceId: invoice.id,
+    taskId: invoice.taskId,
+    deletedBy: actor.name,
+    actorId: actor.id,
+  });
 }

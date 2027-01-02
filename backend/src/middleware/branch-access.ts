@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { seesAllBranches } from '../utils/branch-rooms';
 import { prisma } from '../prisma';
 import type { AuthRequest } from './auth';
 
@@ -17,8 +18,7 @@ type Actor = NonNullable<AuthRequest['user']>;
 export type BranchAccess = 'ok' | 'not_found' | 'forbidden';
 
 const sameBranchOrUnrestricted = (user: Actor, resourceBranchId: number | null): boolean => {
-  if (user.role === 'ADMIN' || user.role === 'MANAGER') return true;
-  if (user.branchId == null) return true;
+  if (seesAllBranches(user)) return true;
   return resourceBranchId != null && resourceBranchId === user.branchId;
 };
 

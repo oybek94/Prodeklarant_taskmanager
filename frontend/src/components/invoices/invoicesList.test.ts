@@ -24,7 +24,7 @@ const invoice = (id: number, status: string) => ({ id, taskId: id, invoiceNumber
 const list = (isMobile: boolean, setInvoiceToDelete = noop as (invoice: Invoice) => void) => {
   const invoices = [invoice(1, 'BOSHLANMAGAN'), invoice(2, 'YAKUNLANDI')];
   return h(InvoicesView, {
-    invoices, paginatedInvoices: invoices, loading: false, totalCount: 2, hasActiveFilters: false, isMobile, canEdit: true, duplicatingInvoiceId: null, handleDuplicateInvoice: noop,
+    invoices, loading: false, loadError: null, onRetry: noop, totalCount: 2, hasActiveFilters: false, isMobile, canEdit: true, duplicatingInvoiceId: null, handleDuplicateInvoice: noop,
     setShowTaskModalId: noop, setShowClientModalId: noop, setShowContractModalId: noop, setInvoiceToDelete, setShowDeleteConfirmModal: noop, currentPage: 1, totalPagesServer: 1, startItem: 1, endItem: 2, setCurrentPage: noop,
   });
 };

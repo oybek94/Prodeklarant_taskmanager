@@ -8,11 +8,20 @@ export const VEHICLE_SUGGESTION_LIMIT = 8;
 export const vehicleKey = (value: string): string => value.toUpperCase().replace(/[^0-9A-Z]/g, '');
 
 /** Prisma 5 JSON filtrida `mode: 'insensitive'` yo'q — registr variantlari alohida so'raladi. */
+const infoContains = (field: 'vehicleNumber' | 'trailerNumber', query: string): Prisma.InvoiceWhereInput[] =>
+  [...new Set([query, query.toUpperCase(), query.toLowerCase()])].map((variant) => ({
+    additionalInfo: { path: [field], string_contains: variant },
+  }));
+
 export const vehicleNumberWhere = (query: string): Prisma.InvoiceWhereInput => ({
-  OR: [...new Set([query, query.toUpperCase(), query.toLowerCase()])].map((variant) => ({
-    additionalInfo: { path: ['vehicleNumber'], string_contains: variant },
-  })),
+  OR: infoContains('vehicleNumber', query),
 });
+
+/** Ro'yxat qidiruvi: avtomobil yoki pritsep raqami */
+export const vehicleOrTrailerWhere = (query: string): Prisma.InvoiceWhereInput[] => [
+  ...infoContains('vehicleNumber', query),
+  ...infoContains('trailerNumber', query),
+];
 
 const readVehicleNumber = (additionalInfo: unknown): string => {
   if (!additionalInfo || typeof additionalInfo !== 'object' || Array.isArray(additionalInfo)) return '';

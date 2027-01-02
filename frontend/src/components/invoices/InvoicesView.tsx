@@ -6,12 +6,16 @@ import { CopyIconButton } from '../../components/CopyIconButton';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { StatusPill, StageProgress } from './helpers';
 import { formatDateOnly } from '../../utils/dateFormatting';
+import { useElementWidth } from '../../hooks/useElementWidth';
+import { SECONDARY } from '../common/ui';
 import type { Invoice } from './types';
 
 interface InvoicesViewProps {
   invoices: Invoice[];
-  paginatedInvoices: Invoice[];
   loading: boolean;
+  /** Oxirgi yuklash o'xshamagan bo'lsa sababi */
+  loadError: string | null;
+  onRetry: () => void;
   totalCount: number;
   hasActiveFilters: boolean;
   isMobile: boolean;
@@ -38,6 +42,12 @@ const MONO = "font-['JetBrains_Mono',ui-monospace,monospace]";
 // O'lchov — oynaniki emas, jadval konteynerniki: yon menyu ochiq-yopiqligi ham hisobga olinadi
 const WIDE = 'hidden @min-[1360px]:table-cell';
 const NARROW = '@min-[1360px]:hidden';
+// Undan ham tor joyda holat bosqich ustuniga ko'chadi, planshetda esa jadval o'rniga kartalar chiqadi:
+// aks holda summa, holat va amallar jadval chetidan chiqib, ko'rinmay qolardi
+const COMPACT_BELOW = 1180;
+const CARDS_BELOW = 960;
+// Tor joyda mijoz ustuni qolgan bo'sh joyni oladi va o'zi qisqaradi: katta summa amallarni chetga surib yubormaydi
+const CLIENT_CELL = '@max-[1360px]:w-full @max-[1360px]:min-w-[150px] @max-[1360px]:max-w-0 @max-[1360px]:truncate';
 const TH = 'px-3 py-3 text-left text-xs font-semibold text-[#5B6472] dark:text-gray-400 uppercase tracking-[0.04em] bg-[#FAFBFC] dark:bg-gray-800/60 border-b border-[#E3E6EB] dark:border-gray-700 whitespace-nowrap';
 
 // Sahifa raqamlari: 1 … (joriy-1) joriy (joriy+1) … oxirgi
@@ -60,8 +70,9 @@ const getTaskStageInfo = (invoice: Invoice) => {
 
 export const InvoicesView: React.FC<InvoicesViewProps> = ({
   invoices,
-  paginatedInvoices,
   loading,
+  loadError,
+  onRetry,
   totalCount,
   hasActiveFilters,
   isMobile,
@@ -80,8 +91,12 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   setCurrentPage
 }) => {
   const navigate = useNavigate();
+  const [widthRef, width] = useElementWidth<HTMLDivElement>();
+  const cards = isMobile || (width !== null && width < CARDS_BELOW);
+  const compact = !cards && width !== null && width < COMPACT_BELOW;
 
-  if (loading && invoices.length === 0) {
+  // totalCount > 0: saqlangan sahifa endi yo'q, hozir mavjud sahifa yuklanadi
+  if (invoices.length === 0 && (loading || (!loadError && totalCount > 0))) {
     return (
       <div className="p-6 max-w-7xl mx-auto">
         <TableSkeleton columns={7} rows={8} />
@@ -100,8 +115,23 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   const pageButtonBase = 'min-w-[44px] h-11 rounded-[10px] text-sm font-semibold flex items-center justify-center transition-colors';
 
   return (
-    <div className={FONT}>
-      {invoices.length === 0 && !hasActiveFilters ? (
+    <div ref={widthRef} className={FONT}>
+      {loadError && invoices.length > 0 && (
+        <div role="alert" className={`flex flex-wrap items-center justify-between gap-3 bg-[#FDF1DC] dark:bg-[#C27A0E]/20 py-2.5 text-sm text-[#8A5300] dark:text-[#F5C26B] ${isMobile ? 'mb-3.5 rounded-xl px-4' : 'px-5'}`}>
+          <span>Ro&apos;yxat yangilanmadi, oldingi holati ko&apos;rinib turibdi.</span>
+          <button type="button" onClick={onRetry} disabled={loading} className={SECONDARY}>Qayta urinish</button>
+        </div>
+      )}
+      {loadError && invoices.length === 0 ? (
+        <div role="alert" className="p-16 text-center">
+          <div className="bg-[#FEF3F2] dark:bg-[#B42318]/20 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Icon icon="solar:danger-triangle-bold-duotone" className="w-10 h-10 text-[#B42318] dark:text-[#F97066]" />
+          </div>
+          <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">Invoyslar ro&apos;yxatini yuklab bo&apos;lmadi</h3>
+          <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed mb-5">{loadError}</p>
+          <button type="button" onClick={onRetry} className={SECONDARY}>Qayta urinish</button>
+        </div>
+      ) : invoices.length === 0 && !hasActiveFilters ? (
         <div className="p-16 text-center lg:py-24">
           <div className="bg-[#E6EEF7] dark:bg-[#004E98]/25 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
             <Icon icon="solar:document-text-bold-duotone" className="w-10 h-10 text-[#004E98] dark:text-[#8FBFEA]" />
@@ -117,9 +147,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
           <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">Natija topilmadi</h3>
           <p className="text-gray-500 text-sm max-w-sm mx-auto leading-relaxed">Siz qidirayotgan qidiruv so&apos;rovi yoki filtrlarga mos keluvchi invoys topilmadi.</p>
         </div>
-      ) : isMobile ? (
-        <div className="flex flex-col gap-3.5">
-          {paginatedInvoices.map((invoice) => {
+      ) : cards ? (
+        <div className={`@container ${isMobile ? '' : 'p-4'}`}>
+        <div className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-3.5">
+          {invoices.map((invoice) => {
             const { hasErrors } = getTaskStageInfo(invoice);
             const branchName = invoice.task?.branch?.name ?? invoice.branch?.name ?? '-';
             const vehicle = invoice.additionalInfo?.vehicleNumber || '-';
@@ -131,7 +162,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   if ((e.target as HTMLElement).closest('button, a')) return;
                   navigate(`/invoices/task/${invoice.taskId}`);
                 }}
-                className="cursor-pointer bg-white dark:bg-gray-800 border border-[#E3E6EB] dark:border-gray-700 rounded-[14px] px-4 py-3.5 flex flex-col gap-3"
+                className="cursor-pointer bg-white dark:bg-gray-800 border border-[#E3E6EB] dark:border-gray-700 rounded-[14px] px-4 py-3.5 flex flex-col gap-3 min-w-0"
               >
                 <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
@@ -157,7 +188,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
 
                 <StageProgress stages={invoice.task?.stages} taskStatus={invoice.task?.status} hasErrors={hasErrors} />
 
-                <div className="flex justify-end items-center gap-1">
+                <div className="mt-auto flex justify-end items-center gap-1">
                   {canEdit && canDeleteInvoice(invoice) && (
                     <button
                       type="button"
@@ -190,25 +221,26 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             );
           })}
         </div>
+        </div>
       ) : (
         <div className="@container">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] @min-[1360px]:min-w-[1340px] border-collapse text-sm">
+          <table className={`w-full ${compact ? 'min-w-[860px]' : 'min-w-[980px]'} @min-[1360px]:min-w-[1340px] border-collapse text-sm`}>
             <thead>
               <tr>
                 <th className={`${TH} !pl-5`}>Invoys</th>
-                <th className={TH}>Mijoz / jo'natuvchi → qabul qiluvchi</th>
+                <th className={`${TH} ${CLIENT_CELL}`}>{compact ? 'Mijoz' : "Mijoz / jo'natuvchi → qabul qiluvchi"}</th>
                 <th className={`${TH} ${WIDE}`}>Filial</th>
                 <th className={`${TH} ${WIDE}`}>Avto</th>
                 <th className={TH}><span className={NARROW}>Avto / izoh</span><span className="hidden @min-[1360px]:inline">Izoh</span></th>
-                <th className={`${TH} w-[150px] @min-[1360px]:w-[190px]`}>Bosqichlar</th>
+                <th className={`${TH} ${compact ? 'w-[180px]' : 'w-[150px] @min-[1360px]:w-[190px]'}`}>{compact ? 'Holat va bosqich' : 'Bosqichlar'}</th>
                 <th className={`${TH} !text-right`}>Summa</th>
-                <th className={TH}>Holat</th>
-                <th className={`${TH} w-[130px] !pr-5`}><span className="sr-only">Amallar</span></th>
+                {!compact && <th className={TH}>Holat</th>}
+                <th className={`${TH} ${compact ? '' : 'w-[130px]'} !pr-5`}><span className="sr-only">Amallar</span></th>
               </tr>
             </thead>
             <tbody>
-              {paginatedInvoices.map((invoice) => {
+              {invoices.map((invoice) => {
                 const { hasErrors } = getTaskStageInfo(invoice);
                 const branchName = invoice.task?.branch?.name ?? invoice.branch?.name ?? '-';
                 const parties = [invoice.contract?.shipperName || invoice.contract?.sellerName, invoice.contract?.buyerName, invoice.contract?.consigneeName]
@@ -218,6 +250,15 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 const receiver = invoice.contract?.consigneeName || invoice.contract?.buyerName;
                 const senderReceiver = [sender, receiver].filter(Boolean).join(' → ');
                 const vehicle = invoice.additionalInfo?.vehicleNumber;
+                const statusPill = (
+                  <StatusPill
+                    status={invoice.task?.status}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowTaskModalId(invoice.taskId);
+                    }}
+                  />
+                );
                 return (
                   <tr
                     key={invoice.id}
@@ -231,7 +272,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       <Link to={`/invoices/task/${invoice.taskId}`} className={`${MONO} text-[13px] font-medium text-[#004E98] dark:text-[#8FBFEA] hover:underline`}>#{invoice.invoiceNumber}</Link>
                       <div className="text-xs text-[#5B6472] dark:text-gray-400 mt-0.5">{formatDateOnly(invoice.date)}<span className={NARROW}> · {branchName}</span></div>
                     </td>
-                    <td className="py-2 px-3 max-w-[210px] @min-[1360px]:max-w-[280px]" title={parties || undefined}>
+                    <td className={`py-2 px-3 ${CLIENT_CELL} @min-[1360px]:max-w-[280px]`} title={parties || undefined}>
                       <div className="font-semibold text-[#151A22] dark:text-gray-100 truncate">{invoice.client?.name || '-'}</div>
                       {invoice.clientId && invoice.contractId && senderReceiver ? (
                         <button
@@ -263,12 +304,12 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       </div>
                     </td>
                     <td
-                      className="py-2 px-3 max-w-[180px] @min-[1360px]:max-w-[220px] text-xs text-[#2B3340] dark:text-gray-300"
+                      className="py-2 px-3 max-w-[200px] @min-[1360px]:max-w-[220px] text-xs text-[#2B3340] dark:text-gray-300"
                       title={invoice.task?.comments?.trim() || undefined}
                     >
                       {vehicle && (
                         <div className={`${NARROW} ${MONO} flex items-center gap-1.5 text-[13px] whitespace-nowrap`}>
-                          <span className="truncate">{vehicle}</span>
+                          <span>{vehicle}</span>
                           <CopyIconButton textToCopy={vehicle as string} toastMessage="Avtomobil raqami nusxalandi" />
                         </div>
                       )}
@@ -277,7 +318,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       </div>
                     </td>
                     <td className="py-2 px-3">
-                      <StageProgress stages={invoice.task?.stages} taskStatus={invoice.task?.status} hasErrors={hasErrors} />
+                      <StageProgress stages={invoice.task?.stages} taskStatus={invoice.task?.status} hasErrors={hasErrors} lead={compact ? statusPill : undefined} />
                     </td>
                     <td className="py-2 px-3 text-right whitespace-nowrap font-semibold tabular-nums text-[#151A22] dark:text-gray-100">
                       <CurrencyDisplay
@@ -285,26 +326,21 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         originalCurrency={invoice.contract?.contractCurrency || invoice.currency}
                       />
                     </td>
-                    <td className="py-2 px-3 whitespace-nowrap">
-                      <StatusPill
-                        status={invoice.task?.status}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowTaskModalId(invoice.taskId);
-                        }}
-                      />
-                    </td>
+                    {!compact && <td className="py-2 px-3 whitespace-nowrap">{statusPill}</td>}
                     <td className="py-2 pl-3 pr-5 whitespace-nowrap">
                       <div className="flex justify-end gap-0.5 can-hover:opacity-60 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                        <button
-                          type="button"
-                          onClick={() => setShowTaskModalId(invoice.taskId)}
-                          aria-label="Jarayonlar"
-                          title="Jarayonlar"
-                          className="w-9 h-9 rounded-[10px] text-[#2B3340] dark:text-gray-300 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                        >
-                          <Icon icon="solar:routing-2-bold-duotone" className="w-5 h-5" />
-                        </button>
+                        {/* Tor jadvalda joy tejaladi: holat belgisi ham shu oynani ochadi */}
+                        {!compact && (
+                          <button
+                            type="button"
+                            onClick={() => setShowTaskModalId(invoice.taskId)}
+                            aria-label="Jarayonlar"
+                            title="Jarayonlar"
+                            className="w-9 h-9 rounded-[10px] text-[#2B3340] dark:text-gray-300 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                          >
+                            <Icon icon="solar:routing-2-bold-duotone" className="w-5 h-5" />
+                          </button>
+                        )}
                         {canEdit && (
                           <button
                             type="button"

@@ -35,16 +35,24 @@ export const StatusPill = ({ status, onClick }: { status: string | undefined, on
 };
 
 // Bosqichlar chizig'i: bajarilgan = yashil, navbatdagi = sariq (xatolik bo'lsa qizil), qolgani kulrang
-export const StageProgress = ({ stages, taskStatus, hasErrors }: { stages?: { name: string; status: string }[]; taskStatus?: string; hasErrors: boolean }) => {
+/** `lead` — chiziq ustida, son bilan bir qatorda turadigan belgi (tor jadvalda holat shu yerga ko'chadi) */
+export const StageProgress = ({ stages, taskStatus, hasErrors, lead }: { stages?: { name: string; status: string }[]; taskStatus?: string; hasErrors: boolean; lead?: React.ReactNode }) => {
   const total = stages?.length ?? 0;
-  if (!stages || total === 0) return <span className="text-sm text-gray-400">—</span>;
+  if (!stages || total === 0) return lead ? <>{lead}</> : <span className="text-sm text-gray-400">—</span>;
   const done = stages.filter((s) => s.status === 'TAYYOR').length;
   const finished = taskStatus === 'YAKUNLANDI' || done === total;
   const activeIdx = finished ? -1 : done;
   const notStarted = taskStatus === 'BOSHLANMAGAN' && done === 0;
   const activeColor = hasErrors ? 'bg-[#B42318]' : notStarted ? 'bg-[#DDE1E7] dark:bg-slate-600' : 'bg-[#C27A0E]';
+  const count = `${finished ? total : done} / ${total}`;
   return (
     <div>
+      {lead && (
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          {lead}
+          <span className="text-xs whitespace-nowrap tabular-nums text-[#5B6472] dark:text-gray-400">{count}<span className="sr-only"> bosqich</span></span>
+        </div>
+      )}
       <div className="flex gap-[3px]">
         {stages.map((_, i) => (
           <div
@@ -53,7 +61,7 @@ export const StageProgress = ({ stages, taskStatus, hasErrors }: { stages?: { na
           />
         ))}
       </div>
-      <div className="text-xs text-[#5B6472] dark:text-gray-400 mt-1.5">{finished ? total : done} / {total} bosqich</div>
+      {!lead && <div className="text-xs text-[#5B6472] dark:text-gray-400 mt-1.5">{count} bosqich</div>}
     </div>
   );
 };

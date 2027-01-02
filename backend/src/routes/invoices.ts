@@ -15,7 +15,7 @@ import { generateInvoiceExcel } from '../services/invoice-excel';
 import { generateFssExcel } from '../services/fss-excel';
 import { Prisma } from '@prisma/client';
 import { getNextInvoiceNumber } from '../utils/invoice-number';
-import { pickVehicleSuggestions, vehicleKey, vehicleNumberWhere, VEHICLE_QUERY_MIN_CHARS } from '../utils/vehicle-suggestions';
+import { pickVehicleSuggestions, vehicleKey, vehicleNumberWhere, vehicleOrTrailerWhere, VEHICLE_QUERY_MIN_CHARS } from '../utils/vehicle-suggestions';
 import { attachmentDisposition } from '../utils/content-disposition';
 import { ensureCmrForInvoice } from '../services/cmr-service';
 import { ensureTirForInvoice } from '../services/tir-service';
@@ -173,20 +173,15 @@ async function buildInvoiceListWhere(req: AuthRequest, opts: { ignoreStatus?: bo
   
   if (search) {
     const q = (search as string).trim();
-    // additionalInfo JSONB ichidan qidiruv uchun raw SQL (ILIKE - case-insensitive)
-    const jsonMatchIds = await prisma.$queryRaw<{ id: number }[]>`
-      SELECT id FROM "Invoice"
-      WHERE "additionalInfo"::text ILIKE ${'%' + q + '%'}
-    `;
-    const matchedIds = jsonMatchIds.map((r) => r.id);
-
+    // additionalInfo ning butun matnidan qidirilmaydi: shrift o'lchami, o'zgarishlar tarixi kabi
+    // ekranda ko'rinmaydigan qiymatlarga ham tushib, "12" deyarli hamma invoysni topardi
     where.OR = [
       { invoiceNumber: { contains: q, mode: 'insensitive' } },
       { contractNumber: { contains: q, mode: 'insensitive' } },
       { contract: { contractNumber: { contains: q, mode: 'insensitive' } } },
       { client: { name: { contains: q, mode: 'insensitive' } } },
       { task: { title: { contains: q, mode: 'insensitive' } } },
-      ...(matchedIds.length > 0 ? [{ id: { in: matchedIds } }] : []),
+      ...vehicleOrTrailerWhere(q),
     ];
   }
 
@@ -210,6 +205,7 @@ router.get('/report', requireAuth(), async (req: AuthRequest, res) => {
       contractNumber: true,
       deliveryTerms: true,
       customsAddress: true,
+      contractCurrency: true,
     } as const;
 
     const [invoices, total] = await Promise.all([
@@ -260,7 +256,8 @@ router.get('/report', requireAuth(), async (req: AuthRequest, res) => {
         customsAddress: (addInfo.customsAddress as string) || contract?.customsAddress || '',
         productNames: inv.items.map((i) => i.name).join(', '),
         totalAmount: inv.totalAmount.toString(),
-        currency: inv.currency,
+        // Ro'yxat va invoysning o'zidagi kabi: invoysda faqat USD/UZS saqlanadi, rubl va yevro shartnomada turadi
+        currency: contract?.contractCurrency || inv.currency,
       };
     }));
 

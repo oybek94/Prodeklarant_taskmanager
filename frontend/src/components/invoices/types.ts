@@ -74,6 +74,13 @@ export interface InvoicesFilters {
 // Holat tablari: '' = hammasi
 export type InvoiceStatusTab = '' | 'run' | 'err' | 'done';
 
+export const INVOICE_STATUS_LABELS: Record<InvoiceStatusTab, string> = {
+  '': 'Hammasi',
+  run: 'Jarayonda',
+  err: 'Xatolik',
+  done: 'Tugallangan',
+};
+
 export interface InvoiceStats {
   all: number;
   run: number;

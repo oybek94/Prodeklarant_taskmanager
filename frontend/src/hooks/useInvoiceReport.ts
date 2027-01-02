@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../lib/api';
-import type { Branch, Client, InvoicesFilters } from '../components/invoices/types';
+import { INVOICE_STATUS_LABELS, type Branch, type Client, type InvoicesFilters, type InvoiceStatusTab } from '../components/invoices/types';
 import { formatDateOnly } from '../utils/dateFormatting';
 
 // Hisobot ustunlari (valyuta — invoyslar turli valyutada bo'lishi mumkin)
@@ -52,11 +52,15 @@ const toDayMonth = (isoDate: string) => {
   return day && month ? `${day}-${month}` : isoDate;
 };
 
-/** Fayl nomi filtrlardan: Mijoz_Filial_01-10_31-10.xlsx; filtr bo'lmasa — Invoyslar_Hisobot_<bugun>.xlsx */
-const buildReportFilename = (filters: InvoicesFilters, branches: Branch[], clients: Client[]) => {
+/** Fayl nomi filtrlardan: Mijoz_Filial_Tugallangan_01-10_31-10.xlsx; filtr bo'lmasa — Invoyslar_Hisobot_<bugun>.xlsx */
+export const buildReportFilename = (filters: InvoicesFilters, statusTab: InvoiceStatusTab, branches: Branch[], clients: Client[]) => {
   const clientName = clients.find((c) => String(c.id) === filters.clientId)?.name;
   const branchName = branches.find((b) => String(b.id) === filters.branchId)?.name;
-  const parts = [clientName, branchName].filter((v): v is string => Boolean(v)).map(toFilePart);
+  const status = statusTab && INVOICE_STATUS_LABELS[statusTab];
+  if (!clientName && !branchName && !filters.startDate && !filters.endDate) {
+    return `${['Invoyslar_Hisobot', status, new Date().toISOString().split('T')[0]].filter(Boolean).join('_')}.xlsx`;
+  }
+  const parts = [clientName, branchName, status].filter((v): v is string => Boolean(v)).map(toFilePart);
   if (filters.startDate && filters.endDate) {
     parts.push(toDayMonth(filters.startDate), toDayMonth(filters.endDate));
   } else if (filters.startDate) {
@@ -64,12 +68,12 @@ const buildReportFilename = (filters: InvoicesFilters, branches: Branch[], clien
   } else if (filters.endDate) {
     parts.push(`${toDayMonth(filters.endDate)}_gacha`);
   }
-  const name = parts.filter(Boolean).join('_');
-  return `${name || `Invoyslar_Hisobot_${new Date().toISOString().split('T')[0]}`}.xlsx`;
+  return `${parts.filter(Boolean).join('_')}.xlsx`;
 };
 
 export const useInvoiceReport = (
   filters: InvoicesFilters,
+  statusTab: InvoiceStatusTab,
   searchQuery: string,
   branches: Branch[],
   clients: Client[],
@@ -83,6 +87,7 @@ export const useInvoiceReport = (
 
       const params = new URLSearchParams();
       if (searchQuery.trim()) params.append('search', searchQuery.trim());
+      if (statusTab) params.append('status', statusTab);
       if (filters.branchId) params.append('branchId', filters.branchId);
       if (filters.clientId) params.append('clientId', filters.clientId);
       if (filters.startDate) params.append('startDate', filters.startDate);
@@ -129,7 +134,7 @@ export const useInvoiceReport = (
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = buildReportFilename(filters, branches, clients);
+      link.download = buildReportFilename(filters, statusTab, branches, clients);
       document.body.appendChild(link);
       link.click();
       link.remove();

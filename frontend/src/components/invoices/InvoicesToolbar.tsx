@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icon } from '@iconify/react';
-import type { InvoiceStats, InvoiceStatusTab, InvoicesFilters } from './types';
+import { INVOICE_STATUS_LABELS, type InvoiceStats, type InvoiceStatusTab, type InvoicesFilters } from './types';
 
 interface InvoicesToolbarProps {
   isMobile: boolean;
@@ -14,11 +14,11 @@ interface InvoicesToolbarProps {
   setShowFiltersPanel: (val: boolean) => void;
 }
 
-const TABS: { key: InvoiceStatusTab; label: string; count: (s: InvoiceStats) => number }[] = [
-  { key: '', label: 'Hammasi', count: (s) => s.all },
-  { key: 'run', label: 'Jarayonda', count: (s) => s.run },
-  { key: 'err', label: 'Xatolik', count: (s) => s.err },
-  { key: 'done', label: 'Tugallangan', count: (s) => s.done },
+const TABS: { key: InvoiceStatusTab; count: (s: InvoiceStats) => number }[] = [
+  { key: '', count: (s) => s.all },
+  { key: 'run', count: (s) => s.run },
+  { key: 'err', count: (s) => s.err },
+  { key: 'done', count: (s) => s.done },
 ];
 
 export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
@@ -95,7 +95,7 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
                 onClick={() => setStatusTab(t.key)}
                 className={`flex-none h-9 px-3.5 rounded-full text-[13px] font-semibold flex items-center ${active ? 'bg-[#151A22] text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white dark:bg-slate-800 border border-[#D5D9E0] dark:border-slate-700 text-[#151A22] dark:text-gray-100'}`}
               >
-                {t.label}{stats ? ` ${t.count(stats)}` : ''}
+                {INVOICE_STATUS_LABELS[t.key]}{stats ? ` ${t.count(stats)}` : ''}
               </button>
             );
           })}
@@ -118,7 +118,7 @@ export const InvoicesToolbar: React.FC<InvoicesToolbarProps> = ({
               onClick={() => setStatusTab(t.key)}
               className={`h-9 px-3.5 rounded-lg text-[13px] font-semibold transition-colors ${active ? 'bg-white dark:bg-slate-700 text-[#151A22] dark:text-gray-100 shadow-[0_1px_2px_rgba(20,24,34,0.12)]' : 'text-[#5B6472] dark:text-gray-400 hover:text-[#151A22] dark:hover:text-gray-100'}`}
             >
-              {t.label}
+              {INVOICE_STATUS_LABELS[t.key]}
               {stats && <span className="ml-1 font-medium opacity-70">{t.count(stats)}</span>}
             </button>
           );

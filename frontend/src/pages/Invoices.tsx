@@ -35,6 +35,7 @@ const Invoices = () => {
     invoices,
     stats,
     loading,
+    loadError,
     clients,
     branches,
     contracts,
@@ -60,11 +61,10 @@ const Invoices = () => {
     setStatusTab,
     showFiltersPanel,
     setShowFiltersPanel,
-    hasActiveFilters,
-    paginatedInvoices
-  } = useInvoiceFilters(invoices);
+    hasActiveFilters
+  } = useInvoiceFilters();
 
-  const { exportInvoiceReport, reportLoading } = useInvoiceReport(filters, searchQuery, branches, clients);
+  const { exportInvoiceReport, reportLoading } = useInvoiceReport(filters, statusTab, searchQuery, branches, clients);
   const exportFullReport = () => {
     exportInvoiceReport(Object.fromEntries(Object.keys(INVOICE_REPORT_COLUMNS).map((k) => [k, true])) as Record<InvoiceReportColumnKey, boolean>);
   };
@@ -87,11 +87,12 @@ const Invoices = () => {
     return () => clearTimeout(timer);
   }, [loadInvoicesDebounced]);
 
-  // Handle out of bounds pages
+  // Saqlangan sahifa endi yo'q bo'lsa (invoyslar kamaygan) oxirgisiga. Har yuklashdan keyin tekshiriladi:
+  // sahifalar soni o'zgarmagan bo'lishi ham mumkin
   useEffect(() => {
     if (!hasLoadedRef.current) return;
     setCurrentPage((prev) => Math.min(prev, Math.max(1, totalPagesServer)));
-  }, [totalPagesServer, setCurrentPage, hasLoadedRef]);
+  }, [invoices, totalPagesServer, setCurrentPage, hasLoadedRef]);
 
   // Socket
   useInvoiceSocket(socket, (isBg) => loadInvoicesDebounced(isBg));
@@ -303,8 +304,9 @@ const Invoices = () => {
         </div>
         <InvoicesView
           invoices={invoices}
-          paginatedInvoices={paginatedInvoices}
           loading={loading}
+          loadError={loadError}
+          onRetry={() => loadInvoicesDebounced()}
           totalCount={totalCount}
           hasActiveFilters={hasActiveFilters}
           isMobile={isMobile}

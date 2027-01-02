@@ -173,7 +173,7 @@ export const InvoiceItemRow: React.FC<InvoiceItemRowProps> = React.memo(({
         );
       case 'name':
         return (
-        <input type="text" value={item.name} onChange={(e) => handleNameChange(index, e.target.value)} list="invoice-tnved-products" className={`w-full px-2 py-1 border rounded text-xs ${border('name')}`} {...a11y('name')} placeholder="Наименование товара" required data-nav-row={index} data-nav-col={colIndexMap.name} onKeyDown={handleCellKeyDown} />
+        <input type="text" value={item.name} onChange={(e) => handleNameChange(index, e.target.value)} list="invoice-tnved-products" title={item.name || undefined} className={`w-full px-2 py-1 border rounded text-xs ${border('name')}`} {...a11y('name')} placeholder="Наименование товара" required data-nav-row={index} data-nav-col={colIndexMap.name} onKeyDown={handleCellKeyDown} />
         );
       case 'unit':
         return (

@@ -38,6 +38,38 @@
   padding-bottom: 6px;
 }
 
+/* Tahrirlash jadvali: kengliklar InvoiceItemsTable'dagi COLUMN_WIDTHS dan. Sig'magan "i" belgisi sarlavha ostiga tushadi. */
+.items-table-edit {
+  table-layout: fixed;
+}
+
+.items-table-edit th,
+.items-table-edit td {
+  padding-inline: 3px;
+  overflow-wrap: anywhere;
+}
+
+.items-table-edit thead th > span {
+  flex-wrap: wrap;
+  justify-content: inherit;
+}
+
+.items-table-edit thead th.text-right {
+  justify-content: flex-end;
+}
+
+.items-table-edit thead th.text-center {
+  justify-content: center;
+}
+
+.items-table-edit tbody input {
+  padding-inline: 5px;
+}
+
+.items-table-edit tbody select {
+  padding-inline: 5px 0;
+}
+
 form.invoice-form,
 #invoice-tnved-products,
 #invoice-packaging-types,

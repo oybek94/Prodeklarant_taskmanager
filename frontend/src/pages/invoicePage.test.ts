@@ -349,6 +349,37 @@ describe('Xato katakka o‘tish', () => {
   });
 });
 
+describe('Jadval ustunlari kengligi', () => {
+  const table = () => document.querySelector('.invoice-form table')!;
+  /** Kengligi belgilanmagan (qolgan joyni oladigan) ustunlar sarlavhasi */
+  const elastic = () => {
+    const headers = [...table().querySelectorAll('thead th')].map((th) => th.textContent?.trim());
+    const cols = [...table().querySelectorAll<HTMLElement>('colgroup col')];
+    expect(cols).toHaveLength(headers.length);
+    return headers.filter((_, i) => !cols[i].style.width);
+  };
+
+  it.each([
+    ['hamma ustun', {}],
+    ["yashirilgan, ko'chirilgan va qo'shilgan ustunlar bilan", {
+      visibleColumns: { plu: false, custom_1: true }, customColumns: ['custom_1'], columnLabels: { custom_1: 'Партия' },
+      columnOrder: ['index', 'name', 'custom_1', 'tnved', 'plu', 'unit', 'package', 'quantity', 'shtCount', 'packagesCount', 'gross', 'net', 'unitPrice', 'total', 'actions'],
+    }],
+  ])("bo'sh qolgan joyni faqat tovar nomi oladi: %s", async (_case, layout) => {
+    saved = { additionalInfo: { ...invoice.additionalInfo, visibleColumns: {}, columnLabels: {}, columnOrder: undefined, ...layout } };
+    await open();
+    expect(elastic()).toEqual(['Наименование']);
+  });
+
+  it("sig'magan tovar nomi sichqoncha ustiga borganda to'liq chiqadi", async () => {
+    const name = 'Виноград свежий столовый сорта «Ризамат»';
+    saved = { items: [{ ...item, name }, { ...item, name: '' }] };
+    await open();
+    const cells = [...document.querySelectorAll<HTMLInputElement>('input[placeholder="Наименование товара"]')];
+    expect(cells.map((cell) => cell.getAttribute('title'))).toEqual([name, null]);
+  });
+});
+
 describe('Invoys yuklanmasa', () => {
   const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { isAxiosError: true, response: { status } });
   const offline = () => Object.assign(new Error('Network Error'), { isAxiosError: true });

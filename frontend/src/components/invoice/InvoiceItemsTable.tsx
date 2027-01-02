@@ -60,6 +60,19 @@ interface InvoiceItemsTableProps {
   goodsInfo: LayoutField[];
 }
 
+/**
+ * Tahrirlash jadvalidagi ustunlar kengligi, px: eng uzun odatiy qiymat kesilmay sig'adi (ТН ВЭД — 10 raqam).
+ * Belgilanmasa brauzer joyni sarlavha uzunligiga qarab bo'ladi. Tovar nomi qolgan joyni oladi.
+ */
+const COLUMN_WIDTHS: Record<string, number> = {
+  index: 40, tnved: 94, plu: 64, unit: 64, package: 142, quantity: 56, shtCount: 56, packagesCount: 56,
+  gross: 66, net: 66, unitPrice: 54, total: 88, actions: 50,
+};
+const CUSTOM_COLUMN_WIDTH = 76;
+/** Xodim qo'shgan bitta ustun bilan ham jadval yon tomonga surilmasdan sig'adi */
+const MIN_NAME_WIDTH = 90;
+const columnWidth = (key: string) => (key === 'name' ? undefined : COLUMN_WIDTHS[key] ?? CUSTOM_COLUMN_WIDTH);
+
 export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
   viewTab,
   isPdfMode,
@@ -187,6 +200,12 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
           if (clonedArea) {
             clonedArea.style.padding = '24px 32px';
             clonedArea.style.boxSizing = 'border-box';
+            // Suratda ustunlar matnga qarab kengayadi: uzun tovar nomi to'liq chiqsin
+            clonedArea.querySelectorAll<HTMLElement>('.items-table-edit').forEach((table) => {
+              table.classList.remove('items-table-edit');
+              table.style.minWidth = '';
+              table.querySelector('colgroup')?.remove();
+            });
           }
           
           originalInputs.forEach((origEl) => {
@@ -812,7 +831,14 @@ export const InvoiceItemsTable: React.FC<InvoiceItemsTableProps> = React.memo(({
               </div>
             ) : (
             <div className="overflow-x-auto border border-black rounded-lg invoice-table-wrap flex flex-wrap justify-start items-start">
-              <table ref={tableRef} className="w-full text-sm items-table-compact border-0">
+              <table
+                ref={tableRef}
+                className="w-full text-sm items-table-compact items-table-edit border-0"
+                style={{ minWidth: orderedVisibleColumns.reduce((sum, key) => sum + (columnWidth(key) ?? MIN_NAME_WIDTH), 0) }}
+              >
+                <colgroup>
+                  {orderedVisibleColumns.map((key) => <col key={key} style={{ width: columnWidth(key) }} />)}
+                </colgroup>
                 {renderTableHeader('py-3')}
                 <tbody>
                   {items.map((item, index) => (

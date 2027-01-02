@@ -349,6 +349,76 @@ describe('Xato katakka o‘tish', () => {
   });
 });
 
+describe('Jadvalga son yozish', () => {
+  const cell = (column: string) => document.querySelector<HTMLInputElement>(`[data-nav-row="0"][aria-label^="${column}"]`)!;
+  const enter = (column: string, value: string) => setAndLeave(`[data-nav-row="0"][aria-label^="${column}"]`, value);
+  const reason = (column: string) => document.getElementById(cell(column).getAttribute('aria-describedby') ?? '')?.textContent;
+  const NBSP = '\u00a0';
+  const NARROW_NBSP = '\u202f';
+  beforeEach(() => { saved = { additionalInfo: { ...invoice.additionalInfo, visibleColumns: {}, columnLabels: {} } }; });
+
+  it.each([
+    ['Брутто', '12 500', '12500'],
+    ['Брутто', `12${NBSP}500`, '12500'],
+    ['Брутто', ' 9 440,5 ', '9440.5'],
+    ['Нетто', `11${NARROW_NBSP}320`, '11320'],
+    ['Кол-во уп.', '1 240', '1240'],
+    ['Паллеты', '1 012', '1012'],
+  ])("%s: «%s» to'liq son bo'lib qoladi", async (column, typed, expected) => {
+    await open();
+    await enter(column, typed);
+    expect(cell(column).value).toBe(expected);
+  });
+
+  it("bo'shliq katakda yozilayotgan paytdayoq ko'rinmaydi", async () => {
+    await open();
+    await set('[data-nav-row="0"][aria-label^="Брутто"]', '12 500');
+    expect(cell('Брутто').value).toBe('12500');
+  });
+
+  it("bo'shliqli dona soni ham yoziladi", async () => {
+    saved = { ...saved, items: [{ ...item, unit: 'шт.', customFields: { shtCount: '3' } }] };
+    await open();
+    const sht = document.querySelector<HTMLInputElement>('[data-nav-row="0"][placeholder="0"]')!;
+    await set('[data-nav-row="0"][placeholder="0"]', '1 240');
+    expect(sht.value).toBe('1240');
+  });
+
+  it("bo'shliqli formula ham to'liq son bilan hisoblanadi", async () => {
+    await open();
+    await enter('Брутто', '= 22 500');
+    expect(cell('Брутто').value).toBe('22500');
+    await enter('Кол-во уп.', '/ 1 000');
+    expect(cell('Кол-во уп.').value).toBe('23');
+    await enter('Нетто', '* 1,5');
+    expect(cell('Нетто').value).toBe('22466');
+  });
+
+  it.each(['1.234,5', '12 кг', '100+50'])("«%s» kesib olinmaydi: eski son qoladi va sababi aytiladi", async (typed) => {
+    await open();
+    await set('[data-nav-row="0"][aria-label^="Брутто"]', typed);
+    expect(cell('Брутто').value).toBe('110');
+    expect(reason('Брутто')).toBe('Faqat son: 12500');
+    await set('[data-nav-row="0"][aria-label^="Брутто"]', '120');
+    expect(cell('Брутто').value).toBe('120');
+    expect(reason('Брутто')).toBeUndefined();
+  });
+
+  it("telefonda xabar chiqib-ketganda kursor katakda qoladi", async () => {
+    window.innerWidth = 400;
+    try {
+      await open();
+      await act(async () => cell('Брутто').focus());
+      await set('[data-nav-row="0"][aria-label^="Брутто"]', '12 кг');
+      expect(reason('Брутто')).toBe('Faqat son: 12500');
+      expect(document.activeElement).toBe(cell('Брутто'));
+      await set('[data-nav-row="0"][aria-label^="Брутто"]', '120');
+      expect(reason('Брутто')).toBeUndefined();
+      expect(document.activeElement).toBe(cell('Брутто'));
+    } finally { window.innerWidth = 1024; }
+  });
+});
+
 describe('Klaviatura va ekran o‘quvchi', () => {
   const cellNames = () => [...document.querySelectorAll('[data-nav-row]')].map(controlName);
   afterEach(() => { window.innerWidth = 1024; });
